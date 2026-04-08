@@ -1,0 +1,29 @@
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+
+class RespondentSession(Base):
+    __tablename__ = "respondent_sessions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    questionnaire_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("questionnaires.id", ondelete="CASCADE"), nullable=False
+    )
+    session_token: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False, index=True, default=lambda: uuid.uuid4().hex
+    )
+    current_theta: Mapped[float] = mapped_column(Float, default=0.0)
+    is_completed: Mapped[bool] = mapped_column(Boolean, default=False)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    questionnaire = relationship("Questionnaire", back_populates="sessions")
+    answers = relationship("Answer", back_populates="session", cascade="all, delete-orphan")
+    field_data = relationship("RespondentFieldData", back_populates="session", cascade="all, delete-orphan")

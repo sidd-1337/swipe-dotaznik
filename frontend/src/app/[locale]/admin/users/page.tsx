@@ -1,0 +1,201 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { api } from "@/lib/api";
+import type { User } from "@/types";
+import { Plus, Trash2 } from "lucide-react";
+import clsx from "clsx";
+
+export default function UsersPage() {
+  const t = useTranslations("admin");
+  const tc = useTranslations("common");
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const [newUser, setNewUser] = useState({
+    email: "",
+    password: "",
+    full_name: "",
+    role: "psychologist",
+  });
+
+  useEffect(() => {
+    loadUsers();
+  }, []);
+
+  const loadUsers = async () => {
+    try {
+      const data = await api.get<User[]>("/users");
+      setUsers(data);
+    } catch {
+      // not admin
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const createUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const user = await api.post<User>("/users", newUser);
+      setUsers((prev) => [user, ...prev]);
+      setShowCreate(false);
+      setNewUser({ email: "", password: "", full_name: "", role: "psychologist" });
+    } catch {
+      // handle
+    }
+  };
+
+  const toggleActive = async (user: User) => {
+    const updated = await api.patch<User>(`/users/${user.id}`, {
+      is_active: !user.is_active,
+    });
+    setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-bold text-text-primary">{t("users")}</h1>
+        <button
+          onClick={() => setShowCreate(!showCreate)}
+          className="flex items-center gap-2 px-5 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors"
+        >
+          <Plus className="w-5 h-5" />
+          Nový uživatel
+        </button>
+      </div>
+
+      {showCreate && (
+        <form
+          onSubmit={createUser}
+          className="bg-white rounded-xl border border-gray-100 p-6 mb-6 space-y-4"
+        >
+          <div className="grid grid-cols-2 gap-4">
+            <input
+              type="text"
+              value={newUser.full_name}
+              onChange={(e) =>
+                setNewUser({ ...newUser, full_name: e.target.value })
+              }
+              placeholder="Jméno"
+              required
+              className="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+            />
+            <input
+              type="email"
+              value={newUser.email}
+              onChange={(e) =>
+                setNewUser({ ...newUser, email: e.target.value })
+              }
+              placeholder="E-mail"
+              required
+              className="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+            />
+            <input
+              type="password"
+              value={newUser.password}
+              onChange={(e) =>
+                setNewUser({ ...newUser, password: e.target.value })
+              }
+              placeholder="Heslo"
+              required
+              className="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+            />
+            <select
+              value={newUser.role}
+              onChange={(e) =>
+                setNewUser({ ...newUser, role: e.target.value })
+              }
+              className="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+            >
+              <option value="psychologist">Psycholog</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div className="flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setShowCreate(false)}
+              className="px-4 py-2 text-text-secondary hover:bg-gray-50 rounded-lg"
+            >
+              {tc("cancel")}
+            </button>
+            <button
+              type="submit"
+              className="px-6 py-2 bg-primary hover:bg-primary-hover text-white rounded-xl font-medium"
+            >
+              {tc("create")}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+        <table className="w-full">
+          <thead>
+            <tr className="border-b border-gray-100 bg-gray-50">
+              <th className="text-left p-4 text-sm font-medium text-text-secondary">
+                Jméno
+              </th>
+              <th className="text-left p-4 text-sm font-medium text-text-secondary">
+                E-mail
+              </th>
+              <th className="text-left p-4 text-sm font-medium text-text-secondary">
+                Role
+              </th>
+              <th className="text-left p-4 text-sm font-medium text-text-secondary">
+                {tc("status")}
+              </th>
+              <th className="text-left p-4 text-sm font-medium text-text-secondary">
+                {tc("actions")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {users.map((user) => (
+              <tr key={user.id} className="border-b border-gray-50">
+                <td className="p-4 text-text-primary">{user.full_name}</td>
+                <td className="p-4 text-text-secondary">{user.email}</td>
+                <td className="p-4">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+                    {user.role}
+                  </span>
+                </td>
+                <td className="p-4">
+                  <span
+                    className={clsx(
+                      "px-2 py-0.5 rounded-full text-xs font-medium",
+                      user.is_active
+                        ? "bg-green-100 text-green-700"
+                        : "bg-gray-100 text-gray-500"
+                    )}
+                  >
+                    {user.is_active ? tc("active") : tc("inactive")}
+                  </span>
+                </td>
+                <td className="p-4">
+                  <button
+                    onClick={() => toggleActive(user)}
+                    className="text-sm text-text-secondary hover:text-text-primary"
+                  >
+                    {user.is_active ? "Deaktivovat" : "Aktivovat"}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

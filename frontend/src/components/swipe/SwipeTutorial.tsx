@@ -1,0 +1,167 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useTranslations } from "next-intl";
+
+interface SwipeTutorialProps {
+  onDismiss: () => void;
+}
+
+export default function SwipeTutorial({ onDismiss }: SwipeTutorialProps) {
+  const t = useTranslations("swipe");
+  const [step, setStep] = useState(0);
+
+  // Auto-advance through animation steps
+  useEffect(() => {
+    if (step >= 3) return;
+    const timer = setTimeout(() => setStep((s) => s + 1), 1800);
+    return () => clearTimeout(timer);
+  }, [step]);
+
+  // Direction configs for each step
+  const directions = [
+    { x: 120, y: 0, label: t("yes"), color: "#10b981", arrow: "right" },
+    { x: -120, y: 0, label: t("no"), color: "#ef4444", arrow: "left" },
+    { x: 0, y: -100, label: t("unknown"), color: "#3b82f6", arrow: "up" },
+  ];
+
+  const current = step < 3 ? directions[step] : null;
+
+  return (
+    <motion.div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      <div className="relative w-full max-w-sm mx-4">
+        {/* Tutorial card */}
+        <div className="bg-white rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+          {/* Animated hand + card demo */}
+          <div className="relative h-52 flex items-center justify-center mb-4">
+            {/* Ghost card */}
+            <div className="absolute w-48 h-32 bg-gray-100 rounded-2xl border-2 border-dashed border-gray-300 flex items-center justify-center">
+              <span className="text-gray-400 text-sm">{t("hint")}</span>
+            </div>
+
+            {/* Animated card */}
+            <AnimatePresence mode="wait">
+              {current && (
+                <motion.div
+                  key={step}
+                  className="absolute w-48 h-32 bg-white rounded-2xl shadow-lg border border-gray-200 flex items-center justify-center"
+                  initial={{ x: 0, y: 0, rotate: 0 }}
+                  animate={{
+                    x: current.x,
+                    y: current.y,
+                    rotate: current.arrow === "right" ? 8 : current.arrow === "left" ? -8 : 0,
+                    opacity: [1, 1, 0.5],
+                  }}
+                  transition={{
+                    duration: 1.2,
+                    ease: "easeInOut",
+                  }}
+                >
+                  {/* Direction label that appears during swipe */}
+                  <motion.span
+                    className="font-bold text-lg px-3 py-1 border-3 rounded-xl"
+                    style={{ color: current.color, borderColor: current.color, borderWidth: 3 }}
+                    initial={{ opacity: 0, scale: 0.5 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 0.3, duration: 0.3 }}
+                  >
+                    {current.label}
+                  </motion.span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Hand cursor icon */}
+            <AnimatePresence mode="wait">
+              {current && (
+                <motion.div
+                  key={`hand-${step}`}
+                  className="absolute text-3xl pointer-events-none"
+                  initial={{ x: 0, y: 20, opacity: 0 }}
+                  animate={{
+                    x: current.x * 0.7,
+                    y: current.y * 0.7 + 20,
+                    opacity: [0, 1, 1, 0.3],
+                  }}
+                  transition={{
+                    duration: 1.2,
+                    ease: "easeInOut",
+                  }}
+                >
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gray-600 drop-shadow-md">
+                    <path d="M18 11V6a2 2 0 0 0-4 0v1M14 10V4a2 2 0 0 0-4 0v6M10 10V6a2 2 0 0 0-4 0v8l-1.46-1.46a2 2 0 0 0-2.83 2.83L6 19.5A8 8 0 0 0 22 17v-1a4 4 0 0 0-4-4h0" />
+                  </svg>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Arrow indicators (static) */}
+            <div className="absolute inset-0 pointer-events-none">
+              {/* Right arrow */}
+              <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="text-green-400">
+                  <path d="M5 12h14m-4-4l4 4-4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span className="text-xs font-semibold text-green-500">{t("yes")}</span>
+              </div>
+              {/* Left arrow */}
+              <div className="absolute left-0 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                <span className="text-xs font-semibold text-red-500">{t("no")}</span>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="text-red-400">
+                  <path d="M19 12H5m4-4l-4 4 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+              {/* Up arrow */}
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
+                <span className="text-xs font-semibold text-blue-500">{t("unknown")}</span>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="text-blue-400">
+                  <path d="M12 19V5m-4 4l4-4 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          {/* Step indicators */}
+          <div className="flex justify-center gap-2 mb-4">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                  step === i ? "bg-primary w-6" : step > i ? "bg-primary" : "bg-gray-300"
+                }`}
+              />
+            ))}
+          </div>
+
+          {/* Text instructions */}
+          <div className="text-center space-y-2">
+            <p className="text-sm text-text-secondary leading-relaxed">
+              {step === 0 && t("tutorial.swipeRight")}
+              {step === 1 && t("tutorial.swipeLeft")}
+              {step === 2 && t("tutorial.swipeUp")}
+              {step >= 3 && t("tutorial.ready")}
+            </p>
+          </div>
+
+          {/* Start button */}
+          <button
+            onClick={onDismiss}
+            className={`w-full mt-6 py-3 rounded-xl font-semibold transition-all ${
+              step >= 3
+                ? "bg-primary hover:bg-primary-hover text-white"
+                : "bg-gray-100 hover:bg-gray-200 text-text-secondary"
+            }`}
+          >
+            {step >= 3 ? t("tutorial.start") : t("tutorial.skip")}
+          </button>
+        </div>
+      </div>
+    </motion.div>
+  );
+}

@@ -1,0 +1,109 @@
+"""
+IRT (Item Response Theory) adaptive algorithm.
+
+Uses a 3-Parameter Logistic (3PL) model for item selection
+and Maximum Likelihood Estimation (MLE) for ability (theta) estimation.
+
+3PL model: P(theta) = c + (1 - c) / (1 + exp(-a * (theta - b)))
+  - a: discrimination (how well the item differentiates)
+  - b: difficulty (where on the theta scale the item is most informative)
+  - c: guessing (lower asymptote / chance of correct answer by guessing)
+
+Fisher Information: I(theta) = a^2 * ((P - c)^2) / ((1 - c)^2 * P * (1 - P))
+  - Used to select the most informative next item at current theta.
+"""
+
+import numpy as np
+from scipy.optimize import minimize_scalar
+
+from app.models.answer import Answer
+from app.models.question import Question
+
+
+def probability_3pl(theta: float, a: float, b: float, c: float) -> float:
+    """Calculate probability of correct/positive response under 3PL model."""
+    exponent = -a * (theta - b)
+    exponent = np.clip(exponent, -500, 500)
+    return c + (1 - c) / (1 + np.exp(exponent))
+
+
+def fisher_information(theta: float, a: float, b: float, c: float) -> float:
+    """Calculate Fisher Information for an item at a given theta."""
+    p = probability_3pl(theta, a, b, c)
+    if p <= c or p >= 1.0:
+        return 0.0
+    numerator = a**2 * (p - c) ** 2
+    denominator = (1 - c) ** 2 * p * (1 - p)
+    if denominator == 0:
+        return 0.0
+    return numerator / denominator
+
+
+def estimate_theta(answers: list[dict]) -> float:
+    """
+    Estimate ability (theta) using Maximum Likelihood Estimation.
+
+    Each answer dict has: {a, b, c, response}
+    where response is 1 (yes/correct) or 0 (no/incorrect).
+    'unknown' responses are treated as 0.5 (partial credit).
+    """
+    if not answers:
+        return 0.0
+
+    def neg_log_likelihood(theta):
+        ll = 0.0
+        for ans in answers:
+            p = probability_3pl(theta, ans["a"], ans["b"], ans["c"])
+            p = np.clip(p, 1e-10, 1 - 1e-10)
+            r = ans["response"]
+            ll += r * np.log(p) + (1 - r) * np.log(1 - p)
+        # Add weak prior (standard normal) to avoid extreme values
+        ll -= 0.5 * theta**2 * 0.1
+        return -ll
+
+    result = minimize_scalar(neg_log_likelihood, bounds=(-4, 4), method="bounded")
+    return float(result.x)
+
+
+def select_next_question(
+    theta: float,
+    available_questions: list[Question],
+) -> Question | None:
+    """Select the question with maximum Fisher Information at current theta."""
+    if not available_questions:
+        return None
+
+    best_question = None
+    best_info = -1.0
+
+    for q in available_questions:
+        info = fisher_information(theta, q.irt_discrimination, q.irt_difficulty, q.irt_guessing)
+        if info > best_info:
+            best_info = info
+            best_question = q
+
+    return best_question
+
+
+def response_to_numeric(response: str) -> float:
+    """Convert string response to numeric value for IRT estimation."""
+    if response == "yes":
+        return 1.0
+    elif response == "no":
+        return 0.0
+    else:  # "unknown"
+        return 0.5
+
+
+def build_answer_dicts(answers: list[Answer]) -> list[dict]:
+    """Convert Answer ORM objects to dicts for theta estimation."""
+    result = []
+    for ans in answers:
+        q = ans.question
+        result.append({
+            "a": q.irt_discrimination,
+            "b": q.irt_difficulty,
+            "c": q.irt_guessing,
+            "response": response_to_numeric(ans.response),
+        })
+    return result

@@ -1,0 +1,192 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useParams, useRouter } from "next/navigation";
+import { api } from "@/lib/api";
+import type { FormField } from "@/types";
+import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+
+const FIELD_TYPES = [
+  "text",
+  "textarea",
+  "number",
+  "email",
+  "date",
+  "dropdown",
+  "radio",
+  "checkbox",
+];
+
+export default function FormFieldsPage() {
+  const t = useTranslations("admin");
+  const tc = useTranslations("common");
+  const router = useRouter();
+  const params = useParams();
+  const questionnaireId = params.id as string;
+
+  const [fields, setFields] = useState<FormField[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadFields();
+  }, [questionnaireId]);
+
+  const loadFields = async () => {
+    try {
+      const data = await api.get<FormField[]>(
+        `/questionnaires/${questionnaireId}/form-fields`
+      );
+      setFields(data);
+    } catch {
+      // handle
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addField = async () => {
+    try {
+      const f = await api.post<FormField>(
+        `/questionnaires/${questionnaireId}/form-fields`,
+        {
+          field_label: "Nové pole",
+          field_type: "text",
+          is_required: false,
+          order_index: fields.length + 1,
+        }
+      );
+      setFields((prev) => [...prev, f]);
+    } catch {
+      // handle
+    }
+  };
+
+  const updateField = async (id: string, data: Partial<FormField>) => {
+    try {
+      const updated = await api.patch<FormField>(`/form-fields/${id}`, data);
+      setFields((prev) => prev.map((f) => (f.id === id ? updated : f)));
+    } catch {
+      // handle
+    }
+  };
+
+  const deleteField = async (id: string) => {
+    await api.delete(`/form-fields/${id}`);
+    setFields((prev) => prev.filter((f) => f.id !== id));
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto">
+      <button
+        onClick={() =>
+          router.push(`/cs/admin/questionnaires/${questionnaireId}/questions`)
+        }
+        className="flex items-center gap-2 text-text-secondary hover:text-text-primary mb-6 transition-colors"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        {tc("back")}
+      </button>
+
+      <h1 className="text-2xl font-bold text-text-primary mb-2">
+        {t("respondentForm")}
+      </h1>
+      <p className="text-text-secondary mb-6">
+        Pole, která respondent vyplní před zahájením dotazníku
+      </p>
+
+      <div className="space-y-4">
+        {fields.map((f, idx) => (
+          <div
+            key={f.id}
+            className="bg-white rounded-xl border border-gray-100 p-5"
+          >
+            <div className="grid grid-cols-12 gap-4 items-start">
+              <div className="col-span-4">
+                <label className="block text-xs text-text-secondary mb-1">
+                  {t("fieldLabel")}
+                </label>
+                <input
+                  type="text"
+                  value={f.field_label}
+                  onChange={(e) =>
+                    updateField(f.id, { field_label: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                />
+              </div>
+              <div className="col-span-3">
+                <label className="block text-xs text-text-secondary mb-1">
+                  {t("fieldType")}
+                </label>
+                <select
+                  value={f.field_type}
+                  onChange={(e) =>
+                    updateField(f.id, { field_type: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                >
+                  {FIELD_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="col-span-3">
+                <label className="block text-xs text-text-secondary mb-1">
+                  {t("placeholder")}
+                </label>
+                <input
+                  type="text"
+                  value={f.placeholder || ""}
+                  onChange={(e) =>
+                    updateField(f.id, { placeholder: e.target.value || null })
+                  }
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                />
+              </div>
+              <div className="col-span-1 flex items-center gap-2 pt-6">
+                <label className="flex items-center gap-1 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={f.is_required}
+                    onChange={(e) =>
+                      updateField(f.id, { is_required: e.target.checked })
+                    }
+                    className="text-primary focus:ring-primary rounded"
+                  />
+                  <span className="text-xs text-text-secondary">*</span>
+                </label>
+              </div>
+              <div className="col-span-1 pt-5">
+                <button
+                  onClick={() => deleteField(f.id)}
+                  className="p-2 rounded-lg hover:bg-red-50 text-danger transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+
+        <button
+          onClick={addField}
+          className="w-full py-4 border-2 border-dashed border-gray-200 rounded-xl text-text-secondary hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2"
+        >
+          <Plus className="w-5 h-5" />
+          {t("addField")}
+        </button>
+      </div>
+    </div>
+  );
+}

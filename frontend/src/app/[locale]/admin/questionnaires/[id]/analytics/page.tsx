@@ -1,0 +1,1070 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useParams, useRouter } from "next/navigation";
+import { api } from "@/lib/api";
+import type { Analytics, SessionResult } from "@/types";
+import {
+  ArrowLeft,
+  Download,
+  BarChart3,
+  Brain,
+  MousePointerClick,
+  Users,
+  TrendingUp,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
+import clsx from "clsx";
+import Histogram from "@/components/charts/Histogram";
+import LineChart from "@/components/charts/LineChart";
+import InfoTooltip from "@/components/ui/InfoTooltip";
+
+type TabId = "overview" | "items" | "irt" | "swipe" | "sessions";
+
+const TAB_ICONS: Record<TabId, React.ElementType> = {
+  overview: BarChart3,
+  items: TrendingUp,
+  irt: Brain,
+  swipe: MousePointerClick,
+  sessions: Users,
+};
+
+export default function AnalyticsPage() {
+  const t = useTranslations("analytics");
+  const tc = useTranslations("common");
+  const tr = useTranslations("results");
+  const ta = useTranslations("admin");
+  const router = useRouter();
+  const params = useParams();
+  const questionnaireId = params.id as string;
+  const locale = params.locale as string;
+
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const [sessions, setSessions] = useState<SessionResult[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [expandedSession, setExpandedSession] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadData();
+  }, [questionnaireId]);
+
+  const loadData = async () => {
+    try {
+      const [analyticsData, resultsData] = await Promise.all([
+        api.get<Analytics>(`/questionnaires/${questionnaireId}/analytics`),
+        api.get<{ sessions: SessionResult[] }>(
+          `/questionnaires/${questionnaireId}/results`
+        ),
+      ]);
+      setAnalytics(analyticsData);
+      setSessions(resultsData.sessions);
+    } catch {
+      // handle
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleExportCsv = async () => {
+    try {
+      const token = api.getToken();
+      const res = await fetch(
+        `/api/v1/questionnaires/${questionnaireId}/export/csv`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `results_${questionnaireId}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      // handle
+    }
+  };
+
+  const formatTime = (seconds: number) => {
+    if (seconds < 1) return `${(seconds * 1000).toFixed(0)} ms`;
+    if (seconds < 60) return `${Math.round(seconds)} ${t("completion.seconds")}`;
+    return `${(seconds / 60).toFixed(1)} ${t("completion.minutes")}`;
+  };
+
+  const getAlphaInterpretation = (alpha: number) => {
+    if (alpha >= 0.9) return { key: "excellent", color: "text-green-600 bg-green-50" };
+    if (alpha >= 0.8) return { key: "good", color: "text-blue-600 bg-blue-50" };
+    if (alpha >= 0.7) return { key: "acceptable", color: "text-cyan-600 bg-cyan-50" };
+    if (alpha >= 0.6) return { key: "questionable", color: "text-yellow-600 bg-yellow-50" };
+    if (alpha >= 0.5) return { key: "poor", color: "text-orange-600 bg-orange-50" };
+    return { key: "unacceptable", color: "text-red-600 bg-red-50" };
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  if (!analytics || !analytics.descriptive) {
+    return (
+      <div className="max-w-6xl mx-auto">
+        <button
+          onClick={() =>
+            router.push(
+              `/${locale}/admin/questionnaires/${questionnaireId}/questions`
+            )
+          }
+          className="flex items-center gap-2 text-text-secondary hover:text-text-primary mb-6 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          {tc("back")}
+        </button>
+        <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
+          <BarChart3 className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+          <p className="text-text-secondary">{t("noData")}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const tabs: TabId[] = ["overview", "items", "irt", "swipe", "sessions"];
+
+  return (
+    <div className="max-w-6xl mx-auto">
+      {/* Header */}
+      <button
+        onClick={() =>
+          router.push(
+            `/${locale}/admin/questionnaires/${questionnaireId}/questions`
+          )
+        }
+        className="flex items-center gap-2 text-text-secondary hover:text-text-primary mb-6 transition-colors"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        {tc("back")}
+      </button>
+
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-bold text-text-primary">{t("title")}</h1>
+        <button
+          onClick={handleExportCsv}
+          className="flex items-center gap-2 px-5 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors"
+        >
+          <Download className="w-4 h-4" />
+          {ta("exportCsv")}
+        </button>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-1 mb-6 bg-gray-100 rounded-xl p-1">
+        {tabs.map((tab) => {
+          const Icon = TAB_ICONS[tab];
+          return (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={clsx(
+                "flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all flex-1 justify-center",
+                activeTab === tab
+                  ? "bg-white text-text-primary shadow-sm"
+                  : "text-text-secondary hover:text-text-primary"
+              )}
+            >
+              <Icon className="w-4 h-4" />
+              <span className="hidden sm:inline">{t(`tabs.${tab}`)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab Content */}
+      {activeTab === "overview" && <OverviewTab analytics={analytics} t={t} formatTime={formatTime} getAlphaInterpretation={getAlphaInterpretation} />}
+      {activeTab === "items" && <ItemsTab analytics={analytics} t={t} />}
+      {activeTab === "irt" && <IRTTab analytics={analytics} t={t} />}
+      {activeTab === "swipe" && <SwipeTab analytics={analytics} t={t} />}
+      {activeTab === "sessions" && (
+        <SessionsTab
+          sessions={sessions}
+          expandedSession={expandedSession}
+          setExpandedSession={setExpandedSession}
+          tr={tr}
+          handleExportCsv={handleExportCsv}
+        />
+      )}
+    </div>
+  );
+}
+
+/* =========================================
+   TAB: Overview
+   ========================================= */
+function OverviewTab({
+  analytics,
+  t,
+  formatTime,
+  getAlphaInterpretation,
+}: {
+  analytics: Analytics;
+  t: ReturnType<typeof useTranslations>;
+  formatTime: (s: number) => string;
+  getAlphaInterpretation: (a: number) => { key: string; color: string };
+}) {
+  const desc = analytics.descriptive!;
+  const comp = analytics.completion_stats;
+  const rel = analytics.reliability;
+
+  return (
+    <div className="space-y-6">
+      {/* Completion stats cards */}
+      {comp && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <StatCard label={t("completion.totalSessions")} value={comp.total_sessions} />
+          <StatCard
+            label={t("completion.completed")}
+            value={comp.completed}
+            accent="text-green-600"
+          />
+          <StatCard
+            label={t("completion.completionRate")}
+            value={`${comp.completion_rate}%`}
+          />
+          <StatCard
+            label={t("completion.avgTime")}
+            value={formatTime(comp.avg_completion_time_seconds)}
+          />
+        </div>
+      )}
+
+      {/* Descriptive stats */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Score stats */}
+        <div className="bg-white rounded-xl border border-gray-100 p-5">
+          <h3 className="font-semibold text-text-primary mb-4">
+            {t("descriptive.title")} — {t("descriptive.score")}
+          </h3>
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <StatRow label={t("descriptive.respondents")} value={desc.n} />
+            <StatRow label={t("descriptive.mean")} value={desc.score.mean.toFixed(2)} />
+            <StatRow label={t("descriptive.median")} value={desc.score.median.toFixed(2)} />
+            <StatRow label={t("descriptive.std")} value={desc.score.std.toFixed(2)} />
+            <StatRow label={t("descriptive.min")} value={desc.score.min.toFixed(2)} />
+            <StatRow label={t("descriptive.max")} value={desc.score.max.toFixed(2)} />
+            <StatRow label={t("descriptive.q1")} value={desc.score.q1.toFixed(2)} />
+            <StatRow label={t("descriptive.q3")} value={desc.score.q3.toFixed(2)} />
+          </div>
+        </div>
+
+        {/* Theta stats */}
+        <div className="bg-white rounded-xl border border-gray-100 p-5">
+          <h3 className="font-semibold text-text-primary mb-4 flex items-center">
+            {t("descriptive.title")} — {t("descriptive.theta")}
+            <InfoTooltip text={t("tooltips.theta")} />
+          </h3>
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <StatRow label={t("descriptive.respondents")} value={desc.n} />
+            <StatRow label={t("descriptive.mean")} value={desc.theta.mean.toFixed(3)} />
+            <StatRow label={t("descriptive.median")} value={desc.theta.median.toFixed(3)} />
+            <StatRow label={t("descriptive.std")} value={desc.theta.std.toFixed(3)} />
+            <StatRow label={t("descriptive.min")} value={desc.theta.min.toFixed(3)} />
+            <StatRow label={t("descriptive.max")} value={desc.theta.max.toFixed(3)} />
+            <StatRow label={t("descriptive.q1")} value={desc.theta.q1.toFixed(3)} />
+            <StatRow label={t("descriptive.q3")} value={desc.theta.q3.toFixed(3)} />
+          </div>
+        </div>
+      </div>
+
+      {/* Reliability */}
+      {rel && (
+        <div className="bg-white rounded-xl border border-gray-100 p-5">
+          <h3 className="font-semibold text-text-primary mb-4">
+            {t("reliability.title")}
+          </h3>
+          <div className="flex items-center gap-6 flex-wrap">
+            <div>
+              <p className="text-sm text-text-secondary flex items-center">{t("reliability.cronbachAlpha")}<InfoTooltip text={t("tooltips.cronbachAlpha")} /></p>
+              <p className="text-3xl font-bold mt-1">{rel.alpha.toFixed(3)}</p>
+              <span
+                className={clsx(
+                  "inline-block mt-1 px-2 py-0.5 rounded text-xs font-medium",
+                  getAlphaInterpretation(rel.alpha).color
+                )}
+              >
+                {t(
+                  `reliability.interpretation.${getAlphaInterpretation(rel.alpha).key}`
+                )}
+              </span>
+            </div>
+            <div className="text-sm space-y-1 text-text-secondary">
+              <p>
+                <span className="inline-flex items-center">{t("reliability.sem")}<InfoTooltip text={t("tooltips.sem")} /></span>: <strong>{rel.sem.toFixed(3)}</strong>
+              </p>
+              <p>
+                {t("reliability.nItems")}: <strong>{rel.n_items}</strong>
+              </p>
+              <p>
+                {t("reliability.nRespondents")}:{" "}
+                <strong>{rel.n_respondents}</strong>
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Distributions */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="bg-white rounded-xl border border-gray-100 p-5">
+          <h3 className="font-semibold text-text-primary mb-4 flex items-center">
+            {t("distribution.scoreTitle")}
+            <InfoTooltip text={t("tooltips.scoreDistribution")} />
+          </h3>
+          <Histogram data={analytics.score_distribution} color="#6366f1" />
+        </div>
+        <div className="bg-white rounded-xl border border-gray-100 p-5">
+          <h3 className="font-semibold text-text-primary mb-4 flex items-center">
+            {t("distribution.thetaTitle")}
+            <InfoTooltip text={t("tooltips.thetaDistribution")} />
+          </h3>
+          <Histogram data={analytics.theta_distribution} color="#8b5cf6" />
+        </div>
+      </div>
+
+      {/* Theta progression */}
+      {analytics.theta_progression.length > 0 && (
+        <div className="bg-white rounded-xl border border-gray-100 p-5">
+          <h3 className="font-semibold text-text-primary mb-4 flex items-center">
+            {t("thetaProgression.title")}
+            <InfoTooltip text={t("tooltips.thetaProgression")} />
+          </h3>
+          <LineChart
+            data={analytics.theta_progression.map((s) => ({
+              x: s.step,
+              y: s.mean_theta,
+            }))}
+            series={[
+              {
+                data: analytics.theta_progression.map((s) => ({
+                  x: s.step,
+                  y: s.min_theta,
+                })),
+                color: "#94a3b8",
+                label: "Min",
+              },
+              {
+                data: analytics.theta_progression.map((s) => ({
+                  x: s.step,
+                  y: s.max_theta,
+                })),
+                color: "#94a3b8",
+                label: "Max",
+              },
+            ]}
+            color="#6366f1"
+            xLabel={t("thetaProgression.step")}
+            yLabel={t("thetaProgression.meanTheta")}
+            width={700}
+            height={250}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* =========================================
+   TAB: Item Analysis
+   ========================================= */
+function ItemsTab({
+  analytics,
+  t,
+}: {
+  analytics: Analytics;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  return (
+    <div className="space-y-6">
+      {/* Item analysis table */}
+      <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+        <div className="p-5 border-b border-gray-100">
+          <h3 className="font-semibold text-text-primary">
+            {t("itemAnalysis.title")}
+          </h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-100 bg-gray-50">
+                <th className="text-left py-3 px-4 font-medium text-text-secondary">
+                  #
+                </th>
+                <th className="text-left py-3 px-4 font-medium text-text-secondary max-w-[200px]">
+                  {t("itemAnalysis.question")}
+                </th>
+                <th className="text-center py-3 px-4 font-medium text-text-secondary">
+                  N
+                </th>
+                <th className="text-center py-3 px-4 font-medium text-text-secondary">
+                  {t("itemAnalysis.yesPct")}
+                </th>
+                <th className="text-center py-3 px-4 font-medium text-text-secondary">
+                  {t("itemAnalysis.noPct")}
+                </th>
+                <th className="text-center py-3 px-4 font-medium text-text-secondary">
+                  {t("itemAnalysis.unknownPct")}
+                </th>
+                <th className="text-center py-3 px-4 font-medium text-text-secondary">
+                  <span className="inline-flex items-center justify-center">{t("itemAnalysis.meanCertainty")}<InfoTooltip text={t("tooltips.meanCertainty")} size={12} /></span>
+                </th>
+                <th className="text-center py-3 px-4 font-medium text-text-secondary">
+                  <span className="inline-flex items-center justify-center">{t("itemAnalysis.difficultyEmpirical")}<InfoTooltip text={t("tooltips.difficultyEmpirical")} size={12} /></span>
+                </th>
+                <th className="text-center py-3 px-4 font-medium text-text-secondary">
+                  <span className="inline-flex items-center justify-center">{t("itemAnalysis.pointBiserial")}<InfoTooltip text={t("tooltips.pointBiserial")} size={12} /></span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {analytics.item_analysis.map((item) => (
+                <tr
+                  key={item.question_id}
+                  className="border-b border-gray-50 hover:bg-gray-50"
+                >
+                  <td className="py-3 px-4 text-text-secondary">
+                    {item.order + 1}
+                  </td>
+                  <td className="py-3 px-4 text-text-primary max-w-[200px] truncate" title={item.text}>
+                    {item.text}
+                  </td>
+                  <td className="py-3 px-4 text-center text-text-secondary">
+                    {item.n_responses}
+                  </td>
+                  <td className="py-3 px-4 text-center">
+                    <span className="text-green-600">{item.yes_pct}%</span>
+                  </td>
+                  <td className="py-3 px-4 text-center">
+                    <span className="text-red-600">{item.no_pct}%</span>
+                  </td>
+                  <td className="py-3 px-4 text-center">
+                    <span className="text-blue-600">{item.unknown_pct}%</span>
+                  </td>
+                  <td className="py-3 px-4 text-center">
+                    <CertaintyBadge value={item.mean_certainty} />
+                  </td>
+                  <td className="py-3 px-4 text-center">
+                    <DifficultyBadge value={item.difficulty_empirical} />
+                  </td>
+                  <td className="py-3 px-4 text-center">
+                    <CorrelationBadge value={item.point_biserial} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Response pattern bars */}
+      <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <h3 className="font-semibold text-text-primary mb-4">
+          {t("itemAnalysis.responses")}
+        </h3>
+        <div className="space-y-2">
+          {analytics.response_patterns.map((rp) => {
+            const total = rp.total || 1;
+            return (
+              <div key={rp.question_id} className="flex items-center gap-3">
+                <span className="text-xs text-text-secondary w-6 text-right shrink-0">
+                  {rp.order + 1}
+                </span>
+                <div className="flex-1 flex h-6 rounded-md overflow-hidden bg-gray-100">
+                  <div
+                    className="bg-green-400 transition-all"
+                    style={{ width: `${(rp.yes / total) * 100}%` }}
+                    title={`Ano: ${rp.yes}`}
+                  />
+                  <div
+                    className="bg-red-400 transition-all"
+                    style={{ width: `${(rp.no / total) * 100}%` }}
+                    title={`Ne: ${rp.no}`}
+                  />
+                  <div
+                    className="bg-blue-400 transition-all"
+                    style={{ width: `${(rp.unknown / total) * 100}%` }}
+                    title={`Nevím: ${rp.unknown}`}
+                  />
+                </div>
+                <span className="text-xs text-text-secondary w-8 shrink-0">
+                  {total}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex gap-4 mt-3 text-xs text-text-secondary">
+          <span className="flex items-center gap-1">
+            <span className="w-3 h-3 rounded bg-green-400" /> Ano
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="w-3 h-3 rounded bg-red-400" /> Ne
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="w-3 h-3 rounded bg-blue-400" /> Nevím
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================
+   TAB: IRT Analysis
+   ========================================= */
+function IRTTab({
+  analytics,
+  t,
+}: {
+  analytics: Analytics;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const irt = analytics.irt_analysis;
+  if (!irt) return null;
+
+  const [selectedIcc, setSelectedIcc] = useState<string[]>([]);
+
+  const toggleIcc = (id: string) => {
+    setSelectedIcc((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const showAllIcc = selectedIcc.length === 0;
+
+  // TIF data
+  const tifData = irt.theta_range.map((theta, i) => ({
+    x: theta,
+    y: irt.test_information[i],
+  }));
+
+  // SE data
+  const seData = irt.theta_range.map((theta, i) => ({
+    x: theta,
+    y: Math.min(irt.standard_error[i], 5),
+  }));
+
+  // ICC colors
+  const ICC_COLORS = [
+    "#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4",
+    "#3b82f6", "#8b5cf6", "#ec4899", "#14b8a6", "#f59e0b",
+    "#6366f1", "#10b981", "#e11d48", "#0ea5e9", "#a855f7",
+    "#84cc16", "#f43f5e", "#2dd4bf", "#fb923c", "#818cf8",
+    "#34d399", "#fbbf24", "#c084fc", "#38bdf8", "#4ade80",
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* TIF */}
+      <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <h3 className="font-semibold text-text-primary mb-4 flex items-center">
+          {t("irt.tifTitle")}
+          <InfoTooltip text={t("tooltips.tif")} />
+        </h3>
+        <LineChart
+          data={tifData}
+          color="#6366f1"
+          xLabel={t("irt.thetaAxis")}
+          yLabel={t("irt.information")}
+          showArea
+          width={700}
+          height={250}
+        />
+      </div>
+
+      {/* SE */}
+      <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <h3 className="font-semibold text-text-primary mb-4 flex items-center">
+          {t("irt.seTitle")}
+          <InfoTooltip text={t("tooltips.se")} />
+        </h3>
+        <LineChart
+          data={seData}
+          color="#ef4444"
+          xLabel={t("irt.thetaAxis")}
+          yLabel={t("irt.standardError")}
+          showArea
+          width={700}
+          height={200}
+        />
+      </div>
+
+      {/* ICC */}
+      <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <h3 className="font-semibold text-text-primary mb-4 flex items-center">
+          {t("irt.iccTitle")}
+          <InfoTooltip text={t("tooltips.icc")} />
+        </h3>
+
+        {/* ICC selector */}
+        <div className="flex flex-wrap gap-2 mb-4">
+          {irt.icc_curves.map((curve, idx) => {
+            const isSelected = showAllIcc || selectedIcc.includes(curve.question_id);
+            return (
+              <button
+                key={curve.question_id}
+                onClick={() => toggleIcc(curve.question_id)}
+                className={clsx(
+                  "px-2 py-1 rounded text-xs font-medium border transition-all",
+                  isSelected
+                    ? "border-transparent text-white"
+                    : "border-gray-200 text-gray-400 bg-gray-50"
+                )}
+                style={
+                  isSelected
+                    ? { backgroundColor: ICC_COLORS[idx % ICC_COLORS.length] }
+                    : undefined
+                }
+              >
+                Q{curve.order + 1}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* ICC chart */}
+        <svg viewBox="0 0 700 300" className="w-full" style={{ maxWidth: 700 }}>
+          {/* Grid */}
+          {[0, 0.25, 0.5, 0.75, 1].map((y) => {
+            const sy = 20 + (1 - y) * 240;
+            return (
+              <g key={y}>
+                <line x1={50} y1={sy} x2={680} y2={sy} stroke="#f3f4f6" />
+                <text x={44} y={sy + 4} textAnchor="end" className="fill-gray-500" fontSize={10}>
+                  {y.toFixed(2)}
+                </text>
+              </g>
+            );
+          })}
+          {[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((x) => {
+            const sx = 50 + ((x + 4) / 8) * 630;
+            return (
+              <text key={x} x={sx} y={280} textAnchor="middle" className="fill-gray-500" fontSize={10}>
+                {x}
+              </text>
+            );
+          })}
+          <line x1={50} y1={20} x2={50} y2={260} stroke="#e5e7eb" />
+          <line x1={50} y1={260} x2={680} y2={260} stroke="#e5e7eb" />
+
+          {/* ICC lines */}
+          {irt.icc_curves.map((curve, idx) => {
+            const isSelected =
+              showAllIcc || selectedIcc.includes(curve.question_id);
+            if (!isSelected) return null;
+            const path = curve.probabilities
+              .map((p, i) => {
+                const sx = 50 + (i / (curve.probabilities.length - 1)) * 630;
+                const sy = 20 + (1 - p) * 240;
+                return `${i === 0 ? "M" : "L"}${sx},${sy}`;
+              })
+              .join(" ");
+            return (
+              <path
+                key={curve.question_id}
+                d={path}
+                fill="none"
+                stroke={ICC_COLORS[idx % ICC_COLORS.length]}
+                strokeWidth={1.5}
+                opacity={0.8}
+              />
+            );
+          })}
+        </svg>
+
+        {/* ICC legend table */}
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-gray-100">
+                <th className="text-left py-2 px-2">#</th>
+                <th className="text-left py-2 px-2">a</th>
+                <th className="text-left py-2 px-2">b</th>
+                <th className="text-left py-2 px-2">c</th>
+                <th className="text-left py-2 px-2">{t("itemAnalysis.question")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {irt.icc_curves.map((curve, idx) => (
+                <tr key={curve.question_id} className="border-b border-gray-50">
+                  <td className="py-1 px-2">
+                    <span
+                      className="inline-block w-3 h-3 rounded-full mr-1"
+                      style={{ backgroundColor: ICC_COLORS[idx % ICC_COLORS.length] }}
+                    />
+                    Q{curve.order + 1}
+                  </td>
+                  <td className="py-1 px-2">{curve.a.toFixed(2)}</td>
+                  <td className="py-1 px-2">{curve.b.toFixed(2)}</td>
+                  <td className="py-1 px-2">{curve.c.toFixed(2)}</td>
+                  <td className="py-1 px-2 truncate max-w-[300px]" title={curve.text}>
+                    {curve.text}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================
+   TAB: Swipe Behavior
+   ========================================= */
+function SwipeTab({
+  analytics,
+  t,
+}: {
+  analytics: Analytics;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const swipe = analytics.swipe_behavior;
+  if (!swipe) return null;
+
+  const responses = ["yes", "no", "unknown"] as const;
+  const responseLabels = { yes: "Ano", no: "Ne", unknown: "Nevím" };
+  const responseColors = {
+    yes: "bg-green-100 text-green-700",
+    no: "bg-red-100 text-red-700",
+    unknown: "bg-blue-100 text-blue-700",
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Overall stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <StatCard label={t("swipe.totalAnswers")} value={swipe.total_answers} />
+        <StatCard
+          label={t("swipe.avgDistance")}
+          value={swipe.overall.avg_distance.toFixed(3)}
+          tooltip={t("tooltips.swipeDistance")}
+        />
+        <StatCard
+          label={t("swipe.avgVelocity")}
+          value={swipe.overall.avg_velocity.toFixed(3)}
+          tooltip={t("tooltips.swipVelocity")}
+        />
+        <StatCard
+          label={t("swipe.avgCertainty")}
+          value={`${(swipe.overall.avg_certainty * 100).toFixed(1)}%`}
+          tooltip={t("tooltips.fuzzyCertainty")}
+        />
+      </div>
+
+      {/* By response type */}
+      <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <h3 className="font-semibold text-text-primary mb-4">
+          {t("swipe.byResponse")}
+        </h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-100">
+                <th className="text-left py-3 px-4 font-medium text-text-secondary">
+                  {t("swipe.title")}
+                </th>
+                <th className="text-center py-3 px-4 font-medium text-text-secondary">
+                  {t("swipe.count")}
+                </th>
+                <th className="text-center py-3 px-4 font-medium text-text-secondary">
+                  {t("swipe.avgDistance")}
+                </th>
+                <th className="text-center py-3 px-4 font-medium text-text-secondary">
+                  {t("swipe.avgVelocity")}
+                </th>
+                <th className="text-center py-3 px-4 font-medium text-text-secondary">
+                  {t("swipe.avgCertainty")}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {responses.map((r) => {
+                const data = swipe.by_response[r];
+                if (!data) return null;
+                return (
+                  <tr key={r} className="border-b border-gray-50">
+                    <td className="py-3 px-4">
+                      <span
+                        className={clsx(
+                          "px-2 py-0.5 rounded text-xs font-medium",
+                          responseColors[r]
+                        )}
+                      >
+                        {responseLabels[r]}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-center">{data.count}</td>
+                    <td className="py-3 px-4 text-center">
+                      {data.avg_distance.toFixed(3)}
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      {data.avg_velocity.toFixed(3)}
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      {(data.avg_certainty * 100).toFixed(1)}%
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Visual comparison bars */}
+      <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <h3 className="font-semibold text-text-primary mb-4">
+          {t("swipe.avgCertainty")} — {t("swipe.byResponse")}
+        </h3>
+        <div className="space-y-3">
+          {responses.map((r) => {
+            const data = swipe.by_response[r];
+            if (!data) return null;
+            const pct = data.avg_certainty * 100;
+            const barColors = {
+              yes: "bg-green-400",
+              no: "bg-red-400",
+              unknown: "bg-blue-400",
+            };
+            return (
+              <div key={r} className="flex items-center gap-3">
+                <span className="w-16 text-sm text-text-secondary">
+                  {responseLabels[r]}
+                </span>
+                <div className="flex-1 h-8 bg-gray-100 rounded-lg overflow-hidden relative">
+                  <div
+                    className={clsx("h-full rounded-lg transition-all", barColors[r])}
+                    style={{ width: `${pct}%` }}
+                  />
+                  <span className="absolute inset-0 flex items-center justify-center text-xs font-medium text-gray-700">
+                    {pct.toFixed(1)}%
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================
+   TAB: Sessions (original results view)
+   ========================================= */
+function SessionsTab({
+  sessions,
+  expandedSession,
+  setExpandedSession,
+  tr,
+  handleExportCsv,
+}: {
+  sessions: SessionResult[];
+  expandedSession: string | null;
+  setExpandedSession: (id: string | null) => void;
+  tr: ReturnType<typeof useTranslations>;
+  handleExportCsv: () => void;
+}) {
+  if (sessions.length === 0) {
+    return (
+      <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
+        <p className="text-text-secondary">{tr("noResults")}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {sessions.map((s) => (
+        <div
+          key={s.session_id}
+          className="bg-white rounded-xl border border-gray-100"
+        >
+          <button
+            onClick={() =>
+              setExpandedSession(
+                expandedSession === s.session_id ? null : s.session_id
+              )
+            }
+            className="w-full p-5 flex items-center justify-between text-left"
+          >
+            <div className="flex items-center gap-4">
+              <span
+                className={clsx(
+                  "px-2 py-0.5 rounded-full text-xs font-medium",
+                  s.is_completed
+                    ? "bg-green-100 text-green-700"
+                    : "bg-yellow-100 text-yellow-700"
+                )}
+              >
+                {s.is_completed ? tr("completed") : tr("inProgress")}
+              </span>
+              <span className="text-sm text-text-secondary">
+                {s.started_at
+                  ? new Date(s.started_at).toLocaleString("cs-CZ")
+                  : ""}
+              </span>
+              <span className="text-sm text-text-secondary">
+                {tr("answersCount")}: {s.answers_count}
+              </span>
+              <span className="text-sm text-text-secondary">
+                {tr("theta")}: {s.theta.toFixed(2)}
+              </span>
+            </div>
+            {expandedSession === s.session_id ? (
+              <ChevronUp className="w-4 h-4 text-text-secondary" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-text-secondary" />
+            )}
+          </button>
+
+          {expandedSession === s.session_id && (
+            <div className="px-5 pb-5">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-100">
+                    <th className="text-left py-2 text-text-secondary font-medium">
+                      Otázka
+                    </th>
+                    <th className="text-left py-2 text-text-secondary font-medium">
+                      {tr("response")}
+                    </th>
+                    <th className="text-left py-2 text-text-secondary font-medium">
+                      {tr("certainty")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.answers.map((a) => (
+                    <tr
+                      key={a.question_id}
+                      className="border-b border-gray-50"
+                    >
+                      <td className="py-2 text-text-primary">
+                        {a.question_text}
+                      </td>
+                      <td className="py-2">
+                        <span
+                          className={clsx(
+                            "px-2 py-0.5 rounded text-xs font-medium",
+                            a.response === "yes" &&
+                              "bg-green-100 text-green-700",
+                            a.response === "no" && "bg-red-100 text-red-700",
+                            a.response === "unknown" &&
+                              "bg-blue-100 text-blue-700"
+                          )}
+                        >
+                          {a.response === "yes"
+                            ? "Ano"
+                            : a.response === "no"
+                            ? "Ne"
+                            : "Nevím"}
+                        </span>
+                      </td>
+                      <td className="py-2 text-text-secondary">
+                        {a.fuzzy_certainty != null
+                          ? `${(a.fuzzy_certainty * 100).toFixed(0)}%`
+                          : "-"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* =========================================
+   Helper Components
+   ========================================= */
+
+function StatCard({
+  label,
+  value,
+  accent,
+  tooltip,
+}: {
+  label: string;
+  value: string | number;
+  accent?: string;
+  tooltip?: string;
+}) {
+  return (
+    <div className="bg-white rounded-xl p-5 border border-gray-100">
+      <p className="text-text-secondary text-sm flex items-center">
+        {label}
+        {tooltip && <InfoTooltip text={tooltip} size={12} />}
+      </p>
+      <p className={clsx("text-2xl font-bold mt-1", accent)}>{value}</p>
+    </div>
+  );
+}
+
+function StatRow({ label, value }: { label: string; value: string | number }) {
+  return (
+    <>
+      <span className="text-text-secondary">{label}</span>
+      <span className="font-medium text-text-primary text-right">{value}</span>
+    </>
+  );
+}
+
+function CertaintyBadge({ value }: { value: number }) {
+  const pct = value * 100;
+  const color =
+    pct >= 70
+      ? "text-green-600 bg-green-50"
+      : pct >= 40
+      ? "text-yellow-600 bg-yellow-50"
+      : "text-red-600 bg-red-50";
+  return (
+    <span className={clsx("px-1.5 py-0.5 rounded text-xs font-medium", color)}>
+      {pct.toFixed(0)}%
+    </span>
+  );
+}
+
+function DifficultyBadge({ value }: { value: number }) {
+  const color =
+    value >= 0.8
+      ? "text-green-600 bg-green-50"
+      : value >= 0.3
+      ? "text-yellow-600 bg-yellow-50"
+      : "text-red-600 bg-red-50";
+  return (
+    <span className={clsx("px-1.5 py-0.5 rounded text-xs font-medium", color)}>
+      {value.toFixed(2)}
+    </span>
+  );
+}
+
+function CorrelationBadge({ value }: { value: number }) {
+  const color =
+    value >= 0.3
+      ? "text-green-600 bg-green-50"
+      : value >= 0.15
+      ? "text-yellow-600 bg-yellow-50"
+      : "text-red-600 bg-red-50";
+  return (
+    <span className={clsx("px-1.5 py-0.5 rounded text-xs font-medium", color)}>
+      {value.toFixed(3)}
+    </span>
+  );
+}

@@ -1,0 +1,92 @@
+"""
+Test 3: Score computation with fuzzy certainty weighting.
+
+Verifies:
+- score = Σ (base_score × fuzzy_certainty) per response type
+- Full certainty (1.0) gives exact base score
+- Partial certainty scales the score proportionally
+- Mixed response types (yes/no/unknown) compute correctly
+- None certainty defaults to 1.0 multiplier
+"""
+
+from test_helpers import TestRunner
+
+T = TestRunner("score_computation")
+
+from app.services.analytics_service import _compute_score
+
+# Mock objects
+class MockAnswer:
+    def __init__(self, qid, response, certainty):
+        self.question_id = qid
+        self.response = response
+        self.fuzzy_certainty = certainty
+
+class MockQuestion:
+    def __init__(self, qid, score_yes=1.0, score_no=0.0, score_unknown=0.5):
+        self.id = qid
+        self.score_yes = score_yes
+        self.score_no = score_no
+        self.score_unknown = score_unknown
+
+
+# ══════════════════════════════════════════════════════════════
+T.section("TEST: SCORE COMPUTATION WITH FUZZY CERTAINTY WEIGHTING")
+# ══════════════════════════════════════════════════════════════
+
+q1 = MockQuestion("q1", score_yes=1.0, score_no=0.0, score_unknown=0.5)
+q2 = MockQuestion("q2", score_yes=2.0, score_no=0.0, score_unknown=1.0)
+qmap = {"q1": q1, "q2": q2}
+
+T.subsection("Full certainty (1.0)")
+
+answers = [MockAnswer("q1", "yes", 1.0), MockAnswer("q2", "yes", 1.0)]
+score = _compute_score(answers, qmap)
+T.check(score == 3.0, f"1.0*1.0 + 2.0*1.0 = 3.0: got {score}", f"Expected 3.0, got {score}")
+
+T.subsection("Partial certainty")
+
+answers = [MockAnswer("q1", "yes", 0.8), MockAnswer("q2", "yes", 0.5)]
+score = _compute_score(answers, qmap)
+expected = 1.0 * 0.8 + 2.0 * 0.5  # = 1.8
+T.check(abs(score - expected) < 1e-10, f"1.0*0.8 + 2.0*0.5 = {expected}: got {score:.4f}", f"Expected {expected}, got {score}")
+
+T.subsection("Mixed responses (yes + no)")
+
+answers = [MockAnswer("q1", "yes", 1.0), MockAnswer("q2", "no", 1.0)]
+score = _compute_score(answers, qmap)
+expected = 1.0 * 1.0 + 0.0 * 1.0  # = 1.0
+T.check(abs(score - expected) < 1e-10, f"yes(1.0) + no(0.0) = {expected}: got {score:.4f}", f"Expected {expected}, got {score}")
+
+T.subsection("Unknown responses with partial certainty")
+
+answers = [MockAnswer("q1", "unknown", 0.7), MockAnswer("q2", "unknown", 0.7)]
+score = _compute_score(answers, qmap)
+expected = 0.5 * 0.7 + 1.0 * 0.7  # = 0.35 + 0.7 = 1.05
+T.check(abs(score - expected) < 1e-10, f"0.5*0.7 + 1.0*0.7 = {expected}: got {score:.4f}", f"Expected {expected}, got {score}")
+
+T.subsection("None certainty defaults to 1.0")
+
+answers = [MockAnswer("q1", "yes", None)]
+score = _compute_score(answers, qmap)
+T.check(score == 1.0, f"None certainty → 1.0 multiplier: score = {score}", f"Expected 1.0, got {score}")
+
+T.subsection("Empty answers")
+
+score = _compute_score([], qmap)
+T.check(score == 0.0, f"Empty answers → 0.0: got {score}", f"Expected 0.0, got {score}")
+
+T.subsection("Custom scoring weights")
+
+q3 = MockQuestion("q3", score_yes=3.0, score_no=-1.0, score_unknown=0.0)
+qmap3 = {"q3": q3}
+
+score = _compute_score([MockAnswer("q3", "yes", 0.6)], qmap3)
+expected = 3.0 * 0.6
+T.check(abs(score - expected) < 1e-10, f"3.0*0.6 = {expected}: got {score:.4f}", f"Expected {expected}, got {score}")
+
+score = _compute_score([MockAnswer("q3", "no", 0.9)], qmap3)
+expected = -1.0 * 0.9
+T.check(abs(score - expected) < 1e-10, f"-1.0*0.9 = {expected}: got {score:.4f}", f"Expected {expected}, got {score}")
+
+T.summary()

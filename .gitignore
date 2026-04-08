@@ -1,0 +1,16 @@
+node_modules/
+.next/
+__pycache__/
+*.pyc
+.env
+.env.local
+.env.production
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.idea/
+*.iml
+test_*_results.txt
+*.log
