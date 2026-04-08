@@ -1,7 +1,6 @@
 """Create a demo burnout screening questionnaire."""
-import requests
-
 import os
+import requests
 
 BASE = os.getenv("SEED_BASE_URL", "http://127.0.0.1:8000/api/v1")
 ADMIN_EMAIL = os.getenv("SEED_ADMIN_EMAIL", "admin@example.com")
