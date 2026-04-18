@@ -44,6 +44,7 @@ export default function AnalyticsPage() {
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [sessions, setSessions] = useState<SessionResult[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [expandedSession, setExpandedSession] = useState<string | null>(null);
 
@@ -61,8 +62,8 @@ export default function AnalyticsPage() {
       ]);
       setAnalytics(analyticsData);
       setSessions(resultsData.sessions);
-    } catch {
-      // handle
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Nepodařilo se načíst analytiku.");
     } finally {
       setLoading(false);
     }
@@ -75,6 +76,7 @@ export default function AnalyticsPage() {
         `/api/v1/questionnaires/${questionnaireId}/export/csv`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
+      if (!res.ok) throw new Error(`Export selhal (${res.status})`);
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -82,8 +84,8 @@ export default function AnalyticsPage() {
       a.download = `results_${questionnaireId}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch {
-      // handle
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Export CSV se nezdařil.");
     }
   };
 
@@ -106,6 +108,17 @@ export default function AnalyticsPage() {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <p className="text-danger mb-3">{error}</p>
+          <button onClick={() => { setError(null); setLoading(true); loadData(); }} className="px-4 py-2 bg-primary text-white rounded-lg text-sm">Zkusit znovu</button>
+        </div>
       </div>
     );
   }

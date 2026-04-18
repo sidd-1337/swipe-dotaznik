@@ -25,6 +25,7 @@ export default function QuestionsPage() {
   const [questionnaire, setQuestionnaire] = useState<Questionnaire | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [expandedIrt, setExpandedIrt] = useState<string | null>(null);
 
   useEffect(() => {
@@ -39,8 +40,8 @@ export default function QuestionsPage() {
       ]);
       setQuestionnaire(q);
       setQuestions(qs);
-    } catch {
-      // handle
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Nepodařilo se načíst otázky.");
     } finally {
       setLoading(false);
     }
@@ -53,8 +54,8 @@ export default function QuestionsPage() {
         { text: "Nová otázka", order_index: 0 }
       );
       setQuestions((prev) => [...prev, q]);
-    } catch {
-      // handle
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Nepodařilo se přidat otázku.");
     }
   };
 
@@ -63,19 +64,39 @@ export default function QuestionsPage() {
       const updated = await api.patch<Question>(`/questions/${id}`, data);
       setQuestions((prev) => prev.map((q) => (q.id === id ? updated : q)));
     } catch {
-      // handle
+      // Tiché selhání při auto-save — server může mít stale data, ale UI zůstane
     }
   };
 
   const deleteQuestion = async (id: string) => {
-    await api.delete(`/questions/${id}`);
-    setQuestions((prev) => prev.filter((q) => q.id !== id));
+    try {
+      await api.delete(`/questions/${id}`);
+      setQuestions((prev) => prev.filter((q) => q.id !== id));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Smazání otázky se nezdařilo.");
+    }
   };
 
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <p className="text-danger mb-3">{error}</p>
+          <button
+            onClick={() => { setError(null); setLoading(true); loadData(); }}
+            className="px-4 py-2 bg-primary text-white rounded-lg text-sm"
+          >
+            Zkusit znovu
+          </button>
+        </div>
       </div>
     );
   }

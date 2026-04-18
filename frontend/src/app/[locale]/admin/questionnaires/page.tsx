@@ -23,6 +23,7 @@ export default function QuestionnairesPage() {
   const router = useRouter();
   const [questionnaires, setQuestionnaires] = useState<Questionnaire[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -33,8 +34,8 @@ export default function QuestionnairesPage() {
     try {
       const data = await api.get<Questionnaire[]>("/questionnaires");
       setQuestionnaires(data);
-    } catch {
-      // handle error
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Nepodařilo se načíst dotazníky.");
     } finally {
       setLoading(false);
     }
@@ -42,8 +43,12 @@ export default function QuestionnairesPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm(t("deleteConfirm"))) return;
-    await api.delete(`/questionnaires/${id}`);
-    setQuestionnaires((prev) => prev.filter((q) => q.id !== id));
+    try {
+      await api.delete(`/questionnaires/${id}`);
+      setQuestionnaires((prev) => prev.filter((q) => q.id !== id));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Smazání se nezdařilo.");
+    }
   };
 
   const handleCopyLink = (q: Questionnaire) => {
@@ -63,6 +68,22 @@ export default function QuestionnairesPage() {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <p className="text-danger mb-3">{error}</p>
+          <button
+            onClick={() => { setError(null); setLoading(true); loadQuestionnaires(); }}
+            className="px-4 py-2 bg-primary text-white rounded-lg text-sm"
+          >
+            Zkusit znovu
+          </button>
+        </div>
       </div>
     );
   }

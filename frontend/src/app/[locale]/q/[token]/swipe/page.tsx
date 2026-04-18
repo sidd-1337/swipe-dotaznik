@@ -18,6 +18,7 @@ export default function SwipePage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Show tutorial on first visit
   useEffect(() => {
@@ -46,8 +47,12 @@ export default function SwipePage() {
         return;
       }
       setCurrentQuestion(data);
-    } catch {
-      // handle
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Nepodařilo se načíst otázku. Zkuste obnovit stránku."
+      );
     } finally {
       setLoading(false);
     }
@@ -87,12 +92,32 @@ export default function SwipePage() {
       } else {
         await loadNextQuestion();
       }
-    } catch {
-      // handle error
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Nepodařilo se odeslat odpověď. Zkuste to znovu."
+      );
     } finally {
       setSubmitting(false);
     }
   };
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <div className="max-w-sm w-full rounded-lg border border-red-200 bg-red-50 p-6 text-center">
+          <p className="text-red-700 font-medium mb-4">{error}</p>
+          <button
+            className="px-4 py-2 rounded bg-primary text-white text-sm"
+            onClick={() => { setError(null); loadNextQuestion(); }}
+          >
+            Zkusit znovu
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (loading || !currentQuestion) {
     return (

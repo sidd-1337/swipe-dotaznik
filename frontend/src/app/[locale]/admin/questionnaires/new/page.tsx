@@ -17,10 +17,12 @@ export default function NewQuestionnairePage() {
   const [isAdaptive, setIsAdaptive] = useState(true);
   const [maxQuestions, setMaxQuestions] = useState<number | "">("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setError(null);
     try {
       const q = await api.post<Questionnaire>("/questionnaires", {
         title,
@@ -29,8 +31,8 @@ export default function NewQuestionnairePage() {
         max_questions: maxQuestions || null,
       });
       router.push(`/cs/admin/questionnaires/${q.id}/questions`);
-    } catch {
-      // handle error
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Nepodařilo se vytvořit dotazník.");
     } finally {
       setLoading(false);
     }
@@ -49,6 +51,10 @@ export default function NewQuestionnairePage() {
       <h1 className="text-2xl font-bold text-text-primary mb-6">
         {t("newQuestionnaire")}
       </h1>
+
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-danger text-sm">{error}</div>
+      )}
 
       <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-gray-100 p-8 space-y-6">
         <div>
