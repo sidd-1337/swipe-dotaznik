@@ -690,9 +690,9 @@ def _completion_stats(db: Session, questionnaire_id: str) -> dict:
     avg_time = float(np.mean(completion_times)) if completion_times else 0.0
     median_time = float(np.median(completion_times)) if completion_times else 0.0
 
-    # Average dropout step: count answers per incomplete session using a subquery
-    dropout_avg_row = (
-        db.query(func.avg(func.count(Answer.id)).label("avg_dropout"))
+    # Average dropout step: count answers per incomplete session, then average those counts
+    dropout_cnt_subq = (
+        db.query(func.count(Answer.id).label("cnt"))
         .join(RespondentSession, Answer.session_id == RespondentSession.id)
         .filter(
             RespondentSession.questionnaire_id == questionnaire_id,
@@ -701,7 +701,7 @@ def _completion_stats(db: Session, questionnaire_id: str) -> dict:
         .group_by(Answer.session_id)
         .subquery()
     )
-    avg_dropout_row = db.query(func.avg(dropout_avg_row.c.avg_dropout)).scalar()
+    avg_dropout_row = db.query(func.avg(dropout_cnt_subq.c.cnt)).scalar()
     avg_dropout_step = round(float(avg_dropout_row), 1) if avg_dropout_row is not None else 0.0
 
     return {

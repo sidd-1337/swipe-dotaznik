@@ -140,6 +140,27 @@ export default function RespondentInfoPage() {
                         rows={3}
                         className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none resize-none"
                       />
+                    ) : field.field_type === "dropdown" ? (
+                      <select
+                        value={formData[field.id] || ""}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            [field.id]: e.target.value,
+                          }))
+                        }
+                        required={field.is_required}
+                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none bg-white"
+                      >
+                        <option value="" disabled>
+                          {field.placeholder || "Vyberte"}
+                        </option>
+                        {((field.options?.choices as string[]) || []).map((choice) => (
+                          <option key={choice} value={choice}>
+                            {choice}
+                          </option>
+                        ))}
+                      </select>
                     ) : (
                       <input
                         type={field.field_type === "email" ? "email" : field.field_type === "number" ? "number" : field.field_type === "date" ? "date" : "text"}
