@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -18,6 +19,8 @@ router = APIRouter(tags=["export"])
 @router.get("/questionnaires/{questionnaire_id}/results")
 def get_results(
     questionnaire_id: str,
+    limit: int = Query(default=100, ge=1, le=1000, description="Number of sessions per page"),
+    offset: int = Query(default=0, ge=0, description="Number of sessions to skip"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -27,21 +30,38 @@ def get_results(
     if current_user.role != "admin" and q.owner_id != current_user.id:
         raise ForbiddenError()
 
+    # Count total sessions without loading them all
+    total_count: int = (
+        db.query(func.count(RespondentSession.id))
+        .filter(RespondentSession.questionnaire_id == questionnaire_id)
+        .scalar()
+    ) or 0
+
+    # Fetch only the requested page of sessions
     sessions = (
         db.query(RespondentSession)
         .filter(RespondentSession.questionnaire_id == questionnaire_id)
         .order_by(RespondentSession.started_at.desc())
+        .limit(limit)
+        .offset(offset)
         .all()
     )
 
-    results = []
-    for session in sessions:
-        answers = (
+    # Fetch all answers for this page in a single query
+    session_ids = [s.id for s in sessions]
+    answers_by_session: dict[str, list] = {sid: [] for sid in session_ids}
+    if session_ids:
+        for a in (
             db.query(Answer)
-            .filter(Answer.session_id == session.id)
+            .filter(Answer.session_id.in_(session_ids))
             .order_by(Answer.answered_at)
             .all()
-        )
+        ):
+            answers_by_session[a.session_id].append(a)
+
+    results = []
+    for session in sessions:
+        answers = answers_by_session.get(session.id, [])
         results.append({
             "session_id": session.id,
             "started_at": session.started_at.isoformat() if session.started_at else None,
@@ -61,7 +81,16 @@ def get_results(
             ],
         })
 
-    return {"questionnaire_id": questionnaire_id, "title": q.title, "sessions": results}
+    page = offset // limit + 1
+
+    return {
+        "questionnaire_id": questionnaire_id,
+        "title": q.title,
+        "total_count": total_count,
+        "page": page,
+        "limit": limit,
+        "sessions": results,
+    }
 
 
 @router.get("/questionnaires/{questionnaire_id}/results/summary")
