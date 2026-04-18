@@ -3,8 +3,9 @@ import os
 import requests
 
 BASE = os.getenv("SEED_BASE_URL", "http://127.0.0.1:8000/api/v1")
-ADMIN_EMAIL = os.getenv("SEED_ADMIN_EMAIL", "admin@example.com")
+ADMIN_EMAIL = os.getenv("SEED_ADMIN_EMAIL", "admin@swipedotaznik.cz")
 ADMIN_PASSWORD = os.getenv("SEED_ADMIN_PASSWORD", "changeme")
+FRONTEND_URL = os.getenv("SEED_FRONTEND_URL", "http://localhost:3000")
 
 # 1. Login
 r = requests.post(f"{BASE}/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
@@ -74,4 +75,6 @@ for q_data in questions:
 # 5. Get share token
 q_detail = requests.get(f"{BASE}/questionnaires/{qid}", headers=h).json()
 print(f"\nDone! Share token: {q_detail['share_token']}")
-print(f"Link: http://localhost:3000/cs/q/{q_detail['share_token']}")
+print(f"Respondent link: {FRONTEND_URL}/cs/q/{q_detail['share_token']}")
+print(f"\nRailway tip: railway run --service backend python seed_demo.py")
+print(f"  with env: SEED_ADMIN_PASSWORD=<heslo> SEED_FRONTEND_URL=https://<frontend>.up.railway.app")

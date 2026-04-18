@@ -14,3 +14,5 @@ venv/
 *.iml
 test_*_results.txt
 *.log
+*.tsbuildinfo
+irt_test_artifact.html
