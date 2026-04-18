@@ -67,7 +67,7 @@ export default function SwipePage() {
   }, [sessionToken, token, router, loadNextQuestion]);
 
   const handleSwipe = async (
-    direction: "yes" | "no" | "unknown",
+    direction: "yes" | "no" | "dk",
     distance: number,
     velocity: number
   ) => {

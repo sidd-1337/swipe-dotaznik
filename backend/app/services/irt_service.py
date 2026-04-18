@@ -45,7 +45,7 @@ def estimate_theta(answers: list[dict]) -> float:
 
     Each answer dict has: {a, b, c, response}
     where response is 1 (yes/correct) or 0 (no/incorrect).
-    'unknown' responses are treated as 0.5 (partial credit).
+    'dk' responses are treated as 0.5 (partial credit).
     """
     if not answers:
         return 0.0
@@ -91,7 +91,7 @@ def response_to_numeric(response: str) -> float:
         return 1.0
     elif response == "no":
         return 0.0
-    else:  # "unknown"
+    else:  # "dk"
         return 0.5
 
 

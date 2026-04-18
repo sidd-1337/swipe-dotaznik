@@ -427,7 +427,7 @@ function ItemsTab({
                   {t("itemAnalysis.noPct")}
                 </th>
                 <th className="text-center py-3 px-4 font-medium text-text-secondary">
-                  {t("itemAnalysis.unknownPct")}
+                  {t("itemAnalysis.dkPct")}
                 </th>
                 <th className="text-center py-3 px-4 font-medium text-text-secondary">
                   <span className="inline-flex items-center justify-center">{t("itemAnalysis.meanCertainty")}<InfoTooltip text={t("tooltips.meanCertainty")} size={12} /></span>
@@ -462,7 +462,7 @@ function ItemsTab({
                     <span className="text-red-600">{item.no_pct}%</span>
                   </td>
                   <td className="py-3 px-4 text-center">
-                    <span className="text-blue-600">{item.unknown_pct}%</span>
+                    <span className="text-blue-600">{item.dk_pct}%</span>
                   </td>
                   <td className="py-3 px-4 text-center">
                     <CertaintyBadge value={item.mean_certainty} />
@@ -506,8 +506,8 @@ function ItemsTab({
                   />
                   <div
                     className="bg-blue-400 transition-all"
-                    style={{ width: `${(rp.unknown / total) * 100}%` }}
-                    title={`Nevím: ${rp.unknown}`}
+                    style={{ width: `${(rp.dk / total) * 100}%` }}
+                    title={`Nevím: ${rp.dk}`}
                   />
                 </div>
                 <span className="text-xs text-text-secondary w-8 shrink-0">
@@ -747,12 +747,12 @@ function SwipeTab({
   const swipe = analytics.swipe_behavior;
   if (!swipe) return null;
 
-  const responses = ["yes", "no", "unknown"] as const;
-  const responseLabels = { yes: "Ano", no: "Ne", unknown: "Nevím" };
+  const responses = ["yes", "no", "dk"] as const;
+  const responseLabels = { yes: "Ano", no: "Ne", dk: "Nevím" };
   const responseColors = {
     yes: "bg-green-100 text-green-700",
     no: "bg-red-100 text-red-700",
-    unknown: "bg-blue-100 text-blue-700",
+    dk: "bg-blue-100 text-blue-700",
   };
 
   return (
@@ -850,7 +850,7 @@ function SwipeTab({
             const barColors = {
               yes: "bg-green-400",
               no: "bg-red-400",
-              unknown: "bg-blue-400",
+              dk: "bg-blue-400",
             };
             return (
               <div key={r} className="flex items-center gap-3">
@@ -976,7 +976,7 @@ function SessionsTab({
                             a.response === "yes" &&
                               "bg-green-100 text-green-700",
                             a.response === "no" && "bg-red-100 text-red-700",
-                            a.response === "unknown" &&
+                            a.response === "dk" &&
                               "bg-blue-100 text-blue-700"
                           )}
                         >

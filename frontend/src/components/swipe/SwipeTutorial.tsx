@@ -23,7 +23,7 @@ export default function SwipeTutorial({ onDismiss }: SwipeTutorialProps) {
   const directions = [
     { x: 120, y: 0, label: t("yes"), color: "#10b981", arrow: "right" },
     { x: -120, y: 0, label: t("no"), color: "#ef4444", arrow: "left" },
-    { x: 0, y: -100, label: t("unknown"), color: "#3b82f6", arrow: "up" },
+    { x: 0, y: -100, label: t("dk"), color: "#3b82f6", arrow: "up" },
   ];
 
   const current = step < 3 ? directions[step] : null;
@@ -119,7 +119,7 @@ export default function SwipeTutorial({ onDismiss }: SwipeTutorialProps) {
               </div>
               {/* Up arrow */}
               <div className="absolute top-0 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
-                <span className="text-xs font-semibold text-blue-500">{t("unknown")}</span>
+                <span className="text-xs font-semibold text-blue-500">{t("dk")}</span>
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="text-blue-400">
                   <path d="M12 19V5m-4 4l4-4 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>

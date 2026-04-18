@@ -119,7 +119,7 @@ swipe_answers = [
     MockAnswerSwipe("yes", 0.9, 0.8, 0.85),
     MockAnswerSwipe("no", 0.7, 0.6, 0.75),
     MockAnswerSwipe("no", 0.6, 0.5, 0.7),
-    MockAnswerSwipe("unknown", 0.3, 0.2, 0.4),
+    MockAnswerSwipe("dk", 0.3, 0.2, 0.4),
 ]
 
 swipe = _swipe_behavior(swipe_answers)
@@ -142,7 +142,7 @@ T.subsection("By-response breakdown")
 
 T.check(swipe["by_response"]["yes"]["count"] == 2, "YES count = 2", "Wrong")
 T.check(swipe["by_response"]["no"]["count"] == 2, "NO count = 2", "Wrong")
-T.check(swipe["by_response"]["unknown"]["count"] == 1, "UNKNOWN count = 1", "Wrong")
+T.check(swipe["by_response"]["dk"]["count"] == 1, "DK count = 1", "Wrong")
 
 manual_yes_cert = (0.9 + 0.85) / 2
 T.check(abs(swipe["by_response"]["yes"]["avg_certainty"] - round(manual_yes_cert, 3)) < 0.001,
@@ -202,7 +202,7 @@ class MockAnswerRP:
 
 questions_rp = [MockQuestionRP("1", "Q1"), MockQuestionRP("2", "Q2")]
 answers_rp = {
-    "1": [MockAnswerRP("yes"), MockAnswerRP("yes"), MockAnswerRP("no"), MockAnswerRP("unknown")],
+    "1": [MockAnswerRP("yes"), MockAnswerRP("yes"), MockAnswerRP("no"), MockAnswerRP("dk")],
     "2": [MockAnswerRP("no"), MockAnswerRP("no"), MockAnswerRP("no")],
 }
 
@@ -211,7 +211,7 @@ patterns = _response_patterns(questions_rp, answers_rp)
 T.check(len(patterns) == 2, f"2 patterns", f"Expected 2")
 T.check(patterns[0]["yes"] == 2, f"Q1 yes=2", f"Wrong: {patterns[0]['yes']}")
 T.check(patterns[0]["no"] == 1, f"Q1 no=1", f"Wrong: {patterns[0]['no']}")
-T.check(patterns[0]["unknown"] == 1, f"Q1 unknown=1", f"Wrong: {patterns[0]['unknown']}")
+T.check(patterns[0]["dk"] == 1, f"Q1 dk=1", f"Wrong: {patterns[0]['dk']}")
 T.check(patterns[0]["total"] == 4, f"Q1 total=4", f"Wrong: {patterns[0]['total']}")
 T.check(patterns[1]["no"] == 3, f"Q2 no=3", f"Wrong: {patterns[1]['no']}")
 T.check(patterns[1]["total"] == 3, f"Q2 total=3", f"Wrong: {patterns[1]['total']}")

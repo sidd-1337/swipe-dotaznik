@@ -83,7 +83,7 @@ export interface NextQuestionResponse {
 // Answer
 export interface AnswerSubmit {
   question_id: string;
-  response: "yes" | "no" | "unknown";
+  response: "yes" | "no" | "dk";
   swipe_distance: number | null;
   swipe_velocity: number | null;
 }
@@ -150,7 +150,7 @@ export interface ItemAnalysis {
   n_responses: number;
   yes_pct: number;
   no_pct: number;
-  unknown_pct: number;
+  dk_pct: number;
   mean_certainty: number;
   difficulty_empirical: number;
   point_biserial: number;
@@ -215,7 +215,7 @@ export interface ResponsePattern {
   order: number;
   yes: number;
   no: number;
-  unknown: number;
+  dk: number;
   total: number;
 }
 

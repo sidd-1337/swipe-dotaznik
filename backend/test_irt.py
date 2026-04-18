@@ -127,8 +127,8 @@ def simulate_respondent(label, answer_strategy, swipe_dist=0.7, swipe_vel=0.5):
             json={
                 "question_id": qid_current,
                 "response": response,
-                "swipe_distance": swipe_dist if response != "unknown" else 0.3,
-                "swipe_velocity": swipe_vel if response != "unknown" else 0.3,
+                "swipe_distance": swipe_dist if response != "dk" else 0.3,
+                "swipe_velocity": swipe_vel if response != "dk" else 0.3,
             }
         )
         if r.status_code != 200:
@@ -277,7 +277,7 @@ def mixed_strategy(i, text):
     elif any(w in text.lower() for w in ["cynismus", "bezmoci", "empatii"]):
         return "no"
     elif i % 3 == 0:
-        return "unknown"
+        return "dk"
     else:
         return "yes" if i % 2 == 0 else "no"
 
@@ -341,7 +341,7 @@ if result_yes and result_no:
 # ══════════════════════════════════════════════════════════════
 section("TEST 6: All UNKNOWN respondent")
 
-result_unknown = simulate_respondent("ALL UNKNOWN", lambda i, t: "unknown", 0.3, 0.3)
+result_unknown = simulate_respondent("ALL UNKNOWN", lambda i, t: "dk", 0.3, 0.3)
 
 if result_unknown:
     theta_unk = result_unknown["final_theta"]

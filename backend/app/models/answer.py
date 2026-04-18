@@ -21,7 +21,7 @@ class Answer(Base):
         String(36), ForeignKey("questions.id", ondelete="CASCADE"), nullable=False
     )
     response: Mapped[str] = mapped_column(
-        Enum("yes", "no", "unknown", name="response_enum"), nullable=False
+        Enum("yes", "no", "dk", name="response_enum"), nullable=False
     )
     swipe_distance: Mapped[float | None] = mapped_column(Float, nullable=True)
     swipe_velocity: Mapped[float | None] = mapped_column(Float, nullable=True)

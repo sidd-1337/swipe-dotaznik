@@ -4,7 +4,7 @@ import requests
 
 BASE = os.getenv("SEED_BASE_URL", "http://127.0.0.1:8000/api/v1")
 ADMIN_EMAIL = os.getenv("SEED_ADMIN_EMAIL", "admin@swipedotaznik.cz")
-ADMIN_PASSWORD = os.getenv("SEED_ADMIN_PASSWORD", "changeme")
+ADMIN_PASSWORD = os.getenv("SEED_ADMIN_PASSWORD", "admin123")
 FRONTEND_URL = os.getenv("SEED_FRONTEND_URL", "http://localhost:3000")
 
 # 1. Login

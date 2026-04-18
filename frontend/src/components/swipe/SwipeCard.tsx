@@ -15,7 +15,7 @@ interface SwipeCardProps {
   questionNumber: number;
   totalQuestions: number | null;
   onSwipe: (
-    direction: "yes" | "no" | "unknown",
+    direction: "yes" | "no" | "dk",
     distance: number,
     velocity: number
   ) => void;
@@ -76,7 +76,7 @@ export default function SwipeCard({
     if (offset.y < SWIPE_UP_THRESHOLD && absY > absX) {
       const normDist = Math.min(Math.abs(offset.y) / 300, 1);
       const normVel = Math.min(Math.abs(velocity.y) / 2000, 1);
-      onSwipe("unknown", normDist, normVel);
+      onSwipe("dk", normDist, normVel);
       return;
     }
 
@@ -137,7 +137,7 @@ export default function SwipeCard({
           className="absolute top-6 left-1/2 -translate-x-1/2 px-4 py-2 border-4 border-blue-500 text-blue-500 rounded-xl font-bold text-xl"
           style={{ opacity: unknownOpacity }}
         >
-          {t("unknown")}
+          {t("dk")}
         </motion.div>
 
         {/* Question number */}
@@ -162,7 +162,7 @@ export default function SwipeCard({
           <p className="text-xs text-text-secondary">{t("hint")}</p>
           <div className="flex justify-center gap-6 mt-3 text-xs text-text-secondary">
             <span className="text-danger">&larr; {t("no")}</span>
-            <span className="text-blue-500">&uarr; {t("unknown")}</span>
+            <span className="text-blue-500">&uarr; {t("dk")}</span>
             <span className="text-accent">{t("yes")} &rarr;</span>
           </div>
         </div>
@@ -179,7 +179,7 @@ export default function SwipeCard({
           </svg>
         </button>
         <button
-          onClick={() => onSwipe("unknown", 0.5, 0.5)}
+          onClick={() => onSwipe("dk", 0.5, 0.5)}
           className="w-12 h-12 rounded-full bg-white border-2 border-blue-500 text-blue-500 flex items-center justify-center hover:bg-blue-50 transition-colors swipe-card-shadow self-center"
         >
           <span className="font-bold text-lg">?</span>

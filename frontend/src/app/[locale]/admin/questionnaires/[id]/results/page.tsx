@@ -228,7 +228,7 @@ export default function ResultsPage() {
                                   "bg-green-100 text-green-700",
                                 a.response === "no" &&
                                   "bg-red-100 text-red-700",
-                                a.response === "unknown" &&
+                                a.response === "dk" &&
                                   "bg-blue-100 text-blue-700"
                               )}
                             >

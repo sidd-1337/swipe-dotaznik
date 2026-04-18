@@ -156,7 +156,7 @@ try:
     if swipe:
         T.detail(f"Total answers: {swipe['total_answers']}")
         T.detail(f"Avg dist={swipe['overall']['avg_distance']:.3f}, vel={swipe['overall']['avg_velocity']:.3f}, cert={swipe['overall']['avg_certainty']:.3f}")
-        for rt in ["yes", "no", "unknown"]:
+        for rt in ["yes", "no", "dk"]:
             r_data = swipe["by_response"].get(rt, {})
             T.detail(f"  {rt:8s}: n={r_data.get('count',0)}, dist={r_data.get('avg_distance',0):.3f}, cert={r_data.get('avg_certainty',0):.3f}")
         T.check(swipe["total_answers"] > 0, f"Has data: {swipe['total_answers']}", "Empty")
@@ -211,8 +211,8 @@ try:
     if rp:
         for p in rp:
             if p["total"] > 0:
-                s = p["yes"] + p["no"] + p["unknown"]
-                T.check(s == p["total"], f"Q{p['order']}: {p['yes']}+{p['no']}+{p['unknown']}={p['total']}", f"Sum {s} ≠ {p['total']}")
+                s = p["yes"] + p["no"] + p["dk"]
+                T.check(s == p["total"], f"Q{p['order']}: {p['yes']}+{p['no']}+{p['dk']}={p['total']}", f"Sum {s} ≠ {p['total']}")
 
     # ══════════════════════════════════════════════════════════
     T.section("TEST: CROSS-VALIDATION — INTERNAL CONSISTENCY")

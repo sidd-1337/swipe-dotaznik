@@ -134,7 +134,7 @@ def _get_score(question: Question, answer: Answer) -> float:
     base_score = {
         "yes": question.score_yes,
         "no": question.score_no,
-        "unknown": question.score_unknown,
+        "dk": question.score_unknown,
     }.get(answer.response, 0.0)
 
     certainty = answer.fuzzy_certainty if answer.fuzzy_certainty is not None else 1.0

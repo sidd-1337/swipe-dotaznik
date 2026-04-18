@@ -91,7 +91,7 @@ def _compute_score(answers: list[Answer], question_map: dict) -> float:
         q = question_map.get(a.question_id)
         if not q:
             continue
-        base = {"yes": q.score_yes, "no": q.score_no, "unknown": q.score_unknown}.get(a.response, 0.0)
+        base = {"yes": q.score_yes, "no": q.score_no, "dk": q.score_unknown}.get(a.response, 0.0)
         certainty = a.fuzzy_certainty if a.fuzzy_certainty is not None else 1.0
         total += base * certainty
     return total
@@ -265,7 +265,7 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
     )
 
     # Aggregate counts per question
-    q_counts: dict[str, dict] = defaultdict(lambda: {"yes": 0, "no": 0, "unknown": 0, "certainty_sum": 0.0, "certainty_n": 0})
+    q_counts: dict[str, dict] = defaultdict(lambda: {"yes": 0, "no": 0, "dk": 0, "certainty_sum": 0.0, "certainty_n": 0})
     for row in count_rows:
         qid, resp, cnt, avg_cert = row.question_id, row.response, row.cnt, row.avg_certainty
         q_counts[qid][resp] = cnt
@@ -311,7 +311,7 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
         counts = q_counts.get(q.id, {})
         yes_count = counts.get("yes", 0)
         no_count = counts.get("no", 0)
-        unk_count = counts.get("unknown", 0)
+        unk_count = counts.get("dk", 0)
         n = yes_count + no_count + unk_count
 
         if n == 0:
@@ -320,7 +320,7 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
                 "text": q.text,
                 "order": q.order_index,
                 "n_responses": 0,
-                "yes_pct": 0, "no_pct": 0, "unknown_pct": 0,
+                "yes_pct": 0, "no_pct": 0, "dk_pct": 0,
                 "mean_certainty": 0,
                 "difficulty_empirical": 0,
                 "point_biserial": 0,
@@ -342,7 +342,7 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
             "n_responses": n,
             "yes_pct": round(yes_count / n * 100, 1),
             "no_pct": round(no_count / n * 100, 1),
-            "unknown_pct": round(unk_count / n * 100, 1),
+            "dk_pct": round(unk_count / n * 100, 1),
             "mean_certainty": round(mean_cert, 3),
             "difficulty_empirical": round(difficulty_emp, 3),
             "point_biserial": round(pb_corr, 3),
@@ -359,7 +359,7 @@ def _point_biserial(question, q_answer_rows, session_scores: dict) -> float:
     total_scores = []
 
     for row in q_answer_rows:
-        base = {"yes": question.score_yes, "no": question.score_no, "unknown": question.score_unknown}.get(row.response, 0.0)
+        base = {"yes": question.score_yes, "no": question.score_no, "dk": question.score_unknown}.get(row.response, 0.0)
         certainty = row.fuzzy_certainty if row.fuzzy_certainty is not None else 1.0
         item_scores.append(base * certainty)
         total_scores.append(session_scores.get(row.session_id, 0.0))
@@ -416,7 +416,7 @@ def _reliability(db: Session, questionnaire_id: str, questions: list, question_m
                 a = ans_map.get(qid)
                 if a:
                     q = question_map[qid]
-                    base = {"yes": q.score_yes, "no": q.score_no, "unknown": q.score_unknown}.get(a.response, 0.0)
+                    base = {"yes": q.score_yes, "no": q.score_no, "dk": q.score_unknown}.get(a.response, 0.0)
                     certainty = a.fuzzy_certainty if a.fuzzy_certainty is not None else 1.0
                     row[j] = base * certainty
             item_sum += row
@@ -543,7 +543,7 @@ def _swipe_behavior(db: Session, questionnaire_id: str) -> dict:
         return round(float(v), 3) if v is not None else 0.0
 
     response_stats = {}
-    for resp_type in ["yes", "no", "unknown"]:
+    for resp_type in ["yes", "no", "dk"]:
         match = next((r for r in resp_rows if r.response == resp_type), None)
         response_stats[resp_type] = {
             "count": match.cnt if match else 0,
@@ -629,21 +629,21 @@ def _response_patterns(db: Session, questionnaire_id: str, questions: list) -> l
     )
 
     # Build lookup: question_id → {response: count}
-    counts_map: dict[str, dict[str, int]] = defaultdict(lambda: {"yes": 0, "no": 0, "unknown": 0})
+    counts_map: dict[str, dict[str, int]] = defaultdict(lambda: {"yes": 0, "no": 0, "dk": 0})
     for row in rows:
         counts_map[row.question_id][row.response] = row.cnt
 
     patterns = []
     for q in questions:
-        c = counts_map.get(q.id, {"yes": 0, "no": 0, "unknown": 0})
-        total = c["yes"] + c["no"] + c["unknown"]
+        c = counts_map.get(q.id, {"yes": 0, "no": 0, "dk": 0})
+        total = c["yes"] + c["no"] + c["dk"]
         patterns.append({
             "question_id": q.id,
             "text": q.text,
             "order": q.order_index,
             "yes": c["yes"],
             "no": c["no"],
-            "unknown": c["unknown"],
+            "dk": c["dk"],
             "total": total,
         })
 

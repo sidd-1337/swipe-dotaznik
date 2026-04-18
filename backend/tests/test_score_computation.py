@@ -60,7 +60,7 @@ T.check(abs(score - expected) < 1e-10, f"yes(1.0) + no(0.0) = {expected}: got {s
 
 T.subsection("Unknown responses with partial certainty")
 
-answers = [MockAnswer("q1", "unknown", 0.7), MockAnswer("q2", "unknown", 0.7)]
+answers = [MockAnswer("q1", "dk", 0.7), MockAnswer("q2", "dk", 0.7)]
 score = _compute_score(answers, qmap)
 expected = 0.5 * 0.7 + 1.0 * 0.7  # = 0.35 + 0.7 = 1.05
 T.check(abs(score - expected) < 1e-10, f"0.5*0.7 + 1.0*0.7 = {expected}: got {score:.4f}", f"Expected {expected}, got {score}")
