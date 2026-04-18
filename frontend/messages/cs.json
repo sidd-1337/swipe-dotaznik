@@ -76,7 +76,10 @@
     "createFirst": "Vytvořte svůj první dotazník",
     "deleteConfirm": "Opravdu chcete smazat tento dotazník?",
     "respondentForm": "Formulář respondenta",
-    "editQuestions": "Upravit otázky"
+    "editQuestions": "Upravit otázky",
+    "fieldChoices": "Nabídka voleb (pro {type})",
+    "addChoice": "Přidat volbu",
+    "choicePlaceholder": "Volba {n}"
   },
   "swipe": {
     "yes": "Ano",

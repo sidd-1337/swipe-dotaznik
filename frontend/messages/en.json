@@ -76,7 +76,10 @@
     "createFirst": "Create your first questionnaire",
     "deleteConfirm": "Are you sure you want to delete this questionnaire?",
     "respondentForm": "Respondent Form",
-    "editQuestions": "Edit Questions"
+    "editQuestions": "Edit Questions",
+    "fieldChoices": "Choices (for {type})",
+    "addChoice": "Add choice",
+    "choicePlaceholder": "Choice {n}"
   },
   "swipe": {
     "yes": "Yes",

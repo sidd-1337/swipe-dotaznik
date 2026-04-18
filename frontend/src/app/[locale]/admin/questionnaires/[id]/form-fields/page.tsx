@@ -187,7 +187,7 @@ export default function FormFieldsPage() {
             {CHOICE_TYPES.has(f.field_type) && (
               <div className="mt-4 pt-4 border-t border-gray-100">
                 <label className="block text-xs text-text-secondary mb-2">
-                  Možnosti
+                  {t("fieldChoices", { type: f.field_type })}
                 </label>
                 <div className="space-y-2">
                   {getChoices(f).map((choice, ci) => (
@@ -201,7 +201,7 @@ export default function FormFieldsPage() {
                           updateField(f.id, { options: { ...(f.options || {}), choices: next } });
                         }}
                         className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
-                        placeholder={`Možnost ${ci + 1}`}
+                        placeholder={t("choicePlaceholder", { n: ci + 1 })}
                       />
                       <button
                         onClick={() => {
@@ -222,7 +222,7 @@ export default function FormFieldsPage() {
                     className="flex items-center gap-2 text-sm text-primary hover:underline"
                   >
                     <Plus className="w-4 h-4" />
-                    Přidat možnost
+                    {t("addChoice")}
                   </button>
                 </div>
               </div>
