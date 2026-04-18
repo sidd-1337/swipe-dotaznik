@@ -114,7 +114,7 @@
     "answersCount": "Answers",
     "theta": "Theta (ability)",
     "noResults": "No results yet",
-    "totalSessions": "Total Sessions",
+    "totalSessions": "Total Respondents",
     "completedSessions": "Completed",
     "completionRate": "Completion Rate",
     "response": "Response",
@@ -205,7 +205,7 @@
     },
     "completion": {
       "title": "Completion Statistics",
-      "totalSessions": "Total Sessions",
+      "totalSessions": "Total Respondents",
       "completed": "Completed",
       "incomplete": "Incomplete",
       "completionRate": "Completion Rate",

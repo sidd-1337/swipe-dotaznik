@@ -114,7 +114,7 @@
     "answersCount": "Počet odpovědí",
     "theta": "Theta (schopnost)",
     "noResults": "Zatím žádné výsledky",
-    "totalSessions": "Celkem sezení",
+    "totalSessions": "Celkem respondentů",
     "completedSessions": "Dokončených",
     "completionRate": "Míra dokončení",
     "response": "Odpověď",
@@ -205,7 +205,7 @@
     },
     "completion": {
       "title": "Statistiky dokončení",
-      "totalSessions": "Celkem sezení",
+      "totalSessions": "Celkem respondentů",
       "completed": "Dokončených",
       "incomplete": "Nedokončených",
       "completionRate": "Míra dokončení",

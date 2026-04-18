@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import type { FormField } from "@/types";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, X } from "lucide-react";
 
 const FIELD_TYPES = [
   "text",
@@ -17,6 +17,13 @@ const FIELD_TYPES = [
   "radio",
   "checkbox",
 ];
+
+const CHOICE_TYPES = new Set(["dropdown", "radio", "checkbox"]);
+
+function getChoices(f: FormField): string[] {
+  const c = f.options?.choices;
+  return Array.isArray(c) ? (c as string[]) : [];
+}
 
 export default function FormFieldsPage() {
   const t = useTranslations("admin");
@@ -176,6 +183,50 @@ export default function FormFieldsPage() {
                 </button>
               </div>
             </div>
+
+            {CHOICE_TYPES.has(f.field_type) && (
+              <div className="mt-4 pt-4 border-t border-gray-100">
+                <label className="block text-xs text-text-secondary mb-2">
+                  Možnosti
+                </label>
+                <div className="space-y-2">
+                  {getChoices(f).map((choice, ci) => (
+                    <div key={ci} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={choice}
+                        onChange={(e) => {
+                          const next = [...getChoices(f)];
+                          next[ci] = e.target.value;
+                          updateField(f.id, { options: { ...(f.options || {}), choices: next } });
+                        }}
+                        className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        placeholder={`Možnost ${ci + 1}`}
+                      />
+                      <button
+                        onClick={() => {
+                          const next = getChoices(f).filter((_, i) => i !== ci);
+                          updateField(f.id, { options: { ...(f.options || {}), choices: next } });
+                        }}
+                        className="p-2 rounded-lg hover:bg-red-50 text-danger transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    onClick={() => {
+                      const next = [...getChoices(f), ""];
+                      updateField(f.id, { options: { ...(f.options || {}), choices: next } });
+                    }}
+                    className="flex items-center gap-2 text-sm text-primary hover:underline"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Přidat možnost
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         ))}
 
