@@ -6,9 +6,9 @@ const config: Config = {
     extend: {
       colors: {
         primary: {
-          DEFAULT: "#FBBF24",
-          hover: "#F59E0B",
-          light: "#FEF3C7",
+          DEFAULT: "rgb(var(--color-primary) / <alpha-value>)",
+          hover: "rgb(var(--color-primary-hover) / <alpha-value>)",
+          light: "rgb(var(--color-primary-light) / <alpha-value>)",
         },
         accent: {
           DEFAULT: "#10B981",
@@ -18,10 +18,16 @@ const config: Config = {
           DEFAULT: "#EF4444",
           hover: "#DC2626",
         },
-        surface: "#FFFFFF",
-        background: "#F9FAFB",
+        surface: "rgb(var(--color-surface) / <alpha-value>)",
+        background: "rgb(var(--color-background) / <alpha-value>)",
         "text-primary": "#111827",
         "text-secondary": "#6B7280",
+        "border-card": "rgb(var(--color-border-card) / <alpha-value>)",
+      },
+      boxShadow: {
+        card: "0 2px 4px rgba(15, 23, 42, 0.06), 0 4px 10px rgba(15, 23, 42, 0.08)",
+        "card-hover":
+          "0 8px 20px rgba(15, 23, 42, 0.12), 0 4px 8px rgba(15, 23, 42, 0.08)",
       },
     },
   },

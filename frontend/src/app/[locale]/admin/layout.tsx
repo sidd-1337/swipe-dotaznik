@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 
+const SIDEBAR_KEY = "admin-sidebar-collapsed";
+
 export default function AdminLayout({
   children,
 }: {
@@ -12,6 +14,7 @@ export default function AdminLayout({
 }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     const token = api.getToken();
@@ -20,7 +23,21 @@ export default function AdminLayout({
     } else {
       setReady(true);
     }
+    try {
+      const stored = localStorage.getItem(SIDEBAR_KEY);
+      if (stored === "1") setCollapsed(true);
+    } catch {}
   }, [router]);
+
+  const toggleSidebar = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_KEY, next ? "1" : "0");
+      } catch {}
+      return next;
+    });
+  };
 
   if (!ready) {
     return (
@@ -31,9 +48,9 @@ export default function AdminLayout({
   }
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <AdminSidebar />
-      <main className="flex-1 p-8">{children}</main>
+    <div className="theme-admin flex min-h-screen bg-background">
+      <AdminSidebar collapsed={collapsed} onToggle={toggleSidebar} />
+      <main className="flex-1 p-8 min-w-0">{children}</main>
     </div>
   );
 }

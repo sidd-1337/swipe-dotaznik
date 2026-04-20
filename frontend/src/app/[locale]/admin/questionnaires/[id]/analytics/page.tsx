@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
 import type { Analytics, SessionResult } from "@/types";
 import {
@@ -20,6 +21,10 @@ import clsx from "clsx";
 import Histogram from "@/components/charts/Histogram";
 import LineChart from "@/components/charts/LineChart";
 import InfoTooltip from "@/components/ui/InfoTooltip";
+import PageTransition from "@/components/ui/PageTransition";
+import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import EmptyState from "@/components/ui/EmptyState";
+import { CardSkeleton, StatCardSkeleton } from "@/components/ui/Skeleton";
 
 type TabId = "overview" | "items" | "irt" | "swipe" | "sessions";
 
@@ -85,7 +90,7 @@ export default function AnalyticsPage() {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Export CSV se nezdařil.");
+      toast.error(err instanceof Error ? err.message : "Export CSV se nezdařil.");
     }
   };
 
@@ -106,8 +111,19 @@ export default function AnalyticsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      <div className="max-w-6xl mx-auto">
+        <div className="h-4 w-64 rounded-md bg-slate-200/80 animate-pulse mb-6" />
+        <div className="h-7 w-48 rounded-md bg-slate-200/80 animate-pulse mb-6" />
+        <div className="grid grid-cols-4 gap-4 mb-8">
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+        </div>
+        <div className="space-y-4">
+          <CardSkeleton />
+          <CardSkeleton />
+        </div>
       </div>
     );
   }
@@ -126,21 +142,20 @@ export default function AnalyticsPage() {
   if (!analytics || !analytics.descriptive) {
     return (
       <div className="max-w-6xl mx-auto">
+        <Breadcrumbs
+          items={[
+            { label: ta("questionnaires"), href: `/${locale}/admin/questionnaires` },
+            { label: t("title") },
+          ]}
+        />
         <button
-          onClick={() =>
-            router.push(
-              `/${locale}/admin/questionnaires/${questionnaireId}/questions`
-            )
-          }
+          onClick={() => router.push(`/${locale}/admin/questionnaires`)}
           className="flex items-center gap-2 text-text-secondary hover:text-text-primary mb-6 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           {tc("back")}
         </button>
-        <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
-          <BarChart3 className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-          <p className="text-text-secondary">{t("noData")}</p>
-        </div>
+        <EmptyState icon={BarChart3} title={t("noData")} />
       </div>
     );
   }
@@ -148,14 +163,17 @@ export default function AnalyticsPage() {
   const tabs: TabId[] = ["overview", "items", "irt", "swipe", "sessions"];
 
   return (
+    <PageTransition>
     <div className="max-w-6xl mx-auto">
+      <Breadcrumbs
+        items={[
+          { label: ta("questionnaires"), href: `/${locale}/admin/questionnaires` },
+          { label: t("title") },
+        ]}
+      />
       {/* Header */}
       <button
-        onClick={() =>
-          router.push(
-            `/${locale}/admin/questionnaires/${questionnaireId}/questions`
-          )
-        }
+        onClick={() => router.push(`/${locale}/admin/questionnaires`)}
         className="flex items-center gap-2 text-text-secondary hover:text-text-primary mb-6 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
@@ -210,6 +228,7 @@ export default function AnalyticsPage() {
         />
       )}
     </div>
+    </PageTransition>
   );
 }
 
@@ -256,7 +275,7 @@ function OverviewTab({
       {/* Descriptive stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Score stats */}
-        <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
           <h3 className="font-semibold text-text-primary mb-4">
             {t("descriptive.title")} — {t("descriptive.score")}
           </h3>
@@ -273,7 +292,7 @@ function OverviewTab({
         </div>
 
         {/* Theta stats */}
-        <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
           <h3 className="font-semibold text-text-primary mb-4 flex items-center">
             {t("descriptive.title")} — {t("descriptive.theta")}
             <InfoTooltip text={t("tooltips.theta")} />
@@ -293,7 +312,7 @@ function OverviewTab({
 
       {/* Reliability */}
       {rel && (
-        <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
           <h3 className="font-semibold text-text-primary mb-4">
             {t("reliability.title")}
           </h3>
@@ -330,14 +349,14 @@ function OverviewTab({
 
       {/* Distributions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
           <h3 className="font-semibold text-text-primary mb-4 flex items-center">
             {t("distribution.scoreTitle")}
             <InfoTooltip text={t("tooltips.scoreDistribution")} />
           </h3>
           <Histogram data={analytics.score_distribution} color="#6366f1" />
         </div>
-        <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
           <h3 className="font-semibold text-text-primary mb-4 flex items-center">
             {t("distribution.thetaTitle")}
             <InfoTooltip text={t("tooltips.thetaDistribution")} />
@@ -348,7 +367,7 @@ function OverviewTab({
 
       {/* Theta progression */}
       {analytics.theta_progression.length > 0 && (
-        <div className="bg-white rounded-xl border border-gray-100 p-5">
+        <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
           <h3 className="font-semibold text-text-primary mb-4 flex items-center">
             {t("thetaProgression.title")}
             <InfoTooltip text={t("tooltips.thetaProgression")} />
@@ -401,8 +420,8 @@ function ItemsTab({
   return (
     <div className="space-y-6">
       {/* Item analysis table */}
-      <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
-        <div className="p-5 border-b border-gray-100">
+      <div className="bg-white rounded-xl border border-border-card shadow-card overflow-hidden">
+        <div className="p-5 border-b border-border-card">
           <h3 className="font-semibold text-text-primary">
             {t("itemAnalysis.title")}
           </h3>
@@ -410,7 +429,7 @@ function ItemsTab({
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-100 bg-gray-50">
+              <tr className="border-b border-border-card bg-gray-50">
                 <th className="text-left py-3 px-4 font-medium text-text-secondary">
                   #
                 </th>
@@ -481,7 +500,7 @@ function ItemsTab({
       </div>
 
       {/* Response pattern bars */}
-      <div className="bg-white rounded-xl border border-gray-100 p-5">
+      <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
         <h3 className="font-semibold text-text-primary mb-4">
           {t("itemAnalysis.responses")}
         </h3>
@@ -580,7 +599,7 @@ function IRTTab({
   return (
     <div className="space-y-6">
       {/* TIF */}
-      <div className="bg-white rounded-xl border border-gray-100 p-5">
+      <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
         <h3 className="font-semibold text-text-primary mb-4 flex items-center">
           {t("irt.tifTitle")}
           <InfoTooltip text={t("tooltips.tif")} />
@@ -597,7 +616,7 @@ function IRTTab({
       </div>
 
       {/* SE */}
-      <div className="bg-white rounded-xl border border-gray-100 p-5">
+      <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
         <h3 className="font-semibold text-text-primary mb-4 flex items-center">
           {t("irt.seTitle")}
           <InfoTooltip text={t("tooltips.se")} />
@@ -614,7 +633,7 @@ function IRTTab({
       </div>
 
       {/* ICC */}
-      <div className="bg-white rounded-xl border border-gray-100 p-5">
+      <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
         <h3 className="font-semibold text-text-primary mb-4 flex items-center">
           {t("irt.iccTitle")}
           <InfoTooltip text={t("tooltips.icc")} />
@@ -700,7 +719,7 @@ function IRTTab({
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-gray-100">
+              <tr className="border-b border-border-card">
                 <th className="text-left py-2 px-2">#</th>
                 <th className="text-left py-2 px-2">a</th>
                 <th className="text-left py-2 px-2">b</th>
@@ -778,14 +797,14 @@ function SwipeTab({
       </div>
 
       {/* By response type */}
-      <div className="bg-white rounded-xl border border-gray-100 p-5">
+      <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
         <h3 className="font-semibold text-text-primary mb-4">
           {t("swipe.byResponse")}
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-100">
+              <tr className="border-b border-border-card">
                 <th className="text-left py-3 px-4 font-medium text-text-secondary">
                   {t("swipe.title")}
                 </th>
@@ -838,7 +857,7 @@ function SwipeTab({
       </div>
 
       {/* Visual comparison bars */}
-      <div className="bg-white rounded-xl border border-gray-100 p-5">
+      <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
         <h3 className="font-semibold text-text-primary mb-4">
           {t("swipe.avgCertainty")} — {t("swipe.byResponse")}
         </h3>
@@ -893,7 +912,7 @@ function SessionsTab({
 }) {
   if (sessions.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
+      <div className="bg-white rounded-2xl border border-border-card shadow-card p-12 text-center">
         <p className="text-text-secondary">{tr("noResults")}</p>
       </div>
     );
@@ -904,7 +923,7 @@ function SessionsTab({
       {sessions.map((s) => (
         <div
           key={s.session_id}
-          className="bg-white rounded-xl border border-gray-100"
+          className="bg-white rounded-xl border border-border-card shadow-card"
         >
           <button
             onClick={() =>
@@ -948,7 +967,7 @@ function SessionsTab({
             <div className="px-5 pb-5">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-gray-100">
+                  <tr className="border-b border-border-card">
                     <th className="text-left py-2 text-text-secondary font-medium">
                       Otázka
                     </th>
@@ -1020,7 +1039,7 @@ function StatCard({
   tooltip?: string;
 }) {
   return (
-    <div className="bg-white rounded-xl p-5 border border-gray-100">
+    <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
       <p className="text-text-secondary text-sm flex items-center">
         {label}
         {tooltip && <InfoTooltip text={tooltip} size={12} />}

@@ -56,7 +56,7 @@ export default function NewQuestionnairePage() {
         <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-danger text-sm">{error}</div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-gray-100 p-8 space-y-6">
+      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-border-card shadow-card p-8 space-y-6">
         <div>
           <label className="block text-sm font-medium text-text-primary mb-1">
             {t("questionnaireName")} *
@@ -65,7 +65,7 @@ export default function NewQuestionnairePage() {
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+            className="w-full px-4 py-3 border border-border-card rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
             required
           />
         </div>
@@ -78,7 +78,7 @@ export default function NewQuestionnairePage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
-            className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none resize-none"
+            className="w-full px-4 py-3 border border-border-card rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none resize-none"
           />
         </div>
 
@@ -120,7 +120,7 @@ export default function NewQuestionnairePage() {
                 setMaxQuestions(e.target.value ? parseInt(e.target.value) : "")
               }
               min={1}
-              className="w-32 px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+              className="w-32 px-4 py-3 border border-border-card rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
               placeholder="Bez limitu"
             />
             <p className="text-xs text-text-secondary mt-1">
@@ -133,7 +133,7 @@ export default function NewQuestionnairePage() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="px-6 py-3 border border-gray-200 rounded-xl text-text-secondary hover:bg-gray-50 transition-colors"
+            className="px-6 py-3 border border-border-card rounded-xl text-text-secondary hover:bg-gray-50 transition-colors"
           >
             {tc("cancel")}
           </button>

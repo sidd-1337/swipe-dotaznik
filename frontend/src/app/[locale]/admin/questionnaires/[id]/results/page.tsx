@@ -3,10 +3,15 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
 import type { ResultsSummary, SessionResult } from "@/types";
-import { ArrowLeft, Download, ChevronDown, ChevronUp, TrendingUp } from "lucide-react";
+import { ArrowLeft, Download, ChevronDown, ChevronUp, TrendingUp, Inbox } from "lucide-react";
 import clsx from "clsx";
+import PageTransition from "@/components/ui/PageTransition";
+import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import EmptyState from "@/components/ui/EmptyState";
+import { CardSkeleton, StatCardSkeleton } from "@/components/ui/Skeleton";
 
 export default function ResultsPage() {
   const t = useTranslations("results");
@@ -15,6 +20,7 @@ export default function ResultsPage() {
   const router = useRouter();
   const params = useParams();
   const questionnaireId = params.id as string;
+  const locale = params.locale as string;
 
   const [summary, setSummary] = useState<ResultsSummary | null>(null);
   const [sessions, setSessions] = useState<SessionResult[]>([]);
@@ -61,14 +67,25 @@ export default function ResultsPage() {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Export CSV se nezdařil.");
+      toast.error(err instanceof Error ? err.message : "Export CSV se nezdařil.");
     }
   };
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      <div className="max-w-5xl mx-auto">
+        <div className="h-4 w-64 rounded-md bg-slate-200/80 animate-pulse mb-6" />
+        <div className="h-7 w-48 rounded-md bg-slate-200/80 animate-pulse mb-6" />
+        <div className="grid grid-cols-4 gap-4 mb-8">
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+        </div>
+        <div className="space-y-3">
+          <CardSkeleton />
+          <CardSkeleton />
+        </div>
       </div>
     );
   }
@@ -85,11 +102,16 @@ export default function ResultsPage() {
   }
 
   return (
+    <PageTransition>
     <div className="max-w-5xl mx-auto">
+      <Breadcrumbs
+        items={[
+          { label: ta("questionnaires"), href: `/${locale}/admin/questionnaires` },
+          { label: t("title") },
+        ]}
+      />
       <button
-        onClick={() =>
-          router.push(`/cs/admin/questionnaires/${questionnaireId}/questions`)
-        }
+        onClick={() => router.push(`/${locale}/admin/questionnaires`)}
         className="flex items-center gap-2 text-text-secondary hover:text-text-primary mb-6 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
@@ -121,11 +143,11 @@ export default function ResultsPage() {
       {/* Summary */}
       {summary && (
         <div className="grid grid-cols-4 gap-4 mb-8">
-          <div className="bg-white rounded-xl p-5 border border-gray-100">
+          <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
             <p className="text-text-secondary text-sm">{t("totalSessions")}</p>
             <p className="text-3xl font-bold mt-1">{summary.total_sessions}</p>
           </div>
-          <div className="bg-white rounded-xl p-5 border border-gray-100">
+          <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
             <p className="text-text-secondary text-sm">
               {t("completedSessions")}
             </p>
@@ -133,7 +155,7 @@ export default function ResultsPage() {
               {summary.completed_sessions}
             </p>
           </div>
-          <div className="bg-white rounded-xl p-5 border border-gray-100">
+          <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
             <p className="text-text-secondary text-sm">
               {t("completionRate")}
             </p>
@@ -141,7 +163,7 @@ export default function ResultsPage() {
               {(summary.completion_rate * 100).toFixed(0)}%
             </p>
           </div>
-          <div className="bg-white rounded-xl p-5 border border-gray-100">
+          <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
             <p className="text-text-secondary text-sm">Celkem odpovědí</p>
             <p className="text-3xl font-bold mt-1">{summary.total_answers}</p>
           </div>
@@ -150,15 +172,13 @@ export default function ResultsPage() {
 
       {/* Sessions */}
       {sessions.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
-          <p className="text-text-secondary">{t("noResults")}</p>
-        </div>
+        <EmptyState icon={Inbox} title={t("noResults")} />
       ) : (
         <div className="space-y-3">
           {sessions.map((s) => (
             <div
               key={s.session_id}
-              className="bg-white rounded-xl border border-gray-100"
+              className="bg-white rounded-xl border border-border-card shadow-card"
             >
               <button
                 onClick={() =>
@@ -202,7 +222,7 @@ export default function ResultsPage() {
                 <div className="px-5 pb-5">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-gray-100">
+                      <tr className="border-b border-border-card">
                         <th className="text-left py-2 text-text-secondary font-medium">
                           Otázka
                         </th>
@@ -255,5 +275,6 @@ export default function ResultsPage() {
         </div>
       )}
     </div>
+    </PageTransition>
   );
 }

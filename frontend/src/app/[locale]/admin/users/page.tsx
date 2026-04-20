@@ -2,10 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
 import type { User } from "@/types";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Users as UsersIcon } from "lucide-react";
 import clsx from "clsx";
+import PageTransition from "@/components/ui/PageTransition";
+import EmptyState from "@/components/ui/EmptyState";
+import { TableRowSkeleton } from "@/components/ui/Skeleton";
 
 export default function UsersPage() {
   const t = useTranslations("admin");
@@ -28,8 +32,8 @@ export default function UsersPage() {
     try {
       const data = await api.get<User[]>("/users");
       setUsers(data);
-    } catch {
-      // not admin
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Nemáte oprávnění.");
     } finally {
       setLoading(false);
     }
@@ -42,27 +46,39 @@ export default function UsersPage() {
       setUsers((prev) => [user, ...prev]);
       setShowCreate(false);
       setNewUser({ email: "", password: "", full_name: "", role: "psychologist" });
-    } catch {
-      // handle
+      toast.success("Uživatel vytvořen");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Vytvoření selhalo.");
     }
   };
 
   const toggleActive = async (user: User) => {
-    const updated = await api.patch<User>(`/users/${user.id}`, {
-      is_active: !user.is_active,
-    });
-    setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+    try {
+      const updated = await api.patch<User>(`/users/${user.id}`, {
+        is_active: !user.is_active,
+      });
+      setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      toast.success(updated.is_active ? "Aktivováno" : "Deaktivováno");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Změna se nezdařila.");
+    }
   };
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      <div className="max-w-4xl mx-auto">
+        <div className="h-7 w-40 rounded-md bg-slate-200/80 animate-pulse mb-8" />
+        <div className="bg-white rounded-xl border border-border-card shadow-card p-4 space-y-2">
+          <TableRowSkeleton cols={5} />
+          <TableRowSkeleton cols={5} />
+          <TableRowSkeleton cols={5} />
+        </div>
       </div>
     );
   }
 
   return (
+    <PageTransition>
     <div className="max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-text-primary">{t("users")}</h1>
@@ -78,7 +94,7 @@ export default function UsersPage() {
       {showCreate && (
         <form
           onSubmit={createUser}
-          className="bg-white rounded-xl border border-gray-100 p-6 mb-6 space-y-4"
+          className="bg-white rounded-xl border border-border-card shadow-card p-6 mb-6 space-y-4"
         >
           <div className="grid grid-cols-2 gap-4">
             <input
@@ -89,7 +105,7 @@ export default function UsersPage() {
               }
               placeholder="Jméno"
               required
-              className="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+              className="px-4 py-3 border border-border-card rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
             />
             <input
               type="email"
@@ -99,7 +115,7 @@ export default function UsersPage() {
               }
               placeholder="E-mail"
               required
-              className="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+              className="px-4 py-3 border border-border-card rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
             />
             <input
               type="password"
@@ -109,14 +125,14 @@ export default function UsersPage() {
               }
               placeholder="Heslo"
               required
-              className="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+              className="px-4 py-3 border border-border-card rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
             />
             <select
               value={newUser.role}
               onChange={(e) =>
                 setNewUser({ ...newUser, role: e.target.value })
               }
-              className="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+              className="px-4 py-3 border border-border-card rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
             >
               <option value="psychologist">Psycholog</option>
               <option value="admin">Admin</option>
@@ -140,10 +156,22 @@ export default function UsersPage() {
         </form>
       )}
 
-      <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+      {users.length === 0 ? (
+        <EmptyState
+          icon={UsersIcon}
+          title="Žádní uživatelé"
+          description="Zatím nejsou vytvořeni žádní uživatelé. Začněte přidáním prvního."
+          action={{
+            label: "Nový uživatel",
+            icon: Plus,
+            onClick: () => setShowCreate(true),
+          }}
+        />
+      ) : (
+      <div className="bg-white rounded-xl border border-border-card shadow-card overflow-hidden">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-gray-100 bg-gray-50">
+            <tr className="border-b border-border-card bg-gray-50">
               <th className="text-left p-4 text-sm font-medium text-text-secondary">
                 Jméno
               </th>
@@ -196,6 +224,8 @@ export default function UsersPage() {
           </tbody>
         </table>
       </div>
+      )}
     </div>
+    </PageTransition>
   );
 }

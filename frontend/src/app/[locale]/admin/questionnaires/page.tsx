@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { motion } from "framer-motion";
 import { api } from "@/lib/api";
 import type { Questionnaire } from "@/types";
 import {
@@ -14,8 +16,24 @@ import {
   Link as LinkIcon,
   BarChart3,
   TrendingUp,
+  Check,
 } from "lucide-react";
 import clsx from "clsx";
+import PageTransition from "@/components/ui/PageTransition";
+import EmptyState from "@/components/ui/EmptyState";
+import IconButton from "@/components/ui/IconButton";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { CardSkeleton, StatCardSkeleton } from "@/components/ui/Skeleton";
+
+const listVariants = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { staggerChildren: 0.05 } },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 12 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.25, ease: "easeOut" as const } },
+};
 
 export default function QuestionnairesPage() {
   const t = useTranslations("admin");
@@ -25,6 +43,7 @@ export default function QuestionnairesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Questionnaire | null>(null);
 
   useEffect(() => {
     loadQuestionnaires();
@@ -41,21 +60,48 @@ export default function QuestionnairesPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm(t("deleteConfirm"))) return;
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    const id = deleteTarget.id;
+    setDeleteTarget(null);
     try {
       await api.delete(`/questionnaires/${id}`);
       setQuestionnaires((prev) => prev.filter((q) => q.id !== id));
+      toast.success("Dotazník smazán");
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Smazání se nezdařilo.");
+      toast.error(err instanceof Error ? err.message : "Smazání se nezdařilo.");
     }
   };
 
-  const handleCopyLink = (q: Questionnaire) => {
+  const handleCopyLink = async (q: Questionnaire) => {
     const link = `${window.location.origin}/cs/q/${q.share_token}`;
-    navigator.clipboard.writeText(link);
-    setCopiedId(q.id);
-    setTimeout(() => setCopiedId(null), 2000);
+    const fallbackCopy = () => {
+      const ta = document.createElement("textarea");
+      ta.value = link;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    };
+
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(link);
+      copied = true;
+    } catch {
+      copied = fallbackCopy();
+    }
+
+    if (copied) {
+      setCopiedId(q.id);
+      toast.success("Odkaz zkopírován");
+      setTimeout(() => setCopiedId(null), 2000);
+    } else {
+      toast.error("Nepodařilo se zkopírovat odkaz");
+    }
   };
 
   const activeCount = questionnaires.filter((q) => q.is_active).length;
@@ -66,8 +112,24 @@ export default function QuestionnairesPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      <div className="max-w-6xl mx-auto">
+        <div className="flex items-center justify-between mb-8">
+          <div className="space-y-2">
+            <div className="h-7 w-48 rounded-md bg-slate-300/70 animate-pulse" />
+            <div className="h-4 w-72 rounded-md bg-slate-300/70 animate-pulse" />
+          </div>
+          <div className="h-11 w-44 rounded-xl bg-slate-300/70 animate-pulse" />
+        </div>
+        <div className="grid grid-cols-3 gap-4 mb-8">
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+          <StatCardSkeleton />
+        </div>
+        <div className="space-y-4">
+          <CardSkeleton />
+          <CardSkeleton />
+          <CardSkeleton />
+        </div>
       </div>
     );
   }
@@ -89,154 +151,173 @@ export default function QuestionnairesPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-text-primary">
-            {t("questionnaires")}
-          </h1>
-          <p className="text-text-secondary mt-1">
-            Spravujte své dotazníky a sledujte výsledky
-          </p>
+    <PageTransition>
+      <div className="max-w-6xl mx-auto">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-2xl font-bold text-text-primary">
+              {t("questionnaires")}
+            </h1>
+            <p className="text-text-secondary mt-1">
+              Spravujte své dotazníky a sledujte výsledky
+            </p>
+          </div>
+          <button
+            onClick={() => router.push("/cs/admin/questionnaires/new")}
+            className="flex items-center gap-2 px-5 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors shadow-card hover:shadow-card-hover"
+          >
+            <Plus className="w-5 h-5" />
+            {t("newQuestionnaire")}
+          </button>
         </div>
-        <button
-          onClick={() => router.push("/cs/admin/questionnaires/new")}
-          className="flex items-center gap-2 px-5 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors"
-        >
-          <Plus className="w-5 h-5" />
-          {t("newQuestionnaire")}
-        </button>
-      </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-3 gap-4 mb-8">
-        <div className="bg-white rounded-xl p-5 border border-gray-100">
-          <p className="text-text-secondary text-sm">{t("totalQuestionnaires")}</p>
-          <p className="text-3xl font-bold text-text-primary mt-1">
-            {questionnaires.length}
-          </p>
+        <div className="grid grid-cols-3 gap-4 mb-8">
+          <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
+            <p className="text-text-secondary text-sm">{t("totalQuestionnaires")}</p>
+            <p className="text-3xl font-bold text-text-primary mt-1">
+              {questionnaires.length}
+            </p>
+          </div>
+          <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
+            <p className="text-text-secondary text-sm">{t("activeQuestionnaires")}</p>
+            <p className="text-3xl font-bold text-primary mt-1">{activeCount}</p>
+          </div>
+          <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
+            <p className="text-text-secondary text-sm">{t("totalResponses")}</p>
+            <p className="text-3xl font-bold text-text-primary mt-1">
+              {totalResponses}
+            </p>
+          </div>
         </div>
-        <div className="bg-white rounded-xl p-5 border border-gray-100">
-          <p className="text-text-secondary text-sm">{t("activeQuestionnaires")}</p>
-          <p className="text-3xl font-bold text-accent mt-1">{activeCount}</p>
-        </div>
-        <div className="bg-white rounded-xl p-5 border border-gray-100">
-          <p className="text-text-secondary text-sm">{t("totalResponses")}</p>
-          <p className="text-3xl font-bold text-text-primary mt-1">
-            {totalResponses}
-          </p>
-        </div>
-      </div>
 
-      {/* Questionnaire list */}
-      {questionnaires.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
-          <ClipboardList className="w-12 h-12 text-text-secondary mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-text-primary">
-            {t("noQuestionnaires")}
-          </h3>
-          <p className="text-text-secondary mt-1">{t("createFirst")}</p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {questionnaires.map((q) => (
-            <div
-              key={q.id}
-              className="bg-white rounded-xl border border-gray-100 p-6 hover:shadow-md transition-shadow"
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3">
-                    <h3 className="text-lg font-semibold text-text-primary">
-                      {q.title}
-                    </h3>
-                    <span
-                      className={clsx(
-                        "px-2 py-0.5 rounded-full text-xs font-medium",
-                        q.is_active
-                          ? "bg-green-100 text-green-700"
-                          : "bg-gray-100 text-gray-500"
-                      )}
-                    >
-                      {q.is_active ? tc("active") : tc("inactive")}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
-                      {q.is_adaptive ? t("adaptive") : t("sequential")}
-                    </span>
+        {questionnaires.length === 0 ? (
+          <EmptyState
+            icon={ClipboardList}
+            title={t("noQuestionnaires")}
+            description={t("createFirst")}
+            action={{
+              label: t("newQuestionnaire"),
+              icon: Plus,
+              onClick: () => router.push("/cs/admin/questionnaires/new"),
+            }}
+          />
+        ) : (
+          <motion.div
+            className="space-y-4"
+            variants={listVariants}
+            initial="hidden"
+            animate="show"
+          >
+            {questionnaires.map((q) => (
+              <motion.div
+                key={q.id}
+                variants={itemVariants}
+                className="bg-white rounded-xl border border-border-card shadow-card hover:shadow-card-hover p-6 transition-shadow"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <h3 className="text-lg font-semibold text-text-primary">
+                        {q.title}
+                      </h3>
+                      <span
+                        className={clsx(
+                          "px-2 py-0.5 rounded-full text-xs font-medium",
+                          q.is_active
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-slate-100 text-slate-500"
+                        )}
+                      >
+                        {q.is_active ? tc("active") : tc("inactive")}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-primary-light text-primary-hover">
+                        {q.is_adaptive ? t("adaptive") : t("sequential")}
+                      </span>
+                    </div>
+                    {q.description && (
+                      <p className="text-text-secondary text-sm mt-1">
+                        {q.description}
+                      </p>
+                    )}
+                    <div className="flex items-center gap-4 mt-3 text-sm text-text-secondary">
+                      <span>{q.question_count} otázek</span>
+                      <span>{q.session_count} odpovědí</span>
+                      <span>
+                        {new Date(q.created_at).toLocaleDateString("cs-CZ")}
+                      </span>
+                    </div>
                   </div>
-                  {q.description && (
-                    <p className="text-text-secondary text-sm mt-1">
-                      {q.description}
-                    </p>
-                  )}
-                  <div className="flex items-center gap-4 mt-3 text-sm text-text-secondary">
-                    <span>{q.question_count} otázek</span>
-                    <span>{q.session_count} odpovědí</span>
-                    <span>
-                      {new Date(q.created_at).toLocaleDateString("cs-CZ")}
-                    </span>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <div className="relative group">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyLink(q)}
+                        aria-label={t("copyLink")}
+                        className="p-2 rounded-lg hover:bg-slate-100 transition-colors text-text-secondary"
+                      >
+                        {copiedId === q.id ? (
+                          <Check className="w-4 h-4 text-emerald-600" />
+                        ) : (
+                          <LinkIcon className="w-4 h-4" />
+                        )}
+                      </button>
+                      <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white opacity-0 group-hover:opacity-100 transition-opacity z-50 shadow-lg">
+                        {copiedId === q.id ? tc("copied") : t("copyLink")}
+                      </span>
+                    </div>
+                    <IconButton
+                      icon={Edit}
+                      label={t("editQuestions")}
+                      onClick={() =>
+                        router.push(`/cs/admin/questionnaires/${q.id}/questions`)
+                      }
+                    />
+                    <IconButton
+                      icon={BarChart3}
+                      label={t("results")}
+                      onClick={() =>
+                        router.push(`/cs/admin/questionnaires/${q.id}/results`)
+                      }
+                    />
+                    <IconButton
+                      icon={TrendingUp}
+                      label="Analýza"
+                      onClick={() =>
+                        router.push(`/cs/admin/questionnaires/${q.id}/analytics`)
+                      }
+                    />
+                    <IconButton
+                      icon={Eye}
+                      label={t("preview")}
+                      onClick={() => q.share_token && window.open(`/cs/q/${q.share_token}`, "_blank")}
+                    />
+                    <IconButton
+                      icon={Trash2}
+                      label={tc("delete")}
+                      variant="danger"
+                      onClick={() => setDeleteTarget(q)}
+                    />
                   </div>
                 </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleCopyLink(q)}
-                    className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-text-secondary"
-                    title={t("copyLink")}
-                  >
-                    <LinkIcon className="w-4 h-4" />
-                  </button>
-                  {copiedId === q.id && (
-                    <span className="text-xs text-accent">{tc("copied")}</span>
-                  )}
-                  <button
-                    onClick={() =>
-                      router.push(`/cs/admin/questionnaires/${q.id}/questions`)
-                    }
-                    className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-text-secondary"
-                    title={t("editQuestions")}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() =>
-                      router.push(`/cs/admin/questionnaires/${q.id}/results`)
-                    }
-                    className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-text-secondary"
-                    title={t("results")}
-                  >
-                    <BarChart3 className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() =>
-                      router.push(`/cs/admin/questionnaires/${q.id}/analytics`)
-                    }
-                    className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-text-secondary"
-                    title="Analýza"
-                  >
-                    <TrendingUp className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => q.share_token && window.open(`/cs/q/${q.share_token}`, "_blank")}
-                    className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-text-secondary"
-                    title={t("preview")}
-                  >
-                    <Eye className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(q.id)}
-                    className="p-2 rounded-lg hover:bg-red-50 transition-colors text-danger"
-                    title={tc("delete")}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
+      </div>
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Smazat dotazník"
+        message={
+          deleteTarget
+            ? `Opravdu chcete smazat dotazník „${deleteTarget.title}"? Tuto akci nelze vrátit zpět a všechny související odpovědi budou ztraceny.`
+            : ""
+        }
+        confirmLabel="Smazat"
+        variant="danger"
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </PageTransition>
   );
 }

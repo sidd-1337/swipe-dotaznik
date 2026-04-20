@@ -3,6 +3,29 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    /* Default (respondent / warm amber) theme */
+    --color-primary: 245 158 11; /* amber-500 */
+    --color-primary-hover: 217 119 6; /* amber-600 */
+    --color-primary-light: 254 243 199; /* amber-100 */
+
+    --color-surface: 255 255 255;
+    /* Výrazně tmavší pozadí pro vysoký kontrast s kartami */
+    --color-background: 226 232 240; /* slate-200 */
+    --color-border-card: 203 213 225; /* slate-300 */
+  }
+
+  .theme-admin {
+    /* Indigo theme pro admin panel */
+    --color-primary: 79 70 229; /* indigo-600 */
+    --color-primary-hover: 67 56 202; /* indigo-700 */
+    --color-primary-light: 224 231 255; /* indigo-100 */
+
+    /* Mírně chladnější pozadí pro admin */
+    --color-background: 226 232 240; /* slate-200 */
+    --color-border-card: 203 213 225; /* slate-300 */
+  }
+
   body {
     @apply bg-background text-text-primary antialiased;
   }
