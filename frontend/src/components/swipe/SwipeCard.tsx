@@ -96,7 +96,7 @@ export default function SwipeCard({
   };
 
   return (
-    <div className="relative w-full max-w-sm mx-auto aspect-[3/4]">
+    <div className="relative h-full w-full">
       {/* Background tint */}
       <motion.div
         className="absolute inset-0 rounded-3xl -z-10"
@@ -158,7 +158,7 @@ export default function SwipeCard({
         </div>
 
         {/* Hint */}
-        <div className="mt-8 text-center">
+        <div className="mt-6 text-center">
           <p className="text-xs text-text-secondary">{t("hint")}</p>
           <div className="flex justify-center gap-6 mt-3 text-xs text-text-secondary">
             <span className="text-danger">&larr; {t("no")}</span>
@@ -167,32 +167,6 @@ export default function SwipeCard({
           </div>
         </div>
       </motion.div>
-
-      {/* Desktop fallback buttons */}
-      <div className="flex justify-center gap-4 mt-6">
-        <button
-          onClick={() => onSwipe("no", 0.7, 0.5)}
-          className="w-14 h-14 rounded-full bg-white border-2 border-danger text-danger flex items-center justify-center hover:bg-red-50 transition-colors swipe-card-shadow"
-        >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-        <button
-          onClick={() => onSwipe("dk", 0.5, 0.5)}
-          className="w-12 h-12 rounded-full bg-white border-2 border-blue-500 text-blue-500 flex items-center justify-center hover:bg-blue-50 transition-colors swipe-card-shadow self-center"
-        >
-          <span className="font-bold text-lg">?</span>
-        </button>
-        <button
-          onClick={() => onSwipe("yes", 0.7, 0.5)}
-          className="w-14 h-14 rounded-full bg-white border-2 border-accent text-accent flex items-center justify-center hover:bg-green-50 transition-colors swipe-card-shadow"
-        >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-          </svg>
-        </button>
-      </div>
     </div>
   );
 }

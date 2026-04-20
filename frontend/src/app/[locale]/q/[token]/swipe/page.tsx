@@ -105,7 +105,7 @@ export default function SwipePage() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <div className="min-h-[100svh] flex items-center justify-center bg-background p-4">
         <div className="max-w-sm w-full rounded-lg border border-red-200 bg-red-50 p-6 text-center">
           <p className="text-red-700 font-medium mb-4">{error}</p>
           <button
@@ -121,7 +121,7 @@ export default function SwipePage() {
 
   if (loading || !currentQuestion) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="min-h-[100svh] flex items-center justify-center bg-background">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
       </div>
     );
@@ -138,14 +138,14 @@ export default function SwipePage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
+    <div className="h-[100svh] bg-background flex flex-col items-center justify-center p-4">
       {/* Swipe Tutorial Overlay */}
       <AnimatePresence>
         {showTutorial && <SwipeTutorial onDismiss={dismissTutorial} />}
       </AnimatePresence>
 
       {/* Progress bar */}
-      <div className="w-full max-w-sm mb-8">
+      <div className="w-full max-w-sm mb-4 shrink-0">
         <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
           <div
             className="h-full bg-primary rounded-full transition-all duration-500"
@@ -154,16 +154,47 @@ export default function SwipePage() {
         </div>
       </div>
 
-      {/* Swipe Card */}
-      <AnimatePresence mode="wait">
-        <SwipeCard
-          key={currentQuestion.question_id}
-          questionText={currentQuestion.text}
-          questionNumber={currentQuestion.question_number}
-          totalQuestions={currentQuestion.total_questions}
-          onSwipe={handleSwipe}
-        />
-      </AnimatePresence>
+      {/* Swipe Card — výška: co se vejde do viewportu, max 512px (portrait 3:4 pro max-w-sm) */}
+      <div className="w-full max-w-sm h-[min(calc(100svh-8rem),512px)]">
+        <AnimatePresence mode="wait">
+          <SwipeCard
+            key={currentQuestion.question_id}
+            questionText={currentQuestion.text}
+            questionNumber={currentQuestion.question_number}
+            totalQuestions={currentQuestion.total_questions}
+            onSwipe={handleSwipe}
+          />
+        </AnimatePresence>
+      </div>
+
+      {/* Fallback tlačítka — shrink-0, vždy viditelná */}
+      <div className="shrink-0 flex justify-center gap-4 mt-4">
+        <button
+          onClick={() => handleSwipe("no", 0.7, 0.5)}
+          disabled={submitting}
+          className="w-14 h-14 rounded-full bg-white border-2 border-danger text-danger flex items-center justify-center hover:bg-red-50 transition-colors swipe-card-shadow disabled:opacity-50"
+        >
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+        <button
+          onClick={() => handleSwipe("dk", 0.5, 0.5)}
+          disabled={submitting}
+          className="w-12 h-12 rounded-full bg-white border-2 border-blue-500 text-blue-500 flex items-center justify-center hover:bg-blue-50 transition-colors swipe-card-shadow self-center disabled:opacity-50"
+        >
+          <span className="font-bold text-lg">?</span>
+        </button>
+        <button
+          onClick={() => handleSwipe("yes", 0.7, 0.5)}
+          disabled={submitting}
+          className="w-14 h-14 rounded-full bg-white border-2 border-accent text-accent flex items-center justify-center hover:bg-green-50 transition-colors swipe-card-shadow disabled:opacity-50"
+        >
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+          </svg>
+        </button>
+      </div>
     </div>
   );
 }
