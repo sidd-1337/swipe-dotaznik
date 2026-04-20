@@ -105,7 +105,8 @@
     "startQuestionnaire": "Začít dotazník",
     "thankYou": "Děkujeme za vyplnění!",
     "completed": "Dotazník byl úspěšně dokončen.",
-    "yourAnswers": "Vaše odpovědi byly zaznamenány."
+    "yourAnswers": "Vaše odpovědi byly zaznamenány.",
+    "startAgain": "Začít znovu"
   },
   "results": {
     "title": "Výsledky",

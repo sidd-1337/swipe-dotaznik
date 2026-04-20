@@ -1,11 +1,23 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useParams, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { CheckCircle } from "lucide-react";
+import { CheckCircle, RotateCcw } from "lucide-react";
 
 export default function DonePage() {
   const t = useTranslations("respondent");
+  const params = useParams();
+  const router = useRouter();
+  const token = params.token as string;
+  const locale = params.locale as string;
+
+  const handleStartAgain = () => {
+    sessionStorage.removeItem("session_token");
+    sessionStorage.removeItem("questionnaire_title");
+    sessionStorage.removeItem("total_questions");
+    router.push(`/${locale}/q/${token}`);
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -27,7 +39,18 @@ export default function DonePage() {
           {t("thankYou")}
         </h1>
         <p className="text-text-secondary text-lg mb-2">{t("completed")}</p>
-        <p className="text-text-secondary">{t("yourAnswers")}</p>
+        <p className="text-text-secondary mb-8">{t("yourAnswers")}</p>
+
+        <motion.button
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          onClick={handleStartAgain}
+          className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors shadow-card hover:shadow-card-hover"
+        >
+          <RotateCcw className="w-4 h-4" />
+          {t("startAgain")}
+        </motion.button>
       </motion.div>
     </div>
   );

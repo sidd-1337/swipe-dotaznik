@@ -105,7 +105,8 @@
     "startQuestionnaire": "Start Questionnaire",
     "thankYou": "Thank you!",
     "completed": "The questionnaire has been completed successfully.",
-    "yourAnswers": "Your answers have been recorded."
+    "yourAnswers": "Your answers have been recorded.",
+    "startAgain": "Start again"
   },
   "results": {
     "title": "Results",

@@ -96,7 +96,7 @@ export default function SwipeCard({
   };
 
   return (
-    <div className="relative w-full max-w-sm mx-auto">
+    <div className="relative w-full max-w-sm mx-auto aspect-[3/4]">
       {/* Background tint */}
       <motion.div
         className="absolute inset-0 rounded-3xl -z-10"
@@ -104,7 +104,7 @@ export default function SwipeCard({
       />
 
       <motion.div
-        className="bg-white rounded-3xl swipe-card-shadow p-8 cursor-grab active:cursor-grabbing touch-none select-none"
+        className="h-full flex flex-col bg-white rounded-3xl swipe-card-shadow p-8 cursor-grab active:cursor-grabbing touch-none select-none"
         style={{ x, y, rotate }}
         drag
         dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
@@ -151,7 +151,7 @@ export default function SwipeCard({
         </div>
 
         {/* Question text */}
-        <div className="min-h-[200px] flex items-center justify-center">
+        <div className="flex-1 flex items-center justify-center">
           <p className="text-xl font-medium text-text-primary text-center leading-relaxed">
             {questionText}
           </p>
