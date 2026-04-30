@@ -9,7 +9,8 @@ and Maximum Likelihood Estimation (MLE) for ability (theta) estimation.
   - b: difficulty (where on the theta scale the item is most informative)
   - c: guessing (lower asymptote / chance of correct answer by guessing)
 
-Fisher Information: I(theta) = a^2 * ((P - c)^2) / ((1 - c)^2 * P * (1 - P))
+Fisher Information (Embretson & Reise 2000, Eq. 4.20; Lord 1980):
+    I(theta) = a^2 * (P - c)^2 * (1 - P) / [(1 - c)^2 * P]
   - Used to select the most informative next item at current theta.
 """
 
@@ -28,12 +29,19 @@ def probability_3pl(theta: float, a: float, b: float, c: float) -> float:
 
 
 def fisher_information(theta: float, a: float, b: float, c: float) -> float:
-    """Calculate Fisher Information for an item at a given theta."""
+    """Calculate Fisher Information for an item at a given theta.
+
+    Standard 3PL Fisher information (Embretson & Reise 2000, Eq. 4.20; Lord 1980):
+        I(theta) = a^2 * (P - c)^2 * (1 - P) / [(1 - c)^2 * P]
+
+    Derivation: I(theta) = [P'(theta)]^2 / [P * (1 - P)] where
+        P'(theta) = a * (P - c) * (1 - P) / (1 - c)
+    """
     p = probability_3pl(theta, a, b, c)
     if p <= c or p >= 1.0:
         return 0.0
-    numerator = a**2 * (p - c) ** 2
-    denominator = (1 - c) ** 2 * p * (1 - p)
+    numerator = a**2 * (p - c) ** 2 * (1 - p)
+    denominator = (1 - c) ** 2 * p
     if denominator == 0:
         return 0.0
     return numerator / denominator

@@ -251,8 +251,8 @@ try:
 
 
 except requests.exceptions.ConnectionError:
-    T.detail("Backend server not running — skipping integration tests")
-    T.detail("  Start: cd backend && python -m uvicorn app.main:app --port 8000")
+    print("[SKIP] Backend server not running — skipping integration tests")
+    print("  Start: cd backend && python -m uvicorn app.main:app --port 8000")
 
 except Exception as e:
     T.log_fail(f"Error: {e}")
