@@ -21,7 +21,10 @@ test_files = [
     ("Score Computation", "test_score_computation.py"),
     ("Reliability (Cronbach α, r_pb)", "test_reliability.py"),
     ("TIF, SE & ICC Curves", "test_tif_icc.py"),
+    ("TIF/ICC Golden Snapshot", "test_tif_icc_snapshot.py"),
     ("Descriptive Stats & Aggregations", "test_statistics.py"),
+    ("Input Method Storage", "test_input_method_storage.py"),
+    ("Session Evaluability", "test_evaluability.py"),
     ("Analytics API Integration", "test_analytics_api.py"),
 ]
 

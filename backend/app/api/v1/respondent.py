@@ -202,6 +202,7 @@ def submit_answer(
         swipe_distance=data.swipe_distance,
         swipe_velocity=data.swipe_velocity,
         fuzzy_certainty=fuzzy_cert,
+        input_method=data.input_method,
     )
     db.add(answer)
     db.flush()
@@ -266,6 +267,8 @@ def get_session_status(
     return SessionStatusResponse(
         is_completed=session.is_completed,
         answers_count=count,
+        n_meaningful_responses=session.n_meaningful_responses,
+        is_evaluable=session.is_evaluable,
         started_at=session.started_at,
         completed_at=session.completed_at,
     )

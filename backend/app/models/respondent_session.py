@@ -1,3 +1,4 @@
+import math
 import uuid
 from datetime import datetime, timezone
 
@@ -27,3 +28,18 @@ class RespondentSession(Base):
     questionnaire = relationship("Questionnaire", back_populates="sessions")
     answers = relationship("Answer", back_populates="session", cascade="all, delete-orphan")
     field_data = relationship("RespondentFieldData", back_populates="session", cascade="all, delete-orphan")
+
+    @property
+    def n_meaningful_responses(self) -> int:
+        return sum(1 for a in self.answers if a.response in ("yes", "no"))
+
+    @property
+    def total_assigned(self) -> int:
+        return len(self.answers)
+
+    @property
+    def is_evaluable(self) -> bool:
+        if self.total_assigned == 0:
+            return False
+        threshold = max(3, math.ceil(self.total_assigned / 3))
+        return self.n_meaningful_responses >= threshold

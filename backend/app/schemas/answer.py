@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -8,6 +9,7 @@ class AnswerSubmit(BaseModel):
     response: str  # "yes", "no", "dk"
     swipe_distance: float | None = None
     swipe_velocity: float | None = None
+    input_method: Literal["swipe", "button"] | None = None
 
 
 class AnswerResponse(BaseModel):
@@ -18,6 +20,7 @@ class AnswerResponse(BaseModel):
     swipe_distance: float | None
     swipe_velocity: float | None
     fuzzy_certainty: float | None
+    input_method: Literal["swipe", "button"] | None
     theta_after: float | None
     answered_at: datetime
 
