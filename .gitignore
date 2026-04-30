@@ -13,6 +13,8 @@ venv/
 .idea/
 *.iml
 test_*_results.txt
+backend/tests/snapshots/analytics_*.json
+backend/tests/snapshots/compare_*.md
 *.log
 *.tsbuildinfo
 irt_test_artifact.html
