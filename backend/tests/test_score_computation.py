@@ -58,12 +58,29 @@ score = _compute_score(answers, qmap)
 expected = 1.0 * 1.0 + 0.0 * 1.0  # = 1.0
 T.check(abs(score - expected) < 1e-10, f"yes(1.0) + no(0.0) = {expected}: got {score:.4f}", f"Expected {expected}, got {score}")
 
-T.subsection("Unknown responses with partial certainty")
+T.subsection("DK responses ignore fuzzy weighting")
 
+# DK contributes no content (score_unknown is typically 0); weighting by
+# fuzzy_certainty would let the gesture style affect a constant base, which
+# is undesirable. _compute_score therefore uses certainty=1.0 for DK
+# regardless of the stored fuzzy_certainty value.
 answers = [MockAnswer("q1", "dk", 0.7), MockAnswer("q2", "dk", 0.7)]
 score = _compute_score(answers, qmap)
-expected = 0.5 * 0.7 + 1.0 * 0.7  # = 0.35 + 0.7 = 1.05
-T.check(abs(score - expected) < 1e-10, f"0.5*0.7 + 1.0*0.7 = {expected}: got {score:.4f}", f"Expected {expected}, got {score}")
+expected = 0.5 * 1.0 + 1.0 * 1.0  # DK uses 1.0, not stored certainty
+T.check(abs(score - expected) < 1e-10, f"0.5*1.0 + 1.0*1.0 = {expected}: got {score:.4f}", f"Expected {expected}, got {score}")
+
+# Same DK answers with different certainty -> identical score (invariance)
+answers_low = [MockAnswer("q1", "dk", 0.1), MockAnswer("q2", "dk", 0.9)]
+score_low = _compute_score(answers_low, qmap)
+T.check(
+    abs(score - score_low) < 1e-10,
+    f"DK skóre nezávisí na fuzzy_certainty: cert=0.7 -> {score:.4f} == cert=(0.1,0.9) -> {score_low:.4f}",
+    f"DK score should be invariant: {score} vs {score_low}",
+)
+
+answers_none = [MockAnswer("q1", "dk", None), MockAnswer("q2", "dk", None)]
+score_none = _compute_score(answers_none, qmap)
+T.check(abs(score - score_none) < 1e-10, f"DK s NULL certainty také -> {score_none:.4f}", f"DK with NULL diverged")
 
 T.subsection("None certainty defaults to 1.0")
 

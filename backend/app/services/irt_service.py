@@ -51,9 +51,11 @@ def estimate_theta(answers: list[dict]) -> float:
     """
     Estimate ability (theta) using Maximum Likelihood Estimation.
 
-    Each answer dict has: {a, b, c, response}
-    where response is 1 (yes/correct) or 0 (no/incorrect).
-    'dk' responses are treated as 0.5 (partial credit).
+    Each answer dict has: {a, b, c, response} where response is 1.0 (yes)
+    or 0.0 (no). DK responses are NOT included — they are filtered upstream
+    in build_answer_dicts (missing-at-random; Lord 1980; Mislevy & Wu 1996).
+    For an empty answer list (e.g. respondent gave only DK answers) the
+    estimate falls back to the prior mean (theta = 0.0).
     """
     if not answers:
         return 0.0
@@ -93,25 +95,38 @@ def select_next_question(
     return best_question
 
 
-def response_to_numeric(response: str) -> float:
-    """Convert string response to numeric value for IRT estimation."""
+def response_to_numeric(response: str) -> float | None:
+    """Convert string response to numeric value for IRT estimation.
+
+    DK ('don't know') returns None — DK responses are excluded from the 3PL
+    likelihood as missing-at-random (Lord 1980; Mislevy & Wu 1996). The
+    dichotomous 3PL model cannot meaningfully represent partial credit, so a
+    DK is treated as 'no information about latent trait', not 'half yes'.
+    """
     if response == "yes":
         return 1.0
     elif response == "no":
         return 0.0
     else:  # "dk"
-        return 0.5
+        return None
 
 
 def build_answer_dicts(answers: list[Answer]) -> list[dict]:
-    """Convert Answer ORM objects to dicts for theta estimation."""
+    """Convert Answer ORM objects to dicts for theta estimation.
+
+    DK answers are excluded from the result — they have no information about
+    the latent trait under the dichotomous 3PL model (see response_to_numeric).
+    """
     result = []
     for ans in answers:
+        r = response_to_numeric(ans.response)
+        if r is None:  # skip DK
+            continue
         q = ans.question
         result.append({
             "a": q.irt_discrimination,
             "b": q.irt_difficulty,
             "c": q.irt_guessing,
-            "response": response_to_numeric(ans.response),
+            "response": r,
         })
     return result

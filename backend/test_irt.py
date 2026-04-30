@@ -160,6 +160,7 @@ def simulate_respondent(label, answer_strategy, swipe_dist=0.7, swipe_vel=0.5):
 
     return {
         "label": label,
+        "session_token": session_token,
         "answers": answers,
         "question_ids": question_ids_seen,
         "difficulties": difficulties_seen,
@@ -345,11 +346,35 @@ result_unknown = simulate_respondent("ALL UNKNOWN", lambda i, t: "dk", 0.3, 0.3)
 
 if result_unknown:
     theta_unk = result_unknown["final_theta"]
+    # Phase 2: DK is excluded from 3PL likelihood as missing-at-random.
+    # All-DK respondent therefore stays at the prior (theta = 0.0). The
+    # is_evaluable flag (Phase 1) distinguishes „no data" from „truly
+    # neutral latent trait" — see oponent.md 1.7.
     check(
-        abs(theta_unk) < 1.0,
-        f"UNKNOWN theta near zero: theta={theta_unk:.3f}",
-        f"UNKNOWN theta too extreme: theta={theta_unk:.3f}",
+        theta_unk == 0.0,
+        f"All-DK respondent stays at theta=0 (DK excluded as missing): theta={theta_unk:.3f}",
+        f"Expected theta=0 (prior), got {theta_unk:.3f}",
     )
+
+    # Verify session is flagged non-evaluable (Phase 1 evaluability propagation).
+    r = requests.get(
+        f"{BASE}/respond/{share_token}/status",
+        params={"session_token": result_unknown["session_token"]},
+    )
+    if r.status_code == 200:
+        status = r.json()
+        check(
+            status.get("n_meaningful_responses") == 0,
+            f"All-DK -> n_meaningful_responses=0: {status.get('n_meaningful_responses')}",
+            f"Expected 0, got {status.get('n_meaningful_responses')}",
+        )
+        check(
+            status.get("is_evaluable") is False,
+            f"All-DK -> is_evaluable=False: {status.get('is_evaluable')}",
+            f"Expected False, got {status.get('is_evaluable')}",
+        )
+    else:
+        log_fail(f"Could not fetch status for all-DK session: {r.status_code}")
 
 
 # ══════════════════════════════════════════════════════════════

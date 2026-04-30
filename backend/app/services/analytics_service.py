@@ -85,14 +85,27 @@ def _empty_analytics() -> dict:
 # --- Descriptive Statistics ---
 
 def _compute_score(answers: list[Answer], question_map: dict) -> float:
-    """Compute total weighted score for a set of answers."""
+    """Compute total weighted score for a set of answers.
+
+    DK responses are not weighted by fuzzy_certainty: DK contributes no
+    content (score_unknown is typically 0), so weighting is irrelevant —
+    using 1.0 keeps the score invariant w.r.t. how decisively the DK
+    gesture was made (oponent.md 1.2).
+
+    Yes/No responses use fuzzy_certainty when available (swipe input).
+    For button input fuzzy_certainty is NULL → defaults to 1.0
+    (unweighted contribution).
+    """
     total = 0.0
     for a in answers:
         q = question_map.get(a.question_id)
         if not q:
             continue
         base = {"yes": q.score_yes, "no": q.score_no, "dk": q.score_unknown}.get(a.response, 0.0)
-        certainty = a.fuzzy_certainty if a.fuzzy_certainty is not None else 1.0
+        if a.response == "dk":
+            certainty = 1.0
+        else:
+            certainty = a.fuzzy_certainty if a.fuzzy_certainty is not None else 1.0
         total += base * certainty
     return total
 

@@ -24,7 +24,9 @@ test_files = [
     ("TIF/ICC Golden Snapshot", "test_tif_icc_snapshot.py"),
     ("Descriptive Stats & Aggregations", "test_statistics.py"),
     ("Input Method Storage", "test_input_method_storage.py"),
+    ("Input Method Routing (HTTP)", "test_input_method_routing.py"),
     ("Session Evaluability", "test_evaluability.py"),
+    ("DK Skip in IRT", "test_dk_skip_irt.py"),
     ("Analytics API Integration", "test_analytics_api.py"),
 ]
 

@@ -86,6 +86,7 @@ export interface AnswerSubmit {
   response: "yes" | "no" | "dk";
   swipe_distance: number | null;
   swipe_velocity: number | null;
+  input_method: "swipe" | "button";
 }
 
 // Results

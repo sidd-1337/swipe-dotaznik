@@ -191,16 +191,27 @@ def submit_answer(
     if not session:
         raise NotFoundError("Session not found")
 
-    # Compute fuzzy certainty
-    fuzzy_cert = compute_certainty(data.swipe_distance, data.swipe_velocity)
+    # Defenzivní invariant: pro tlačítkový vstup neukládáme swipe metriky ani
+    # fuzzy_certainty bez ohledu na to, co frontend pošle. fuzzy_certainty má
+    # smysl jen u kontinuálního swipe gesta (gesture decisiveness — viz
+    # reakce_navrh.md a oponent.md 1.1, 1.2). Legacy klienti bez input_method
+    # zachovávají původní chování (None → else větev).
+    if data.input_method == "button":
+        swipe_dist = None
+        swipe_vel = None
+        fuzzy_cert = None
+    else:
+        swipe_dist = data.swipe_distance
+        swipe_vel = data.swipe_velocity
+        fuzzy_cert = compute_certainty(swipe_dist, swipe_vel)
 
     # Save answer
     answer = Answer(
         session_id=session.id,
         question_id=data.question_id,
         response=data.response,
-        swipe_distance=data.swipe_distance,
-        swipe_velocity=data.swipe_velocity,
+        swipe_distance=swipe_dist,
+        swipe_velocity=swipe_vel,
         fuzzy_certainty=fuzzy_cert,
         input_method=data.input_method,
     )

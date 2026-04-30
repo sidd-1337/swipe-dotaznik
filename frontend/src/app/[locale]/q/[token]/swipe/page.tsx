@@ -68,8 +68,9 @@ export default function SwipePage() {
 
   const handleSwipe = async (
     direction: "yes" | "no" | "dk",
-    distance: number,
-    velocity: number
+    distance: number | null,
+    velocity: number | null,
+    inputMethod: "swipe" | "button"
   ) => {
     if (!currentQuestion || submitting) return;
     setSubmitting(true);
@@ -80,6 +81,7 @@ export default function SwipePage() {
         response: direction,
         swipe_distance: distance,
         swipe_velocity: velocity,
+        input_method: inputMethod,
       };
 
       await api.post(
@@ -170,7 +172,7 @@ export default function SwipePage() {
       {/* Fallback tlačítka — shrink-0, vždy viditelná */}
       <div className="shrink-0 flex justify-center gap-4 mt-4">
         <button
-          onClick={() => handleSwipe("no", 0.7, 0.5)}
+          onClick={() => handleSwipe("no", null, null, "button")}
           disabled={submitting}
           className="w-14 h-14 rounded-full bg-white border-2 border-danger text-danger flex items-center justify-center hover:bg-red-50 transition-colors swipe-card-shadow disabled:opacity-50"
         >
@@ -179,14 +181,14 @@ export default function SwipePage() {
           </svg>
         </button>
         <button
-          onClick={() => handleSwipe("dk", 0.5, 0.5)}
+          onClick={() => handleSwipe("dk", null, null, "button")}
           disabled={submitting}
           className="w-12 h-12 rounded-full bg-white border-2 border-blue-500 text-blue-500 flex items-center justify-center hover:bg-blue-50 transition-colors swipe-card-shadow self-center disabled:opacity-50"
         >
           <span className="font-bold text-lg">?</span>
         </button>
         <button
-          onClick={() => handleSwipe("yes", 0.7, 0.5)}
+          onClick={() => handleSwipe("yes", null, null, "button")}
           disabled={submitting}
           className="w-14 h-14 rounded-full bg-white border-2 border-accent text-accent flex items-center justify-center hover:bg-green-50 transition-colors swipe-card-shadow disabled:opacity-50"
         >
