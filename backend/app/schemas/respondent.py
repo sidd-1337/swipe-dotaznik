@@ -61,5 +61,7 @@ class NextQuestionResponse(BaseModel):
 class SessionStatusResponse(BaseModel):
     is_completed: bool
     answers_count: int
+    n_meaningful_responses: int
+    is_evaluable: bool
     started_at: datetime
     completed_at: datetime | None

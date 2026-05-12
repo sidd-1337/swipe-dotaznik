@@ -110,7 +110,7 @@ try:
 
     for item in items:
         if item["n_responses"] > 0:
-            pct = item["yes_pct"] + item["no_pct"] + item["unknown_pct"]
+            pct = item["yes_pct"] + item["no_pct"] + item["dk_pct"]
             T.check(abs(pct - 100) < 1, f"Q{item['order']}: %s = {pct:.1f}% ≈ 100%", f"Q{item['order']}: {pct:.1f}%")
             T.check(0 <= item["difficulty_empirical"] <= 1, f"Q{item['order']}: diff ∈ [0,1]", f"Out of range")
             T.check(0 <= item["mean_certainty"] <= 1, f"Q{item['order']}: cert ∈ [0,1]", f"Out of range")
@@ -229,7 +229,15 @@ try:
         T.check(rel["n_items"] == len(items), f"n_items={rel['n_items']} = items={len(items)}", "Mismatch")
 
     if comp and desc:
-        T.check(comp["completed"] == desc["n"], f"completed={comp['completed']} = N={desc['n']}", "Mismatch")
+        # desc.n is the evaluable subset of completed sessions
+        # (descriptive stats apply the is_evaluable filter), so
+        # n ≤ completed; equality holds only if every completed session
+        # passed the meaningful-response threshold.
+        T.check(
+            desc["n"] <= comp["completed"],
+            f"evaluable N={desc['n']} ≤ completed={comp['completed']}",
+            f"Evaluable N exceeds completed — filter contract violated",
+        )
 
     # ══════════════════════════════════════════════════════════
     T.section("TEST: API SECURITY — UNAUTHORIZED ACCESS")
@@ -251,8 +259,8 @@ try:
 
 
 except requests.exceptions.ConnectionError:
-    T.detail("Backend server not running — skipping integration tests")
-    T.detail("  Start: cd backend && python -m uvicorn app.main:app --port 8000")
+    print("[SKIP] Backend server not running — skipping integration tests")
+    print("  Start: cd backend && python -m uvicorn app.main:app --port 8000")
 
 except Exception as e:
     T.log_fail(f"Error: {e}")

@@ -69,12 +69,27 @@ export default function LineChart({
   const xStep = xRange / 5;
   for (let i = 0; i <= 5; i++) xTicks.push(xMin + i * xStep);
 
+  const titleText =
+    yLabel && xLabel ? `${yLabel} vs ${xLabel}` : yLabel ?? xLabel ?? "Spojnicový graf";
+  const firstY = data[0].y;
+  const lastY = data[data.length - 1].y;
+  const trend =
+    lastY > firstY ? "vzestupný" : lastY < firstY ? "sestupný" : "neutrální";
+  const descText =
+    `Spojnicový graf s ${data.length} body${series && series.length ? ` a ${series.length} doplňkovými sériemi` : ""}; ` +
+    `rozsah osy X ${xMin.toFixed(2)}–${xMax.toFixed(2)}; ${trend} trend ` +
+    `(od ${firstY.toFixed(2)} po ${lastY.toFixed(2)}).`;
+
   return (
+    <>
     <svg
+      role="img"
       viewBox={`0 0 ${width} ${height}`}
-      className="w-full"
+      className="block mx-auto w-full"
       style={{ maxWidth: width }}
     >
+      <title>{titleText}</title>
+      <desc>{descText}</desc>
       {/* Grid */}
       {yTicks.map((tick, i) => {
         const { sy } = toSvg(0, tick);
@@ -184,5 +199,23 @@ export default function LineChart({
         </text>
       )}
     </svg>
+    <table className="sr-only">
+      <caption>{titleText}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{xLabel ?? "x"}</th>
+          <th scope="col">{yLabel ?? "y"}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {data.map((p, i) => (
+          <tr key={i}>
+            <td>{p.x.toFixed(3)}</td>
+            <td>{p.y.toFixed(3)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    </>
   );
 }

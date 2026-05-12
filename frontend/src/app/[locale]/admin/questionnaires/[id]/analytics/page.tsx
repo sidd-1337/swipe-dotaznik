@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -20,6 +20,7 @@ import {
 import clsx from "clsx";
 import Histogram from "@/components/charts/Histogram";
 import LineChart from "@/components/charts/LineChart";
+import ScatterPlot from "@/components/charts/ScatterPlot";
 import InfoTooltip from "@/components/ui/InfoTooltip";
 import PageTransition from "@/components/ui/PageTransition";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
@@ -52,6 +53,34 @@ export default function AnalyticsPage() {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [expandedSession, setExpandedSession] = useState<string | null>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const handleTabKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    currentIndex: number,
+    tabList: TabId[]
+  ) => {
+    let nextIndex = currentIndex;
+    switch (event.key) {
+      case "ArrowRight":
+        nextIndex = (currentIndex + 1) % tabList.length;
+        break;
+      case "ArrowLeft":
+        nextIndex = (currentIndex - 1 + tabList.length) % tabList.length;
+        break;
+      case "Home":
+        nextIndex = 0;
+        break;
+      case "End":
+        nextIndex = tabList.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setActiveTab(tabList[nextIndex]);
+    tabRefs.current[nextIndex]?.focus();
+  };
 
   useEffect(() => {
     loadData();
@@ -192,40 +221,73 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 bg-gray-100 rounded-xl p-1">
-        {tabs.map((tab) => {
+      <div
+        role="tablist"
+        aria-label={t("title")}
+        className="flex gap-1 mb-6 bg-gray-100 rounded-xl p-1"
+      >
+        {tabs.map((tab, idx) => {
           const Icon = TAB_ICONS[tab];
+          const isActive = activeTab === tab;
           return (
             <button
               key={tab}
+              ref={(el) => {
+                tabRefs.current[idx] = el;
+              }}
+              role="tab"
+              id={`tab-${tab}`}
+              aria-selected={isActive}
+              aria-controls={`panel-${tab}`}
+              tabIndex={isActive ? 0 : -1}
               onClick={() => setActiveTab(tab)}
+              onKeyDown={(e) => handleTabKeyDown(e, idx, tabs)}
               className={clsx(
                 "flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all flex-1 justify-center",
-                activeTab === tab
+                isActive
                   ? "bg-white text-text-primary shadow-sm"
                   : "text-text-secondary hover:text-text-primary"
               )}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-4 h-4" aria-hidden="true" />
               <span className="hidden sm:inline">{t(`tabs.${tab}`)}</span>
+              <span className="sr-only sm:hidden">{t(`tabs.${tab}`)}</span>
             </button>
           );
         })}
       </div>
 
       {/* Tab Content */}
-      {activeTab === "overview" && <OverviewTab analytics={analytics} t={t} formatTime={formatTime} getAlphaInterpretation={getAlphaInterpretation} />}
-      {activeTab === "items" && <ItemsTab analytics={analytics} t={t} />}
-      {activeTab === "irt" && <IRTTab analytics={analytics} t={t} />}
-      {activeTab === "swipe" && <SwipeTab analytics={analytics} t={t} />}
+      {activeTab === "overview" && (
+        <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+          <OverviewTab analytics={analytics} sessions={sessions} t={t} formatTime={formatTime} getAlphaInterpretation={getAlphaInterpretation} />
+        </div>
+      )}
+      {activeTab === "items" && (
+        <div role="tabpanel" id="panel-items" aria-labelledby="tab-items">
+          <ItemsTab analytics={analytics} t={t} />
+        </div>
+      )}
+      {activeTab === "irt" && (
+        <div role="tabpanel" id="panel-irt" aria-labelledby="tab-irt">
+          <IRTTab analytics={analytics} t={t} />
+        </div>
+      )}
+      {activeTab === "swipe" && (
+        <div role="tabpanel" id="panel-swipe" aria-labelledby="tab-swipe">
+          <SwipeTab analytics={analytics} t={t} />
+        </div>
+      )}
       {activeTab === "sessions" && (
-        <SessionsTab
-          sessions={sessions}
-          expandedSession={expandedSession}
-          setExpandedSession={setExpandedSession}
-          tr={tr}
-          handleExportCsv={handleExportCsv}
-        />
+        <div role="tabpanel" id="panel-sessions" aria-labelledby="tab-sessions">
+          <SessionsTab
+            sessions={sessions}
+            expandedSession={expandedSession}
+            setExpandedSession={setExpandedSession}
+            tr={tr}
+            t={t}
+          />
+        </div>
       )}
     </div>
     </PageTransition>
@@ -237,18 +299,28 @@ export default function AnalyticsPage() {
    ========================================= */
 function OverviewTab({
   analytics,
+  sessions,
   t,
   formatTime,
   getAlphaInterpretation,
 }: {
   analytics: Analytics;
+  sessions: SessionResult[];
   t: ReturnType<typeof useTranslations>;
   formatTime: (s: number) => string;
   getAlphaInterpretation: (a: number) => { key: string; color: string };
 }) {
-  const desc = analytics.descriptive!;
+  const desc = analytics.descriptive;
   const comp = analytics.completion_stats;
   const rel = analytics.reliability;
+  const eng = analytics.engagement_correlation;
+  const scatterPoints = sessions
+    .filter((s) => s.is_completed && s.is_evaluable)
+    .map((s) => ({
+      x: s.base_score,
+      y: s.engagement_score,
+      label: `θ = ${s.theta.toFixed(2)}`,
+    }));
 
   return (
     <div className="space-y-6">
@@ -273,42 +345,74 @@ function OverviewTab({
       )}
 
       {/* Descriptive stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Score stats */}
-        <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
-          <h3 className="font-semibold text-text-primary mb-4">
-            {t("descriptive.title")} — {t("descriptive.score")}
-          </h3>
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <StatRow label={t("descriptive.respondents")} value={desc.n} />
-            <StatRow label={t("descriptive.mean")} value={desc.score.mean.toFixed(2)} />
-            <StatRow label={t("descriptive.median")} value={desc.score.median.toFixed(2)} />
-            <StatRow label={t("descriptive.std")} value={desc.score.std.toFixed(2)} />
-            <StatRow label={t("descriptive.min")} value={desc.score.min.toFixed(2)} />
-            <StatRow label={t("descriptive.max")} value={desc.score.max.toFixed(2)} />
-            <StatRow label={t("descriptive.q1")} value={desc.score.q1.toFixed(2)} />
-            <StatRow label={t("descriptive.q3")} value={desc.score.q3.toFixed(2)} />
+      {desc ? (
+        <>
+        {comp && comp.completed > desc.n && (
+          <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 text-sm text-blue-900">
+            {t("descriptive.evaluabilityNote", { evaluable: desc.n, completed: comp.completed })}
           </div>
-        </div>
+        )}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {/* Raw score */}
+          <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+            <h3 className="font-semibold text-text-primary mb-4 flex items-center">
+              {t("descriptive.title")} — {t("descriptive.scoreContent")}
+              <InfoTooltip text={t("tooltips.scoreContent")} />
+            </h3>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <StatRow label={t("descriptive.respondents")} value={desc.n} />
+              <StatRow label={t("descriptive.mean")} value={desc.score.mean.toFixed(2)} />
+              <StatRow label={t("descriptive.median")} value={desc.score.median.toFixed(2)} />
+              <StatRow label={t("descriptive.std")} value={desc.score.std.toFixed(2)} />
+              <StatRow label={t("descriptive.min")} value={desc.score.min.toFixed(2)} />
+              <StatRow label={t("descriptive.max")} value={desc.score.max.toFixed(2)} />
+              <StatRow label={t("descriptive.q1")} value={desc.score.q1.toFixed(2)} />
+              <StatRow label={t("descriptive.q3")} value={desc.score.q3.toFixed(2)} />
+            </div>
+          </div>
 
-        {/* Theta stats */}
-        <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
-          <h3 className="font-semibold text-text-primary mb-4 flex items-center">
-            {t("descriptive.title")} — {t("descriptive.theta")}
-            <InfoTooltip text={t("tooltips.theta")} />
-          </h3>
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <StatRow label={t("descriptive.respondents")} value={desc.n} />
-            <StatRow label={t("descriptive.mean")} value={desc.theta.mean.toFixed(3)} />
-            <StatRow label={t("descriptive.median")} value={desc.theta.median.toFixed(3)} />
-            <StatRow label={t("descriptive.std")} value={desc.theta.std.toFixed(3)} />
-            <StatRow label={t("descriptive.min")} value={desc.theta.min.toFixed(3)} />
-            <StatRow label={t("descriptive.max")} value={desc.theta.max.toFixed(3)} />
-            <StatRow label={t("descriptive.q1")} value={desc.theta.q1.toFixed(3)} />
-            <StatRow label={t("descriptive.q3")} value={desc.theta.q3.toFixed(3)} />
+          {/* Engagement score */}
+          <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+            <h3 className="font-semibold text-text-primary mb-4 flex items-center">
+              {t("descriptive.title")} — {t("descriptive.scoreEngagement")}
+              <InfoTooltip text={t("tooltips.scoreEngagement")} />
+            </h3>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <StatRow label={t("descriptive.respondents")} value={desc.n} />
+              <StatRow label={t("descriptive.mean")} value={desc.engagement_score.mean.toFixed(2)} />
+              <StatRow label={t("descriptive.median")} value={desc.engagement_score.median.toFixed(2)} />
+              <StatRow label={t("descriptive.std")} value={desc.engagement_score.std.toFixed(2)} />
+              <StatRow label={t("descriptive.min")} value={desc.engagement_score.min.toFixed(2)} />
+              <StatRow label={t("descriptive.max")} value={desc.engagement_score.max.toFixed(2)} />
+              <StatRow label={t("descriptive.q1")} value={desc.engagement_score.q1.toFixed(2)} />
+              <StatRow label={t("descriptive.q3")} value={desc.engagement_score.q3.toFixed(2)} />
+            </div>
+          </div>
+
+          {/* Theta stats */}
+          <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+            <h3 className="font-semibold text-text-primary mb-4 flex items-center">
+              {t("descriptive.title")} — {t("descriptive.theta")}
+              <InfoTooltip text={t("tooltips.theta")} />
+            </h3>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <StatRow label={t("descriptive.respondents")} value={desc.n} />
+              <StatRow label={t("descriptive.mean")} value={desc.theta.mean.toFixed(3)} />
+              <StatRow label={t("descriptive.median")} value={desc.theta.median.toFixed(3)} />
+              <StatRow label={t("descriptive.std")} value={desc.theta.std.toFixed(3)} />
+              <StatRow label={t("descriptive.min")} value={desc.theta.min.toFixed(3)} />
+              <StatRow label={t("descriptive.max")} value={desc.theta.max.toFixed(3)} />
+              <StatRow label={t("descriptive.q1")} value={desc.theta.q1.toFixed(3)} />
+              <StatRow label={t("descriptive.q3")} value={desc.theta.q3.toFixed(3)} />
+            </div>
           </div>
         </div>
-      </div>
+        </>
+      ) : (
+        <div className="bg-white rounded-xl border border-border-card shadow-card p-8 text-center">
+          <p className="text-text-secondary">{t("noData")}</p>
+        </div>
+      )}
 
       {/* Reliability */}
       {rel && (
@@ -346,6 +450,37 @@ function OverviewTab({
           </div>
         </div>
       )}
+
+      {/* Engagement correlation */}
+      <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+        <h3 className="font-semibold text-text-primary mb-4">
+          {t("engagementCorrelation.title")}
+        </h3>
+        {eng && eng.pearson_r !== null && scatterPoints.length >= 2 ? (
+          <>
+            <ScatterPlot
+              data={scatterPoints}
+              xLabel={t("engagementCorrelation.axisBase")}
+              yLabel={t("engagementCorrelation.axisEngagement")}
+              showIdentity
+              width={700}
+              height={300}
+            />
+            <p className="text-sm text-text-secondary text-center mt-2">
+              {t("engagementCorrelation.caption", {
+                r: eng.pearson_r.toFixed(3),
+                n: eng.n,
+              })}
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-text-secondary text-center py-8">
+            {eng && eng.pearson_r === null
+              ? t("engagementCorrelation.captionZeroVariance")
+              : t("engagementCorrelation.captionInsufficient")}
+          </p>
+        )}
+      </div>
 
       {/* Distributions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -650,8 +785,8 @@ function IRTTab({
                 className={clsx(
                   "px-2 py-1 rounded text-xs font-medium border transition-all",
                   isSelected
-                    ? "border-transparent text-white"
-                    : "border-gray-200 text-gray-400 bg-gray-50"
+                    ? "border-transparent text-gray-900"
+                    : "border-gray-200 text-gray-600 bg-gray-50"
                 )}
                 style={
                   isSelected
@@ -666,7 +801,22 @@ function IRTTab({
         </div>
 
         {/* ICC chart */}
-        <svg viewBox="0 0 700 300" className="w-full" style={{ maxWidth: 700 }}>
+        {(() => {
+          const visibleCurves = irt.icc_curves.filter(
+            (c) => showAllIcc || selectedIcc.includes(c.question_id)
+          );
+          const iccLabel =
+            visibleCurves.length === 0
+              ? `ICC křivky: 0 z ${irt.icc_curves.length} položek vybráno`
+              : `ICC křivky pro ${visibleCurves.length} z ${irt.icc_curves.length} položek (${visibleCurves.map((c) => `Q${c.order + 1}`).join(", ")})`;
+          return (
+        <svg
+          role="img"
+          aria-label={iccLabel}
+          viewBox="0 0 700 300"
+          className="block mx-auto w-full"
+          style={{ maxWidth: 700 }}
+        >
           {/* Grid */}
           {[0, 0.25, 0.5, 0.75, 1].map((y) => {
             const sy = 20 + (1 - y) * 240;
@@ -714,6 +864,8 @@ function IRTTab({
             );
           })}
         </svg>
+          );
+        })()}
 
         {/* ICC legend table */}
         <div className="mt-4 overflow-x-auto">
@@ -902,13 +1054,13 @@ function SessionsTab({
   expandedSession,
   setExpandedSession,
   tr,
-  handleExportCsv,
+  t,
 }: {
   sessions: SessionResult[];
   expandedSession: string | null;
   setExpandedSession: (id: string | null) => void;
   tr: ReturnType<typeof useTranslations>;
-  handleExportCsv: () => void;
+  t: ReturnType<typeof useTranslations>;
 }) {
   if (sessions.length === 0) {
     return (
@@ -918,12 +1070,71 @@ function SessionsTab({
     );
   }
 
+  const evaluable = sessions.filter((s) => s.is_evaluable);
+  const nonEvaluable = sessions.filter((s) => !s.is_evaluable);
+
+  return (
+    <div className="space-y-6">
+      <SessionList
+        sessions={evaluable}
+        expandedSession={expandedSession}
+        setExpandedSession={setExpandedSession}
+        tr={tr}
+        t={t}
+      />
+
+      {nonEvaluable.length > 0 && (
+        <div className="space-y-3">
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+            <h3 className="font-semibold text-amber-900">
+              {t("evaluability.nonEvaluableSection")} ({nonEvaluable.length})
+            </h3>
+            <p className="text-sm text-amber-800 mt-1">
+              {t("evaluability.nonEvaluableHint")}
+            </p>
+          </div>
+          <SessionList
+            sessions={nonEvaluable}
+            expandedSession={expandedSession}
+            setExpandedSession={setExpandedSession}
+            tr={tr}
+            t={t}
+            muted
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SessionList({
+  sessions,
+  expandedSession,
+  setExpandedSession,
+  tr,
+  t,
+  muted = false,
+}: {
+  sessions: SessionResult[];
+  expandedSession: string | null;
+  setExpandedSession: (id: string | null) => void;
+  tr: ReturnType<typeof useTranslations>;
+  t: ReturnType<typeof useTranslations>;
+  muted?: boolean;
+}) {
+  if (sessions.length === 0) return null;
+
   return (
     <div className="space-y-3">
       {sessions.map((s) => (
         <div
           key={s.session_id}
-          className="bg-white rounded-xl border border-border-card shadow-card"
+          className={clsx(
+            "rounded-xl border shadow-card",
+            muted
+              ? "bg-gray-50 border-gray-200"
+              : "bg-white border-border-card"
+          )}
         >
           <button
             onClick={() =>
@@ -931,9 +1142,11 @@ function SessionsTab({
                 expandedSession === s.session_id ? null : s.session_id
               )
             }
+            aria-expanded={expandedSession === s.session_id}
+            aria-controls={`session-panel-${s.session_id}`}
             className="w-full p-5 flex items-center justify-between text-left"
           >
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 flex-wrap">
               <span
                 className={clsx(
                   "px-2 py-0.5 rounded-full text-xs font-medium",
@@ -950,29 +1163,41 @@ function SessionsTab({
                   : ""}
               </span>
               <span className="text-sm text-text-secondary">
-                {tr("answersCount")}: {s.answers_count}
+                {s.n_meaningful_responses}/{s.total_assigned} {t("evaluability.meaningfulShort")}
               </span>
-              <span className="text-sm text-text-secondary">
-                {tr("theta")}: {s.theta.toFixed(2)}
+              <span className="text-sm">
+                <span className="text-text-secondary">θ:</span>{" "}
+                <strong className="text-text-primary">{s.theta.toFixed(2)}</strong>
+              </span>
+              <span className="text-sm">
+                <span className="text-text-secondary">{t("descriptive.scoreContent")}:</span>{" "}
+                <strong className="text-text-primary">{s.base_score.toFixed(2)}</strong>
+              </span>
+              <span className="text-sm">
+                <span className="text-text-secondary">{t("descriptive.scoreEngagement")}:</span>{" "}
+                <strong className="text-text-primary">{s.engagement_score.toFixed(2)}</strong>
               </span>
             </div>
             {expandedSession === s.session_id ? (
-              <ChevronUp className="w-4 h-4 text-text-secondary" />
+              <ChevronUp className="w-4 h-4 text-text-secondary" aria-hidden="true" />
             ) : (
-              <ChevronDown className="w-4 h-4 text-text-secondary" />
+              <ChevronDown className="w-4 h-4 text-text-secondary" aria-hidden="true" />
             )}
           </button>
 
           {expandedSession === s.session_id && (
-            <div className="px-5 pb-5">
+            <div id={`session-panel-${s.session_id}`} className="px-5 pb-5">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border-card">
                     <th className="text-left py-2 text-text-secondary font-medium">
-                      Otázka
+                      {t("sessionTable.question")}
                     </th>
                     <th className="text-left py-2 text-text-secondary font-medium">
                       {tr("response")}
+                    </th>
+                    <th className="text-left py-2 text-text-secondary font-medium">
+                      {t("sessionTable.input")}
                     </th>
                     <th className="text-left py-2 text-text-secondary font-medium">
                       {tr("certainty")}
@@ -1005,6 +1230,13 @@ function SessionsTab({
                             ? "Ne"
                             : "Nevím"}
                         </span>
+                      </td>
+                      <td className="py-2 text-text-secondary">
+                        {a.input_method === "swipe"
+                          ? t("sessionTable.inputSwipe")
+                          : a.input_method === "button"
+                          ? t("sessionTable.inputButton")
+                          : "—"}
                       </td>
                       <td className="py-2 text-text-secondary">
                         {a.fuzzy_certainty != null

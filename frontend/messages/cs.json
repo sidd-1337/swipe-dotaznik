@@ -136,7 +136,8 @@
     },
     "descriptive": {
       "title": "Deskriptivní statistika",
-      "respondents": "Respondentů",
+      "respondents": "Vyhodnotitelných",
+      "evaluabilityNote": "Statistiky jsou počítány z {evaluable} vyhodnotitelných odpovědí (z {completed} dokončených). Odpovědi bez dostatečného počtu Ano/Ne se vyřazují, viz záložka Odpovědi.",
       "mean": "Průměr",
       "median": "Medián",
       "std": "Směrodatná odchylka",
@@ -144,8 +145,38 @@
       "max": "Maximum",
       "q1": "1. kvartil (Q1)",
       "q3": "3. kvartil (Q3)",
-      "score": "Skóre",
+      "score": "Hrubé skóre",
+      "engagementScore": "Engagement skóre",
+      "scoreContent": "Hrubé skóre",
+      "scoreEngagement": "Engagement skóre",
       "theta": "Theta"
+    },
+    "engagementCorrelation": {
+      "title": "Vztah hrubého a engagement skóre",
+      "caption": "Pearson r = {r} (n = {n})",
+      "captionInsufficient": "Pro výpočet je potřeba alespoň 5 dokončených odpovědí.",
+      "captionZeroVariance": "Jedno ze skóre nemá rozptyl — korelaci nelze spočítat.",
+      "axisBase": "Hrubé skóre",
+      "axisEngagement": "Engagement skóre"
+    },
+    "itemExposure": {
+      "title": "Využití otázek",
+      "count": "Počet zobrazení",
+      "rate": "Podíl",
+      "explanation": "Jak často adaptivní algoritmus zvolil danou otázku napříč dokončenými odpověďmi."
+    },
+    "evaluability": {
+      "evaluable": "K vyhodnocení",
+      "nonEvaluable": "Bez vyhodnocení",
+      "nonEvaluableSection": "Odpovědi bez vyhodnocení",
+      "nonEvaluableHint": "Respondent neoznačil Ano/Ne u dostatečného počtu otázek. Odpověď se proto nezapočítává do průměrů, distribucí ani Cronbachova α.",
+      "meaningfulShort": "Ano/Ne"
+    },
+    "sessionTable": {
+      "question": "Otázka",
+      "input": "Vstup",
+      "inputSwipe": "swipe",
+      "inputButton": "tlačítko"
     },
     "distribution": {
       "scoreTitle": "Distribuce skóre",
@@ -230,7 +261,9 @@
       "pointBiserial": "Korelace mezi skóre položky a celkovým skóre (korigovaná). Hodnoty nad 0.3 naznačují dobrou diskriminační schopnost položky.",
       "difficultyEmpirical": "Podíl respondentů, kteří odpověděli Ano. Hodnoty blízko 0.5 znamenají optimální obtížnost.",
       "meanCertainty": "Průměrná jistota odpovědí na tuto otázku, odvozená z fuzzy inference ze swipe gesta (vzdálenost a rychlost).",
-      "scoreDistribution": "Histogram celkových skóre respondentů. Skóre je váženo fuzzy jistotou z gesta.",
+      "scoreContent": "Nevážený součet bodů za jednotlivé položky (Ano = 1, Ne = 0, Nevím = 0). Hrubé skóre vstupuje do Cronbachova α a item analýzy.",
+      "scoreEngagement": "Hrubé skóre vážené fuzzy jistotou swipe gesta (vzdálenost a rychlost). Behaviorální overlay nad obsahovým skóre — slouží jako diagnostika míry zapojení respondenta.",
+      "scoreDistribution": "Histogram hrubého skóre dokončených odpovědí (nevážený součet bodů za jednotlivé položky). Hrubé skóre vstupuje do Cronbachova α a item analýzy.",
       "thetaDistribution": "Histogram odhadů theta (latentní vlastnosti) všech dokončených respondentů.",
       "thetaProgression": "Průměrný vývoj odhadu theta v průběhu odpovídání. Šedé čáry ukazují min/max rozpětí.",
       "swipeDistance": "Normalizovaná vzdálenost swipe gesta (0–1). Větší vzdálenost = větší jistota odpovědi.",

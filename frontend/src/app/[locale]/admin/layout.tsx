@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Menu, ClipboardList } from "lucide-react";
 import { api } from "@/lib/api";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 
@@ -15,6 +16,7 @@ export default function AdminLayout({
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     const token = api.getToken();
@@ -28,6 +30,17 @@ export default function AdminLayout({
       if (stored === "1") setCollapsed(true);
     } catch {}
   }, [router]);
+
+  // Lock body scroll while mobile drawer is open.
+  useEffect(() => {
+    if (mobileOpen) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = prev;
+      };
+    }
+  }, [mobileOpen]);
 
   const toggleSidebar = () => {
     setCollapsed((prev) => {
@@ -49,8 +62,33 @@ export default function AdminLayout({
 
   return (
     <div className="theme-admin flex min-h-screen bg-background">
-      <AdminSidebar collapsed={collapsed} onToggle={toggleSidebar} />
-      <main className="flex-1 p-8 min-w-0">{children}</main>
+      <AdminSidebar
+        collapsed={collapsed}
+        onToggle={toggleSidebar}
+        mobileOpen={mobileOpen}
+        onMobileClose={() => setMobileOpen(false)}
+      />
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Mobile top bar */}
+        <header className="md:hidden sticky top-0 z-20 flex items-center gap-3 bg-white border-b border-border-card px-4 py-3">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Otevřít menu"
+            aria-expanded={mobileOpen}
+            className="p-2 -ml-2 rounded-lg text-text-secondary hover:bg-slate-100 hover:text-text-primary transition-colors"
+          >
+            <Menu className="w-6 h-6" aria-hidden="true" />
+          </button>
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center shrink-0">
+              <ClipboardList className="w-4 h-4 text-white" aria-hidden="true" />
+            </div>
+            <span className="font-bold text-text-primary truncate">SwipeDotazník</span>
+          </div>
+        </header>
+        <main className="flex-1 p-4 md:p-8">{children}</main>
+      </div>
     </div>
   );
 }

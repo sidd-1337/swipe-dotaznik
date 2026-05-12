@@ -120,7 +120,7 @@ export default function QuestionnairesPage() {
           </div>
           <div className="h-11 w-44 rounded-xl bg-slate-300/70 animate-pulse" />
         </div>
-        <div className="grid grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
@@ -153,7 +153,7 @@ export default function QuestionnairesPage() {
   return (
     <PageTransition>
       <div className="max-w-6xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
           <div>
             <h1 className="text-2xl font-bold text-text-primary">
               {t("questionnaires")}
@@ -164,14 +164,14 @@ export default function QuestionnairesPage() {
           </div>
           <button
             onClick={() => router.push("/cs/admin/questionnaires/new")}
-            className="flex items-center gap-2 px-5 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors shadow-card hover:shadow-card-hover"
+            className="self-start sm:self-auto flex items-center gap-2 px-5 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors shadow-card hover:shadow-card-hover"
           >
             <Plus className="w-5 h-5" />
             {t("newQuestionnaire")}
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
           <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
             <p className="text-text-secondary text-sm">{t("totalQuestionnaires")}</p>
             <p className="text-3xl font-bold text-text-primary mt-1">
@@ -214,7 +214,7 @@ export default function QuestionnairesPage() {
                 variants={itemVariants}
                 className="bg-white rounded-xl border border-border-card shadow-card hover:shadow-card-hover p-6 transition-shadow"
               >
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-3 flex-wrap">
                       <h3 className="text-lg font-semibold text-text-primary">
@@ -248,7 +248,7 @@ export default function QuestionnairesPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0 flex-wrap">
                     <div className="relative group">
                       <button
                         type="button"

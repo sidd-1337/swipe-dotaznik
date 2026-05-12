@@ -136,7 +136,8 @@
     },
     "descriptive": {
       "title": "Descriptive Statistics",
-      "respondents": "Respondents",
+      "respondents": "Evaluable",
+      "evaluabilityNote": "Statistics are computed from {evaluable} evaluable responses (out of {completed} completed). Responses lacking enough Yes/No answers are excluded — see the Responses tab.",
       "mean": "Mean",
       "median": "Median",
       "std": "Standard Deviation",
@@ -144,8 +145,38 @@
       "max": "Maximum",
       "q1": "1st Quartile (Q1)",
       "q3": "3rd Quartile (Q3)",
-      "score": "Score",
+      "score": "Raw Score",
+      "engagementScore": "Engagement Score",
+      "scoreContent": "Raw Score",
+      "scoreEngagement": "Engagement Score",
       "theta": "Theta"
+    },
+    "engagementCorrelation": {
+      "title": "Raw vs. Engagement Score",
+      "caption": "Pearson r = {r} (n = {n})",
+      "captionInsufficient": "Needs at least 5 completed responses to compute.",
+      "captionZeroVariance": "One of the scores has zero variance — correlation undefined.",
+      "axisBase": "Raw Score",
+      "axisEngagement": "Engagement Score"
+    },
+    "itemExposure": {
+      "title": "Item Exposure",
+      "count": "Selections",
+      "rate": "Rate",
+      "explanation": "How often the adaptive algorithm chose each item across completed responses."
+    },
+    "evaluability": {
+      "evaluable": "Evaluable",
+      "nonEvaluable": "Non-evaluable",
+      "nonEvaluableSection": "Non-evaluable responses",
+      "nonEvaluableHint": "Respondent did not mark Yes/No on enough items. The response is excluded from descriptive means, distributions, and Cronbach's α.",
+      "meaningfulShort": "Yes/No"
+    },
+    "sessionTable": {
+      "question": "Question",
+      "input": "Input",
+      "inputSwipe": "swipe",
+      "inputButton": "button"
     },
     "distribution": {
       "scoreTitle": "Score Distribution",
@@ -230,7 +261,9 @@
       "pointBiserial": "Correlation between item score and total score (corrected). Values above 0.3 indicate good item discrimination.",
       "difficultyEmpirical": "Proportion of respondents who answered Yes. Values close to 0.5 mean optimal difficulty.",
       "meanCertainty": "Average certainty of responses to this question, derived from fuzzy inference from swipe gesture (distance and velocity).",
-      "scoreDistribution": "Histogram of respondent total scores. Scores are weighted by fuzzy certainty from the gesture.",
+      "scoreContent": "Unweighted sum of item points (Yes = 1, No = 0, Don't know = 0). The raw score feeds Cronbach's α and the item analysis.",
+      "scoreEngagement": "Raw score weighted by fuzzy certainty derived from the swipe gesture (distance and velocity). A behavioural overlay on the content score — used to diagnose respondent engagement.",
+      "scoreDistribution": "Histogram of raw scores across completed responses (unweighted item-sum). The raw score feeds Cronbach's α and the item analysis.",
       "thetaDistribution": "Histogram of theta estimates (latent trait) of all completed respondents.",
       "thetaProgression": "Average theta estimate development during answering. Gray lines show min/max range.",
       "swipeDistance": "Normalized swipe gesture distance (0–1). Greater distance = more certain response.",

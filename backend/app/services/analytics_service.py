@@ -2,13 +2,23 @@
 Comprehensive analytics service for questionnaire results.
 
 Provides statistical analysis for psychologists including:
-- Descriptive statistics (mean, median, SD, min, max)
-- Score distribution / histogram
-- Item analysis (difficulty, discrimination, point-biserial correlation)
-- Reliability (Cronbach's alpha)
-- IRT analysis (Test Information Function, ICC curves)
-- Swipe behavior analysis
+- Descriptive statistics (base score and engagement score, mean, median, SD, min, max)
+- Score distribution / histogram (base score)
+- Item analysis (difficulty, discrimination, point-biserial correlation against base)
+- Reliability (Cronbach's alpha, SEM) computed from the unweighted base score
+- IRT analysis (Test Information Function, ICC curves, item exposure)
+- Swipe behaviour analysis (restricted to swipe input)
 - Theta progression across items
+- Engagement correlation (Pearson r between base and engagement scores)
+
+Key design distinction: psychometric reliability requires item variances
+and total-score variance to live in the same metric space (Cortina 1993;
+Cronbach 1951). Weighting per-item contributions by a respondent-level
+behavioural signal (fuzzy gesture decisiveness) violates that assumption,
+so reliability and item analysis use the unweighted base score. The
+engagement-weighted score is reported as a parallel behavioural overlay,
+and its Pearson correlation with the base score is exposed as a direct
+diagnostic of the marginal information added by the fuzzy layer.
 """
 
 import math
@@ -36,7 +46,6 @@ def compute_analytics(db: Session, questionnaire_id: str) -> dict:
         .all()
     )
 
-    # Use a count query instead of loading all session objects up front
     completed_count = (
         db.query(func.count(RespondentSession.id))
         .filter(
@@ -51,20 +60,22 @@ def compute_analytics(db: Session, questionnaire_id: str) -> dict:
 
     question_map = {q.id: q for q in questions}
 
-    result = {
+    irt_analysis = _irt_analysis(questions)
+    irt_analysis["item_exposure"] = _item_exposure(db, questionnaire_id, questions)
+
+    return {
         "descriptive": _descriptive_stats(db, questionnaire_id, question_map),
         "score_distribution": _score_distribution(db, questionnaire_id, question_map),
         "theta_distribution": _theta_distribution(db, questionnaire_id),
         "item_analysis": _item_analysis(db, questionnaire_id, questions, question_map),
-        "reliability": _reliability(db, questionnaire_id, questions, question_map, completed_count),
-        "irt_analysis": _irt_analysis(questions),
+        "reliability": _reliability(db, questionnaire_id, questions, question_map),
+        "irt_analysis": irt_analysis,
         "swipe_behavior": _swipe_behavior(db, questionnaire_id),
         "theta_progression": _theta_progression(db, questionnaire_id),
         "response_patterns": _response_patterns(db, questionnaire_id, questions),
         "completion_stats": _completion_stats(db, questionnaire_id),
+        "engagement_correlation": _engagement_correlation(db, questionnaire_id, question_map),
     }
-
-    return result
 
 
 def _empty_analytics() -> dict:
@@ -79,26 +90,58 @@ def _empty_analytics() -> dict:
         "theta_progression": [],
         "response_patterns": [],
         "completion_stats": None,
+        "engagement_correlation": None,
     }
 
 
-# --- Descriptive Statistics ---
+# --- Score primitives ---
 
-def _compute_score(answers: list[Answer], question_map: dict) -> float:
-    """Compute total weighted score for a set of answers."""
+def _compute_base_score(answers: list[Answer], question_map: dict) -> float:
+    """Sum of unweighted item contributions (yes/no/dk → score_yes/score_no/score_unknown).
+
+    This is the psychometric content score: it enters Cronbach's alpha,
+    point-biserial item discrimination, item analysis, and descriptive
+    statistics. Reliability coefficients require item variances and total
+    variance to live in the same metric space; weighting by a respondent-
+    level behavioural signal violates that assumption (Cortina 1993;
+    Cronbach 1951).
+    """
+    total = 0.0
+    for a in answers:
+        q = question_map.get(a.question_id)
+        if not q:
+            continue
+        total += {"yes": q.score_yes, "no": q.score_no, "dk": q.score_unknown}.get(a.response, 0.0)
+    return total
+
+
+def _compute_engagement_score(answers: list[Answer], question_map: dict) -> float:
+    """Sum of base contributions weighted by gesture decisiveness for swipe yes/no.
+
+    For DK responses the weight is forced to 1.0 — DK contributes no
+    content (score_unknown is typically 0), so weighting is irrelevant.
+    For button input fuzzy_certainty is NULL by invariant; weight defaults
+    to 1.0 (unweighted contribution). For swipe yes/no with a non-NULL
+    fuzzy_certainty the weight is the certainty value in [0, 1].
+    """
     total = 0.0
     for a in answers:
         q = question_map.get(a.question_id)
         if not q:
             continue
         base = {"yes": q.score_yes, "no": q.score_no, "dk": q.score_unknown}.get(a.response, 0.0)
-        certainty = a.fuzzy_certainty if a.fuzzy_certainty is not None else 1.0
+        if a.response == "dk":
+            certainty = 1.0
+        else:
+            certainty = a.fuzzy_certainty if a.fuzzy_certainty is not None else 1.0
         total += base * certainty
     return total
 
 
+# --- Session iterators ---
+
 def _iter_completed_session_chunks(db: Session, questionnaire_id: str):
-    """Yield chunks of completed RespondentSession objects to avoid loading all at once."""
+    """Yield chunks of completed RespondentSession objects."""
     offset = 0
     while True:
         chunk = (
@@ -120,6 +163,22 @@ def _iter_completed_session_chunks(db: Session, questionnaire_id: str):
         offset += _CHUNK_SIZE
 
 
+def _iter_evaluable_session_chunks(db: Session, questionnaire_id: str):
+    """Yield chunks of completed AND evaluable RespondentSession objects.
+
+    `is_evaluable` is a Python property derived from `n_meaningful_responses`
+    and `total_assigned`, both of which depend on the loaded `answers`
+    relationship — it cannot be expressed in SQL without redefining the
+    threshold rule on the SQL side and risking divergence. We chunk the
+    completed sessions and filter in Python; the property remains the
+    single source of truth.
+    """
+    for chunk in _iter_completed_session_chunks(db, questionnaire_id):
+        evaluable = [s for s in chunk if s.is_evaluable]
+        if evaluable:
+            yield evaluable
+
+
 def _load_answers_for_sessions(db: Session, session_ids: list[str]) -> list[Answer]:
     """Fetch all answers for a list of session IDs."""
     return (
@@ -130,12 +189,41 @@ def _load_answers_for_sessions(db: Session, session_ids: list[str]) -> list[Answ
     )
 
 
-def _descriptive_stats(db: Session, questionnaire_id: str, question_map: dict) -> dict:
-    """Compute descriptive statistics by streaming sessions in chunks."""
-    scores = []
-    thetas = []
+def _evaluable_session_ids(db: Session, questionnaire_id: str) -> set[str]:
+    """Set of session ids that are completed and evaluable. Used to filter
+    item-level joins where a chunk iterator is impractical.
 
-    for chunk in _iter_completed_session_chunks(db, questionnaire_id):
+    The implementation materialises all evaluable session IDs into memory
+    and passes them as an SQL IN clause. For the diploma-thesis scope (up
+    to a few thousand sessions per questionnaire) this is bounded and fast;
+    production deployment with tens of thousands of sessions per
+    questionnaire would hit the database's IN-list limit (PostgreSQL ~32k,
+    SQLite ~999 by default) and warrant a temp-table join.
+    """
+    ids: set[str] = set()
+    for chunk in _iter_evaluable_session_chunks(db, questionnaire_id):
+        ids.update(s.id for s in chunk)
+    return ids
+
+
+# --- Descriptive Statistics ---
+
+def _descriptive_stats(db: Session, questionnaire_id: str, question_map: dict) -> dict | None:
+    """Compute descriptive statistics for base score, engagement score, and theta.
+
+    Restricted to evaluable sessions — a respondent who answered DK to
+    everything (or below the meaningful-response threshold) returns
+    theta = 0 from the prior, and including such sessions in central
+    tendency statistics misrepresents the population.
+
+    Returns ``None`` when no evaluable sessions exist; callers (and the
+    UI) treat that as an empty state.
+    """
+    base_scores: list[float] = []
+    engagement_scores: list[float] = []
+    thetas: list[float] = []
+
+    for chunk in _iter_evaluable_session_chunks(db, questionnaire_id):
         session_ids = [s.id for s in chunk]
         answers = _load_answers_for_sessions(db, session_ids)
 
@@ -144,46 +232,42 @@ def _descriptive_stats(db: Session, questionnaire_id: str, question_map: dict) -
             answers_by_session[a.session_id].append(a)
 
         for s in chunk:
-            score = _compute_score(answers_by_session.get(s.id, []), question_map)
-            scores.append(score)
+            ans = answers_by_session.get(s.id, [])
+            base_scores.append(_compute_base_score(ans, question_map))
+            engagement_scores.append(_compute_engagement_score(ans, question_map))
             thetas.append(s.current_theta)
 
-    if not scores:
-        return {}
-
-    scores_arr = np.array(scores)
-    thetas_arr = np.array(thetas)
+    if not base_scores:
+        return None
 
     return {
-        "n": len(scores),
-        "score": {
-            "mean": float(np.mean(scores_arr)),
-            "median": float(np.median(scores_arr)),
-            "std": float(np.std(scores_arr, ddof=1)) if len(scores_arr) > 1 else 0.0,
-            "min": float(np.min(scores_arr)),
-            "max": float(np.max(scores_arr)),
-            "q1": float(np.percentile(scores_arr, 25)),
-            "q3": float(np.percentile(scores_arr, 75)),
-        },
-        "theta": {
-            "mean": float(np.mean(thetas_arr)),
-            "median": float(np.median(thetas_arr)),
-            "std": float(np.std(thetas_arr, ddof=1)) if len(thetas_arr) > 1 else 0.0,
-            "min": float(np.min(thetas_arr)),
-            "max": float(np.max(thetas_arr)),
-            "q1": float(np.percentile(thetas_arr, 25)),
-            "q3": float(np.percentile(thetas_arr, 75)),
-        },
+        "n": len(base_scores),
+        "score": _summary_stats(base_scores),
+        "engagement_score": _summary_stats(engagement_scores),
+        "theta": _summary_stats(thetas),
+    }
+
+
+def _summary_stats(values: list[float]) -> dict:
+    arr = np.array(values)
+    return {
+        "mean": float(np.mean(arr)),
+        "median": float(np.median(arr)),
+        "std": float(np.std(arr, ddof=1)) if len(arr) > 1 else 0.0,
+        "min": float(np.min(arr)),
+        "max": float(np.max(arr)),
+        "q1": float(np.percentile(arr, 25)),
+        "q3": float(np.percentile(arr, 75)),
     }
 
 
 # --- Score Distribution (Histogram) ---
 
 def _score_distribution(db: Session, questionnaire_id: str, question_map: dict) -> list[dict]:
-    """Build score histogram by streaming sessions in chunks."""
-    scores = []
+    """Build base-score histogram across evaluable sessions."""
+    scores: list[float] = []
 
-    for chunk in _iter_completed_session_chunks(db, questionnaire_id):
+    for chunk in _iter_evaluable_session_chunks(db, questionnaire_id):
         session_ids = [s.id for s in chunk]
         answers = _load_answers_for_sessions(db, session_ids)
 
@@ -192,7 +276,7 @@ def _score_distribution(db: Session, questionnaire_id: str, question_map: dict) 
             answers_by_session[a.session_id].append(a)
 
         for s in chunk:
-            scores.append(_compute_score(answers_by_session.get(s.id, []), question_map))
+            scores.append(_compute_base_score(answers_by_session.get(s.id, []), question_map))
 
     if not scores:
         return []
@@ -214,17 +298,11 @@ def _score_distribution(db: Session, questionnaire_id: str, question_map: dict) 
 # --- Theta Distribution (Histogram) ---
 
 def _theta_distribution(db: Session, questionnaire_id: str) -> list[dict]:
-    """Build theta histogram using DB-level aggregation — no full load needed."""
-    # Fetch only the theta column for completed sessions
-    rows = (
-        db.query(RespondentSession.current_theta)
-        .filter(
-            RespondentSession.questionnaire_id == questionnaire_id,
-            RespondentSession.is_completed.is_(True),
-        )
-        .all()
-    )
-    thetas = [r[0] for r in rows]
+    """Build theta histogram across evaluable sessions."""
+    thetas: list[float] = []
+    for chunk in _iter_evaluable_session_chunks(db, questionnaire_id):
+        thetas.extend(s.current_theta for s in chunk)
+
     if not thetas:
         return []
 
@@ -245,9 +323,15 @@ def _theta_distribution(db: Session, questionnaire_id: str) -> list[dict]:
 # --- Item Analysis ---
 
 def _item_analysis(db: Session, questionnaire_id: str, questions: list, question_map: dict) -> list[dict]:
-    """Per-item statistics using DB-level aggregation for counts and chunked streaming for correlations."""
+    """Per-item statistics restricted to evaluable sessions.
 
-    # --- DB-level response counts and mean certainty per question ---
+    Counts and certainty averages join evaluable sessions only;
+    point-biserial uses the unweighted base score (Cortina 1993).
+    """
+    evaluable_ids = _evaluable_session_ids(db, questionnaire_id)
+    if not evaluable_ids:
+        return [_empty_item(q) for q in questions]
+
     count_rows = (
         db.query(
             Answer.question_id,
@@ -255,16 +339,11 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
             func.count(Answer.id).label("cnt"),
             func.avg(Answer.fuzzy_certainty).label("avg_certainty"),
         )
-        .join(RespondentSession, Answer.session_id == RespondentSession.id)
-        .filter(
-            RespondentSession.questionnaire_id == questionnaire_id,
-            RespondentSession.is_completed.is_(True),
-        )
+        .filter(Answer.session_id.in_(evaluable_ids))
         .group_by(Answer.question_id, Answer.response)
         .all()
     )
 
-    # Aggregate counts per question
     q_counts: dict[str, dict] = defaultdict(lambda: {"yes": 0, "no": 0, "dk": 0, "certainty_sum": 0.0, "certainty_n": 0})
     for row in count_rows:
         qid, resp, cnt, avg_cert = row.question_id, row.response, row.cnt, row.avg_certainty
@@ -273,9 +352,9 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
             q_counts[qid]["certainty_sum"] += avg_cert * cnt
             q_counts[qid]["certainty_n"] += cnt
 
-    # --- Build session_scores map by streaming chunks ---
+    # Build session_scores map (base) by streaming evaluable chunks.
     session_scores: dict[str, float] = {}
-    for chunk in _iter_completed_session_chunks(db, questionnaire_id):
+    for chunk in _iter_evaluable_session_chunks(db, questionnaire_id):
         session_ids = [s.id for s in chunk]
         answers = _load_answers_for_sessions(db, session_ids)
 
@@ -284,21 +363,15 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
             answers_by_session[a.session_id].append(a)
 
         for s in chunk:
-            session_scores[s.id] = _compute_score(answers_by_session.get(s.id, []), question_map)
+            session_scores[s.id] = _compute_base_score(answers_by_session.get(s.id, []), question_map)
 
-    # --- Fetch per-question answers for point-biserial (only columns needed) ---
     pb_rows = (
         db.query(
             Answer.question_id,
             Answer.session_id,
             Answer.response,
-            Answer.fuzzy_certainty,
         )
-        .join(RespondentSession, Answer.session_id == RespondentSession.id)
-        .filter(
-            RespondentSession.questionnaire_id == questionnaire_id,
-            RespondentSession.is_completed.is_(True),
-        )
+        .filter(Answer.session_id.in_(evaluable_ids))
         .all()
     )
 
@@ -315,18 +388,7 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
         n = yes_count + no_count + unk_count
 
         if n == 0:
-            items.append({
-                "question_id": q.id,
-                "text": q.text,
-                "order": q.order_index,
-                "n_responses": 0,
-                "yes_pct": 0, "no_pct": 0, "dk_pct": 0,
-                "mean_certainty": 0,
-                "difficulty_empirical": 0,
-                "point_biserial": 0,
-                "irt_difficulty": q.irt_difficulty,
-                "irt_discrimination": q.irt_discrimination,
-            })
+            items.append(_empty_item(q))
             continue
 
         cert_n = counts.get("certainty_n", 0)
@@ -353,15 +415,34 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
     return items
 
 
+def _empty_item(q: Question) -> dict:
+    return {
+        "question_id": q.id,
+        "text": q.text,
+        "order": q.order_index,
+        "n_responses": 0,
+        "yes_pct": 0, "no_pct": 0, "dk_pct": 0,
+        "mean_certainty": 0,
+        "difficulty_empirical": 0,
+        "point_biserial": 0,
+        "irt_difficulty": q.irt_difficulty,
+        "irt_discrimination": q.irt_discrimination,
+    }
+
+
 def _point_biserial(question, q_answer_rows, session_scores: dict) -> float:
-    """Compute point-biserial correlation between item score and total score."""
+    """Point-biserial correlation between unweighted item score and base total.
+
+    Item score is the unweighted yes/no/dk → score_yes/score_no/score_unknown
+    contribution; total is the base score (no fuzzy weighting). Total is
+    corrected for the item itself to avoid part-whole contamination.
+    """
     item_scores = []
     total_scores = []
 
     for row in q_answer_rows:
         base = {"yes": question.score_yes, "no": question.score_no, "dk": question.score_unknown}.get(row.response, 0.0)
-        certainty = row.fuzzy_certainty if row.fuzzy_certainty is not None else 1.0
-        item_scores.append(base * certainty)
+        item_scores.append(base)
         total_scores.append(session_scores.get(row.session_id, 0.0))
 
     if len(item_scores) < 3:
@@ -370,7 +451,6 @@ def _point_biserial(question, q_answer_rows, session_scores: dict) -> float:
     item_arr = np.array(item_scores)
     total_arr = np.array(total_scores)
 
-    # Corrected item-total: subtract item from total to avoid part-whole contamination
     corrected_total = total_arr - item_arr
 
     std_item = np.std(item_arr, ddof=1)
@@ -384,24 +464,26 @@ def _point_biserial(question, q_answer_rows, session_scores: dict) -> float:
 
 # --- Reliability (Cronbach's Alpha) ---
 
-def _reliability(db: Session, questionnaire_id: str, questions: list, question_map: dict, n_sessions: int) -> dict | None:
-    """Compute Cronbach's alpha by streaming sessions in chunks to build the score matrix."""
-    if n_sessions < 3 or len(questions) < 2:
+def _reliability(db: Session, questionnaire_id: str, questions: list, question_map: dict) -> dict | None:
+    """Cronbach's alpha and SEM computed from unweighted base scores across evaluable sessions.
+
+    Item variances and total variance live in the same unweighted metric
+    space — fuzzy gesture decisiveness is intentionally excluded so that
+    α reflects internal consistency of the item content, not the
+    behavioural signal (Cortina 1993; Cronbach 1951).
+    """
+    if len(questions) < 2:
         return None
 
     q_ids = [q.id for q in questions]
     n_items = len(q_ids)
 
-    # Accumulate per-item scores across all sessions using chunked streaming.
-    # We keep a running sum and sum-of-squares per item to compute variance
-    # without holding the full matrix in memory, then do a final pass for
-    # total-score variance (which requires all row sums).
     row_totals: list[float] = []
     item_sum = np.zeros(n_items)
     item_sum_sq = np.zeros(n_items)
     n_rows = 0
 
-    for chunk in _iter_completed_session_chunks(db, questionnaire_id):
+    for chunk in _iter_evaluable_session_chunks(db, questionnaire_id):
         session_ids = [s.id for s in chunk]
         answers = _load_answers_for_sessions(db, session_ids)
 
@@ -416,9 +498,7 @@ def _reliability(db: Session, questionnaire_id: str, questions: list, question_m
                 a = ans_map.get(qid)
                 if a:
                     q = question_map[qid]
-                    base = {"yes": q.score_yes, "no": q.score_no, "dk": q.score_unknown}.get(a.response, 0.0)
-                    certainty = a.fuzzy_certainty if a.fuzzy_certainty is not None else 1.0
-                    row[j] = base * certainty
+                    row[j] = {"yes": q.score_yes, "no": q.score_no, "dk": q.score_unknown}.get(a.response, 0.0)
             item_sum += row
             item_sum_sq += row ** 2
             row_totals.append(float(np.sum(row)))
@@ -427,7 +507,6 @@ def _reliability(db: Session, questionnaire_id: str, questions: list, question_m
     if n_rows < 3:
         return None
 
-    # Welford-style population variance → convert to sample variance (ddof=1)
     item_variances = (item_sum_sq - (item_sum ** 2) / n_rows) / (n_rows - 1)
 
     total_scores_arr = np.array(row_totals)
@@ -449,13 +528,64 @@ def _reliability(db: Session, questionnaire_id: str, questions: list, question_m
     }
 
 
+# --- Engagement correlation ---
+
+def _engagement_correlation(db: Session, questionnaire_id: str, question_map: dict) -> dict | None:
+    """Pearson r between base_score and engagement_score across evaluable sessions.
+
+    The two scores answer different questions. Their correlation across the
+    population is a direct diagnostic of the marginal information added by
+    the fuzzy gesture-decisiveness layer:
+      r > 0.95           → engagement is a near-monotone function of base;
+                           fuzzy serves mostly as a fast-swipe penalty.
+      0.6 ≤ r ≤ 0.9      → the two scores carry distinct signal; fuzzy
+                           contributes information not captured by content alone.
+      r < 0.6            → divergence; investigate response-vs-gesture coherence.
+
+    Requires ≥ 5 evaluable sessions; returns None below that threshold.
+    Returns ``{"pearson_r": None, "n": N, "note": ...}`` when one of the
+    score series has zero variance (e.g. all-button population, where
+    engagement_score == base_score for every session).
+    """
+    base: list[float] = []
+    eng: list[float] = []
+
+    for chunk in _iter_evaluable_session_chunks(db, questionnaire_id):
+        session_ids = [s.id for s in chunk]
+        answers = _load_answers_for_sessions(db, session_ids)
+
+        answers_by_session: dict[str, list[Answer]] = defaultdict(list)
+        for a in answers:
+            answers_by_session[a.session_id].append(a)
+
+        for s in chunk:
+            ans = answers_by_session.get(s.id, [])
+            base.append(_compute_base_score(ans, question_map))
+            eng.append(_compute_engagement_score(ans, question_map))
+
+    if len(base) < 5:
+        return None
+
+    base_arr = np.array(base)
+    eng_arr = np.array(eng)
+    if base_arr.std(ddof=1) == 0 or eng_arr.std(ddof=1) == 0:
+        return {"pearson_r": None, "n": len(base), "note": "zero variance in one of the scores"}
+
+    r = float(np.corrcoef(base_arr, eng_arr)[0, 1])
+    return {"pearson_r": round(r, 4), "n": len(base)}
+
+
 # --- IRT Analysis (TIF + ICC) ---
 
-def _irt_analysis(questions) -> dict:
-    """Compute Test Information Function and Item Characteristic Curves."""
+def _irt_analysis(questions: list) -> dict:
+    """Compute Test Information Function, ICC curves, and SE curve.
+
+    Pure function over the question bank; does not consult the database.
+    Item exposure is computed separately and merged into this dict at
+    `compute_analytics()` level.
+    """
     theta_range = np.linspace(-4, 4, 81).tolist()
 
-    # Test Information Function: sum of item Fisher informations
     tif = []
     for theta in theta_range:
         total_info = sum(
@@ -464,7 +594,6 @@ def _irt_analysis(questions) -> dict:
         )
         tif.append(round(float(total_info), 4))
 
-    # Item Characteristic Curves (for each item)
     icc_curves = []
     for q in questions:
         probs = []
@@ -481,7 +610,6 @@ def _irt_analysis(questions) -> dict:
             "probabilities": probs,
         })
 
-    # Standard Error of Measurement from TIF: SE = 1 / sqrt(I(theta))
     se_curve = []
     for info in tif:
         se = 1.0 / math.sqrt(info) if info > 0 else 10.0
@@ -495,11 +623,63 @@ def _irt_analysis(questions) -> dict:
     }
 
 
+def _item_exposure(db: Session, questionnaire_id: str, questions: list) -> list[dict]:
+    """Selection count and rate per item across completed sessions.
+
+    Counts every Answer row whose session is completed; gives a population-
+    level view of which items the adaptive algorithm selected. Sessions
+    need not be evaluable here — exposure is about the algorithm's
+    selection behaviour, not whether the respondent's data is useful for
+    psychometric statistics.
+    """
+    rows = (
+        db.query(Answer.question_id, func.count(Answer.id).label("cnt"))
+        .join(RespondentSession, Answer.session_id == RespondentSession.id)
+        .filter(
+            RespondentSession.questionnaire_id == questionnaire_id,
+            RespondentSession.is_completed.is_(True),
+        )
+        .group_by(Answer.question_id)
+        .all()
+    )
+    counts = {r.question_id: r.cnt for r in rows}
+    n_sessions = (
+        db.query(func.count(RespondentSession.id))
+        .filter(
+            RespondentSession.questionnaire_id == questionnaire_id,
+            RespondentSession.is_completed.is_(True),
+        )
+        .scalar()
+    ) or 0
+
+    exposure = []
+    for q in questions:
+        c = counts.get(q.id, 0)
+        exposure.append({
+            "question_id": q.id,
+            "order": q.order_index,
+            "count": int(c),
+            "rate": round(c / n_sessions, 4) if n_sessions > 0 else 0.0,
+        })
+    return exposure
+
+
 # --- Swipe Behavior Analysis ---
 
 def _swipe_behavior(db: Session, questionnaire_id: str) -> dict:
-    """Analyze swipe gesture patterns using DB-level aggregation."""
-    # Overall aggregates
+    """Aggregate physical-gesture metrics restricted to swipe input.
+
+    `input_method = 'swipe'` is enforced on every aggregation. Button rows
+    have NULL swipe metrics by invariant and would dilute means; legacy
+    rows predating the `input_method` column also have NULL and are
+    excluded for the same reason.
+
+    The aggregation deliberately does not filter on RespondentSession.is_completed:
+    gesture metrics (distance, velocity, certainty) are valid evidence of
+    physical input even when the session was abandoned mid-questionnaire,
+    and excluding incomplete sessions would systematically underweight the
+    fast-swipe / low-certainty tail (where dropouts are more likely).
+    """
     overall_row = (
         db.query(
             func.count(Answer.id).label("total"),
@@ -508,11 +688,13 @@ def _swipe_behavior(db: Session, questionnaire_id: str) -> dict:
             func.avg(Answer.fuzzy_certainty).label("avg_cert"),
         )
         .join(RespondentSession, Answer.session_id == RespondentSession.id)
-        .filter(RespondentSession.questionnaire_id == questionnaire_id)
+        .filter(
+            RespondentSession.questionnaire_id == questionnaire_id,
+            Answer.input_method == "swipe",
+        )
         .one()
     )
 
-    # Per-response aggregates
     resp_rows = (
         db.query(
             Answer.response,
@@ -522,12 +704,14 @@ def _swipe_behavior(db: Session, questionnaire_id: str) -> dict:
             func.avg(Answer.fuzzy_certainty).label("avg_cert"),
         )
         .join(RespondentSession, Answer.session_id == RespondentSession.id)
-        .filter(RespondentSession.questionnaire_id == questionnaire_id)
+        .filter(
+            RespondentSession.questionnaire_id == questionnaire_id,
+            Answer.input_method == "swipe",
+        )
         .group_by(Answer.response)
         .all()
     )
 
-    # Standard deviations require a second pass (stddev_samp)
     std_row = (
         db.query(
             func.stddev_samp(Answer.swipe_distance).label("std_dist"),
@@ -535,7 +719,10 @@ def _swipe_behavior(db: Session, questionnaire_id: str) -> dict:
             func.stddev_samp(Answer.fuzzy_certainty).label("std_cert"),
         )
         .join(RespondentSession, Answer.session_id == RespondentSession.id)
-        .filter(RespondentSession.questionnaire_id == questionnaire_id)
+        .filter(
+            RespondentSession.questionnaire_id == questionnaire_id,
+            Answer.input_method == "swipe",
+        )
         .one()
     )
 
@@ -569,13 +756,11 @@ def _swipe_behavior(db: Session, questionnaire_id: str) -> dict:
 # --- Theta Progression ---
 
 def _theta_progression(db: Session, questionnaire_id: str) -> list[dict]:
-    """Average theta value after each item across all sessions, streamed in chunks."""
-    # step_thetas[step_index] accumulates theta_after values across all sessions
+    """Average theta value after each item across evaluable sessions."""
     step_thetas: dict[int, list[float]] = defaultdict(list)
 
-    for chunk in _iter_completed_session_chunks(db, questionnaire_id):
+    for chunk in _iter_evaluable_session_chunks(db, questionnaire_id):
         session_ids = [s.id for s in chunk]
-        # Fetch only the columns we need, ordered so we can assign step indices
         answer_rows = (
             db.query(Answer.session_id, Answer.theta_after, Answer.answered_at)
             .filter(Answer.session_id.in_(session_ids))
@@ -583,7 +768,6 @@ def _theta_progression(db: Session, questionnaire_id: str) -> list[dict]:
             .all()
         )
 
-        # Group by session and assign step index
         current_session: str | None = None
         step_idx = 0
         for row in answer_rows:
@@ -612,7 +796,12 @@ def _theta_progression(db: Session, questionnaire_id: str) -> list[dict]:
 # --- Response Patterns ---
 
 def _response_patterns(db: Session, questionnaire_id: str, questions: list) -> list[dict]:
-    """Response distribution for each question using DB-level aggregation."""
+    """Response distribution for each question using DB-level aggregation.
+
+    Not filtered by evaluability — patterns are about how items behave at
+    the population level, including respondents who later turned out to
+    be non-evaluable; that information is informative for item design.
+    """
     rows = (
         db.query(
             Answer.question_id,
@@ -628,7 +817,6 @@ def _response_patterns(db: Session, questionnaire_id: str, questions: list) -> l
         .all()
     )
 
-    # Build lookup: question_id → {response: count}
     counts_map: dict[str, dict[str, int]] = defaultdict(lambda: {"yes": 0, "no": 0, "dk": 0})
     for row in rows:
         counts_map[row.question_id][row.response] = row.cnt
@@ -654,7 +842,6 @@ def _response_patterns(db: Session, questionnaire_id: str, questions: list) -> l
 
 def _completion_stats(db: Session, questionnaire_id: str) -> dict:
     """Statistics about questionnaire completion using DB-level aggregation."""
-    # Total and completed counts
     total: int = (
         db.query(func.count(RespondentSession.id))
         .filter(RespondentSession.questionnaire_id == questionnaire_id)
@@ -672,7 +859,6 @@ def _completion_stats(db: Session, questionnaire_id: str) -> dict:
 
     incomplete_count = total - completed_count
 
-    # Completion times: fetch only the two timestamp columns for completed sessions
     time_rows = (
         db.query(RespondentSession.started_at, RespondentSession.completed_at)
         .filter(
@@ -690,7 +876,6 @@ def _completion_stats(db: Session, questionnaire_id: str) -> dict:
     avg_time = float(np.mean(completion_times)) if completion_times else 0.0
     median_time = float(np.median(completion_times)) if completion_times else 0.0
 
-    # Average dropout step: count answers per incomplete session, then average those counts
     dropout_cnt_subq = (
         db.query(func.count(Answer.id).label("cnt"))
         .join(RespondentSession, Answer.session_id == RespondentSession.id)

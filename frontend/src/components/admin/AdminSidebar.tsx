@@ -10,6 +10,7 @@ import {
   Plus,
   PanelLeftClose,
   PanelLeftOpen,
+  X,
 } from "lucide-react";
 import clsx from "clsx";
 
@@ -21,9 +22,11 @@ const navItems = [
 interface Props {
   collapsed: boolean;
   onToggle: () => void;
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
 }
 
-export default function AdminSidebar({ collapsed, onToggle }: Props) {
+export default function AdminSidebar({ collapsed, onToggle, mobileOpen = false, onMobileClose }: Props) {
   const t = useTranslations("admin");
   const pathname = usePathname();
   const router = useRouter();
@@ -33,16 +36,38 @@ export default function AdminSidebar({ collapsed, onToggle }: Props) {
     router.push("/cs/login");
   };
 
+  const navigate = (href: string) => {
+    router.push(`/cs${href}`);
+    onMobileClose?.();
+  };
+
+  // On mobile the drawer is always full-width (labels visible). On desktop
+  // honour the collapsed prop.
+  const showLabels = mobileOpen || !collapsed;
+
   return (
+    <>
+    {/* Mobile backdrop */}
+    {mobileOpen && (
+      <div
+        className="fixed inset-0 bg-black/40 z-30 md:hidden"
+        onClick={onMobileClose}
+        aria-hidden="true"
+      />
+    )}
     <aside
       className={clsx(
-        "bg-white border-r border-border-card min-h-screen flex flex-col transition-[width] duration-200",
-        collapsed ? "w-16" : "w-64"
+        "bg-white border-r border-border-card flex flex-col transition-transform duration-200",
+        // Mobile: fixed off-canvas drawer (always 16rem wide when open)
+        "fixed inset-y-0 left-0 z-40 w-64 md:static md:min-h-screen md:translate-x-0",
+        mobileOpen ? "translate-x-0" : "-translate-x-full",
+        // Desktop width follows collapsed prop
+        collapsed ? "md:w-16" : "md:w-64"
       )}
     >
       {/* Header with logo + collapse toggle */}
       <div className="p-4 border-b border-border-card flex items-center justify-between gap-2">
-        {!collapsed && (
+        {showLabels && (
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shrink-0">
               <ClipboardList className="w-5 h-5 text-white" />
@@ -55,13 +80,25 @@ export default function AdminSidebar({ collapsed, onToggle }: Props) {
             </div>
           </div>
         )}
+        {/* Mobile-only close button (visible only when drawer open) */}
+        {mobileOpen && (
+          <button
+            type="button"
+            onClick={onMobileClose}
+            aria-label="Zavřít menu"
+            className="md:hidden p-2 rounded-lg text-text-secondary hover:bg-slate-100 hover:text-text-primary transition-colors shrink-0"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        )}
+        {/* Desktop-only collapse toggle */}
         <button
           type="button"
           onClick={onToggle}
           aria-label={collapsed ? "Rozbalit panel" : "Sbalit panel"}
           title={collapsed ? "Rozbalit panel" : "Sbalit panel"}
           className={clsx(
-            "p-2 rounded-lg text-text-secondary hover:bg-slate-100 hover:text-text-primary transition-colors shrink-0",
+            "hidden md:inline-flex p-2 rounded-lg text-text-secondary hover:bg-slate-100 hover:text-text-primary transition-colors shrink-0",
             collapsed && "mx-auto"
           )}
         >
@@ -80,33 +117,33 @@ export default function AdminSidebar({ collapsed, onToggle }: Props) {
           return (
             <button
               key={item.key}
-              onClick={() => router.push(`/cs${item.href}`)}
-              title={collapsed ? t(item.key) : undefined}
+              onClick={() => navigate(item.href)}
+              title={!showLabels ? t(item.key) : undefined}
               className={clsx(
                 "w-full flex items-center gap-3 rounded-xl text-sm font-medium transition-colors border",
-                collapsed ? "justify-center p-3" : "px-4 py-3",
+                showLabels ? "px-4 py-3" : "justify-center p-3",
                 isActive
                   ? "bg-primary-light text-primary-hover border-primary/30 shadow-sm"
                   : "text-text-secondary border-transparent hover:bg-slate-100 hover:text-text-primary hover:border-border-card"
               )}
             >
               <item.icon className="w-5 h-5 shrink-0" />
-              {!collapsed && t(item.key)}
+              {showLabels && t(item.key)}
             </button>
           );
         })}
 
         <div className="pt-4">
           <button
-            onClick={() => router.push("/cs/admin/questionnaires/new")}
-            title={collapsed ? t("newQuestionnaire") : undefined}
+            onClick={() => navigate("/admin/questionnaires/new")}
+            title={!showLabels ? t("newQuestionnaire") : undefined}
             className={clsx(
               "w-full flex items-center gap-3 rounded-xl text-sm font-medium bg-primary text-white hover:bg-primary-hover transition-colors shadow-card hover:shadow-card-hover",
-              collapsed ? "justify-center p-3" : "px-4 py-3"
+              showLabels ? "px-4 py-3" : "justify-center p-3"
             )}
           >
             <Plus className="w-5 h-5 shrink-0" />
-            {!collapsed && t("newQuestionnaire")}
+            {showLabels && t("newQuestionnaire")}
           </button>
         </div>
       </nav>
@@ -115,16 +152,17 @@ export default function AdminSidebar({ collapsed, onToggle }: Props) {
       <div className="p-3 border-t border-border-card">
         <button
           onClick={handleLogout}
-          title={collapsed ? "Odhlásit se" : undefined}
+          title={!showLabels ? "Odhlásit se" : undefined}
           className={clsx(
             "w-full flex items-center gap-3 rounded-xl text-sm font-medium text-text-secondary border border-transparent hover:bg-slate-100 hover:text-text-primary hover:border-border-card transition-colors",
-            collapsed ? "justify-center p-3" : "px-4 py-3"
+            showLabels ? "px-4 py-3" : "justify-center p-3"
           )}
         >
           <LogOut className="w-5 h-5 shrink-0" />
-          {!collapsed && "Odhlásit se"}
+          {showLabels && "Odhlásit se"}
         </button>
       </div>
     </aside>
+    </>
   );
 }

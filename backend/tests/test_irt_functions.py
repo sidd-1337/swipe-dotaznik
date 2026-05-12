@@ -5,7 +5,7 @@ Verifies:
 - P(θ) = c + (1−c) / (1 + exp(−a(θ−b))) against manual calculations
 - Boundary behavior (low/high theta, guessing parameter)
 - Monotonicity of probability function
-- I(θ) = a² · (P−c)² / [(1−c)² · P · (1−P)] against manual calculations
+- I(θ) = a² · (P−c)² · (1−P) / [(1−c)² · P] against manual calculations
 - Information peaks near difficulty parameter
 - Higher discrimination → more information
 """
@@ -65,7 +65,7 @@ T.subsection("2a: Manual calculation verification")
 
 # theta=0, a=2, b=0, c=0
 p_val = probability_3pl(0.0, 2.0, 0.0, 0.0)
-manual_info = (2.0**2) * (p_val - 0.0)**2 / ((1.0 - 0.0)**2 * p_val * (1 - p_val))
+manual_info = (2.0**2) * (p_val - 0.0)**2 * (1 - p_val) / ((1.0 - 0.0)**2 * p_val)
 info = fisher_information(0.0, 2.0, 0.0, 0.0)
 T.check(
     abs(info - manual_info) < 1e-10,
@@ -75,7 +75,7 @@ T.check(
 
 # With guessing
 p_val = probability_3pl(0.0, 1.5, 0.0, 0.2)
-manual_info = (1.5**2) * (p_val - 0.2)**2 / ((1.0 - 0.2)**2 * p_val * (1 - p_val))
+manual_info = (1.5**2) * (p_val - 0.2)**2 * (1 - p_val) / ((1.0 - 0.2)**2 * p_val)
 info = fisher_information(0.0, 1.5, 0.0, 0.2)
 T.check(
     abs(info - manual_info) < 1e-10,

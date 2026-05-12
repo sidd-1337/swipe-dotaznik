@@ -9,10 +9,17 @@ interface InfoTooltipProps {
   size?: number;
 }
 
+const TOOLTIP_WIDTH = 256; // matches w-64 (16rem)
+const VIEWPORT_MARGIN = 8;
+
 export default function InfoTooltip({ text, size = 14 }: InfoTooltipProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{
+    top: number;
+    tooltipLeft: number;
+    arrowLeft: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -28,9 +35,24 @@ export default function InfoTooltip({ text, size = 14 }: InfoTooltipProps) {
   useEffect(() => {
     if (open && ref.current) {
       const rect = ref.current.getBoundingClientRect();
+      const iconCenter = rect.left + rect.width / 2;
+      const viewportW =
+        document.documentElement.clientWidth || window.innerWidth;
+      const minLeft = VIEWPORT_MARGIN;
+      const maxLeft = viewportW - VIEWPORT_MARGIN - TOOLTIP_WIDTH;
+      // Desired tooltip-left so the tooltip is centered above the icon.
+      const unclamped = iconCenter - TOOLTIP_WIDTH / 2;
+      // If viewport is narrower than tooltip + margins, fall back to minLeft.
+      const tooltipLeftViewport =
+        maxLeft < minLeft
+          ? minLeft
+          : Math.max(minLeft, Math.min(unclamped, maxLeft));
+      // Arrow points at the icon center, expressed relative to tooltip left edge.
+      const arrowLeft = iconCenter - tooltipLeftViewport;
       setPos({
         top: rect.top + window.scrollY,
-        left: rect.left + rect.width / 2 + window.scrollX,
+        tooltipLeft: tooltipLeftViewport + window.scrollX,
+        arrowLeft,
       });
     }
   }, [open]);
@@ -54,14 +76,22 @@ export default function InfoTooltip({ text, size = 14 }: InfoTooltipProps) {
             style={{
               position: "absolute",
               top: pos.top,
-              left: pos.left,
-              transform: "translate(-50%, -100%)",
+              left: pos.tooltipLeft,
+              width: TOOLTIP_WIDTH,
+              transform: "translateY(-100%)",
               marginTop: -8,
             }}
-            className="z-[9999] w-64 px-3 py-2 bg-gray-800 text-white text-xs rounded-lg shadow-lg leading-relaxed pointer-events-none block"
+            className="z-[9999] px-3 py-2 bg-gray-800 text-white text-xs rounded-lg shadow-lg leading-relaxed pointer-events-none block"
           >
             {text}
-            <span className="absolute top-full left-1/2 -translate-x-1/2 -mt-px block">
+            <span
+              className="absolute top-full block"
+              style={{
+                left: Math.max(8, Math.min(TOOLTIP_WIDTH - 8, pos.arrowLeft)),
+                transform: "translateX(-50%)",
+                marginTop: -1,
+              }}
+            >
               <span className="block w-2 h-2 bg-gray-800 rotate-45 -translate-y-1" />
             </span>
           </span>,

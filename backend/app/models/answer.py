@@ -26,6 +26,10 @@ class Answer(Base):
     swipe_distance: Mapped[float | None] = mapped_column(Float, nullable=True)
     swipe_velocity: Mapped[float | None] = mapped_column(Float, nullable=True)
     fuzzy_certainty: Mapped[float | None] = mapped_column(Float, nullable=True)
+    input_method: Mapped[str | None] = mapped_column(
+        Enum("swipe", "button", name="input_method_enum"),
+        nullable=True,
+    )
     theta_after: Mapped[float | None] = mapped_column(Float, nullable=True)
     answered_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)

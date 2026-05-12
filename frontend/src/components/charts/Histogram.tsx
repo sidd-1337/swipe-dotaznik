@@ -31,16 +31,32 @@ export default function Histogram({
   for (let i = 0; i <= maxCount; i += yStep) yTicks.push(i);
   if (yTicks[yTicks.length - 1] < maxCount) yTicks.push(maxCount);
 
+  const titleText = label ?? "Histogram";
+  const modalIdx = data.reduce(
+    (mi, b, i, arr) => (b.count > arr[mi].count ? i : mi),
+    0
+  );
+  const modalBin = data[modalIdx];
+  const totalCount = data.reduce((s, b) => s + b.count, 0);
+  const descText =
+    `Histogram s ${data.length} sloupci, rozsah ` +
+    `${data[0].bin_start.toFixed(1)}–${data[data.length - 1].bin_end.toFixed(1)}; ` +
+    `modální sloupec ${modalBin.bin_start.toFixed(1)}–${modalBin.bin_end.toFixed(1)} ` +
+    `s četností ${modalBin.count} z celkem ${totalCount}.`;
+
   return (
     <div>
       {label && (
         <p className="text-sm font-medium text-text-secondary mb-2">{label}</p>
       )}
       <svg
+        role="img"
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full"
+        className="block mx-auto w-full"
         style={{ maxWidth: width }}
       >
+        <title>{titleText}</title>
+        <desc>{descText}</desc>
         {/* Y axis */}
         <line
           x1={padding.left}
@@ -141,6 +157,25 @@ export default function Histogram({
           strokeWidth={1}
         />
       </svg>
+      <table className="sr-only">
+        <caption>{titleText}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Od</th>
+            <th scope="col">Do</th>
+            <th scope="col">Četnost</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((b, i) => (
+            <tr key={i}>
+              <td>{b.bin_start.toFixed(2)}</td>
+              <td>{b.bin_end.toFixed(2)}</td>
+              <td>{b.count}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

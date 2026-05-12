@@ -86,6 +86,7 @@ export interface AnswerSubmit {
   response: "yes" | "no" | "dk";
   swipe_distance: number | null;
   swipe_velocity: number | null;
+  input_method: "swipe" | "button";
 }
 
 // Results
@@ -95,6 +96,11 @@ export interface SessionResult {
   completed_at: string | null;
   is_completed: boolean;
   theta: number;
+  base_score: number;
+  engagement_score: number;
+  is_evaluable: boolean;
+  n_meaningful_responses: number;
+  total_assigned: number;
   answers_count: number;
   answers: AnswerResult[];
 }
@@ -104,6 +110,7 @@ export interface AnswerResult {
   question_text: string;
   response: string;
   fuzzy_certainty: number | null;
+  input_method: "swipe" | "button" | null;
   answered_at: string;
 }
 
@@ -121,26 +128,21 @@ export interface HistogramBin {
   count: number;
 }
 
+export interface SummaryStats {
+  mean: number;
+  median: number;
+  std: number;
+  min: number;
+  max: number;
+  q1: number;
+  q3: number;
+}
+
 export interface DescriptiveStats {
   n: number;
-  score: {
-    mean: number;
-    median: number;
-    std: number;
-    min: number;
-    max: number;
-    q1: number;
-    q3: number;
-  };
-  theta: {
-    mean: number;
-    median: number;
-    std: number;
-    min: number;
-    max: number;
-    q1: number;
-    q3: number;
-  };
+  score: SummaryStats;
+  engagement_score: SummaryStats;
+  theta: SummaryStats;
 }
 
 export interface ItemAnalysis {
@@ -175,11 +177,25 @@ export interface ICCCurve {
   probabilities: number[];
 }
 
+export interface ItemExposure {
+  question_id: string;
+  order: number;
+  count: number;
+  rate: number;
+}
+
 export interface IRTAnalysis {
   theta_range: number[];
   test_information: number[];
   standard_error: number[];
   icc_curves: ICCCurve[];
+  item_exposure?: ItemExposure[];
+}
+
+export interface EngagementCorrelation {
+  pearson_r: number | null;
+  n: number;
+  note?: string;
 }
 
 export interface SwipeBehavior {
@@ -240,4 +256,5 @@ export interface Analytics {
   theta_progression: ThetaStep[];
   response_patterns: ResponsePattern[];
   completion_stats: CompletionStats | null;
+  engagement_correlation: EngagementCorrelation | null;
 }

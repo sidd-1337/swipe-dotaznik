@@ -7,10 +7,15 @@ from app.api.deps import get_current_user
 from app.core.exceptions import ForbiddenError, NotFoundError
 from app.database import get_db
 from app.models.answer import Answer
+from app.models.question import Question
 from app.models.questionnaire import Questionnaire
 from app.models.respondent_session import RespondentSession
 from app.models.user import User
-from app.services.analytics_service import compute_analytics
+from app.services.analytics_service import (
+    _compute_base_score,
+    _compute_engagement_score,
+    compute_analytics,
+)
 from app.services.export_service import generate_csv
 
 router = APIRouter(tags=["export"])
@@ -59,6 +64,13 @@ def get_results(
         ):
             answers_by_session[a.session_id].append(a)
 
+    questions = (
+        db.query(Question)
+        .filter(Question.questionnaire_id == questionnaire_id)
+        .all()
+    )
+    question_map = {q.id: q for q in questions}
+
     results = []
     for session in sessions:
         answers = answers_by_session.get(session.id, [])
@@ -68,6 +80,11 @@ def get_results(
             "completed_at": session.completed_at.isoformat() if session.completed_at else None,
             "is_completed": session.is_completed,
             "theta": session.current_theta,
+            "base_score": _compute_base_score(answers, question_map),
+            "engagement_score": _compute_engagement_score(answers, question_map),
+            "is_evaluable": session.is_evaluable,
+            "n_meaningful_responses": session.n_meaningful_responses,
+            "total_assigned": session.total_assigned,
             "answers_count": len(answers),
             "answers": [
                 {
@@ -75,6 +92,7 @@ def get_results(
                     "question_text": a.question.text,
                     "response": a.response,
                     "fuzzy_certainty": a.fuzzy_certainty,
+                    "input_method": a.input_method,
                     "answered_at": a.answered_at.isoformat(),
                 }
                 for a in answers

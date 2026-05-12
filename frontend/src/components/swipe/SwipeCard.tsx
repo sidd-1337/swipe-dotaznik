@@ -16,8 +16,9 @@ interface SwipeCardProps {
   totalQuestions: number | null;
   onSwipe: (
     direction: "yes" | "no" | "dk",
-    distance: number,
-    velocity: number
+    distance: number | null,
+    velocity: number | null,
+    inputMethod: "swipe" | "button"
   ) => void;
 }
 
@@ -76,19 +77,19 @@ export default function SwipeCard({
     if (offset.y < SWIPE_UP_THRESHOLD && absY > absX) {
       const normDist = Math.min(Math.abs(offset.y) / 300, 1);
       const normVel = Math.min(Math.abs(velocity.y) / 2000, 1);
-      onSwipe("dk", normDist, normVel);
+      onSwipe("dk", normDist, normVel, "swipe");
       return;
     }
 
     // Check swipe right (yes)
     if (offset.x > SWIPE_THRESHOLD) {
-      onSwipe("yes", normalizedDistance, normalizedVelocity);
+      onSwipe("yes", normalizedDistance, normalizedVelocity, "swipe");
       return;
     }
 
     // Check swipe left (no)
     if (offset.x < -SWIPE_THRESHOLD) {
-      onSwipe("no", normalizedDistance, normalizedVelocity);
+      onSwipe("no", normalizedDistance, normalizedVelocity, "swipe");
       return;
     }
 
