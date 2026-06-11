@@ -1,11 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 
 export default function HomePage() {
   const t = useTranslations();
   const router = useRouter();
+  const params = useParams();
+  const locale = params.locale as string;
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background">
@@ -30,7 +32,7 @@ export default function HomePage() {
           Moderní platforma pro dotazníky s ovládáním pomocí gest
         </p>
         <button
-          onClick={() => router.push("/cs/login")}
+          onClick={() => router.push(`/${locale}/login`)}
           className="px-8 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors"
         >
           {t("auth.login")}

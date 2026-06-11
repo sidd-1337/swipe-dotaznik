@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import type { TokenResponse } from "@/types";
 
 export default function LoginPage() {
   const t = useTranslations("auth");
   const router = useRouter();
+  const params = useParams();
+  const locale = params.locale as string;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -26,7 +28,7 @@ export default function LoginPage() {
       });
       api.setToken(data.access_token);
       localStorage.setItem("refresh_token", data.refresh_token);
-      router.push("/cs/admin/questionnaires");
+      router.push(`/${locale}/admin/questionnaires`);
     } catch {
       setError(t("invalidCredentials"));
     } finally {

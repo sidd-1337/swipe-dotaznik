@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { api } from "@/lib/api";
@@ -39,6 +39,8 @@ export default function QuestionnairesPage() {
   const t = useTranslations("admin");
   const tc = useTranslations("common");
   const router = useRouter();
+  const params = useParams();
+  const locale = params.locale as string;
   const [questionnaires, setQuestionnaires] = useState<Questionnaire[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +76,7 @@ export default function QuestionnairesPage() {
   };
 
   const handleCopyLink = async (q: Questionnaire) => {
-    const link = `${window.location.origin}/cs/q/${q.share_token}`;
+    const link = `${window.location.origin}/${locale}/q/${q.share_token}`;
     const fallbackCopy = () => {
       const ta = document.createElement("textarea");
       ta.value = link;
@@ -163,7 +165,7 @@ export default function QuestionnairesPage() {
             </p>
           </div>
           <button
-            onClick={() => router.push("/cs/admin/questionnaires/new")}
+            onClick={() => router.push(`/${locale}/admin/questionnaires/new`)}
             className="self-start sm:self-auto flex items-center gap-2 px-5 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors shadow-card hover:shadow-card-hover"
           >
             <Plus className="w-5 h-5" />
@@ -198,7 +200,7 @@ export default function QuestionnairesPage() {
             action={{
               label: t("newQuestionnaire"),
               icon: Plus,
-              onClick: () => router.push("/cs/admin/questionnaires/new"),
+              onClick: () => router.push(`/${locale}/admin/questionnaires/new`),
             }}
           />
         ) : (
@@ -270,27 +272,27 @@ export default function QuestionnairesPage() {
                       icon={Edit}
                       label={t("editQuestions")}
                       onClick={() =>
-                        router.push(`/cs/admin/questionnaires/${q.id}/questions`)
+                        router.push(`/${locale}/admin/questionnaires/${q.id}/questions`)
                       }
                     />
                     <IconButton
                       icon={BarChart3}
                       label={t("results")}
                       onClick={() =>
-                        router.push(`/cs/admin/questionnaires/${q.id}/results`)
+                        router.push(`/${locale}/admin/questionnaires/${q.id}/results`)
                       }
                     />
                     <IconButton
                       icon={TrendingUp}
                       label="Analýza"
                       onClick={() =>
-                        router.push(`/cs/admin/questionnaires/${q.id}/analytics`)
+                        router.push(`/${locale}/admin/questionnaires/${q.id}/analytics`)
                       }
                     />
                     <IconButton
                       icon={Eye}
                       label={t("preview")}
-                      onClick={() => q.share_token && window.open(`/cs/q/${q.share_token}`, "_blank")}
+                      onClick={() => q.share_token && window.open(`/${locale}/q/${q.share_token}`, "_blank")}
                     />
                     <IconButton
                       icon={Trash2}

@@ -47,7 +47,8 @@ class ApiClient {
     if (res.status === 401) {
       this.setToken(null);
       if (typeof window !== "undefined") {
-        window.location.href = "/cs/login";
+        const locale = window.location.pathname.split("/")[1] || "cs";
+        window.location.href = `/${locale}/login`;
       }
       throw new Error("Unauthorized");
     }

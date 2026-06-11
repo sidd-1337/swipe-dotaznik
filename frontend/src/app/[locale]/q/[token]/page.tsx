@@ -12,6 +12,7 @@ export default function RespondentInfoPage() {
   const router = useRouter();
   const params = useParams();
   const token = params.token as string;
+  const locale = params.locale as string;
 
   const [info, setInfo] = useState<QuestionnairePublicInfo | null>(null);
   const [formData, setFormData] = useState<Record<string, string>>({});
@@ -58,7 +59,7 @@ export default function RespondentInfoPage() {
         "total_questions",
         String(result.total_questions)
       );
-      router.push(`/cs/q/${token}/swipe`);
+      router.push(`/${locale}/q/${token}/swipe`);
     } catch {
       setError("Chyba při zahájení dotazníku");
     } finally {

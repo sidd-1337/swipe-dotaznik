@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -82,11 +82,7 @@ export default function AnalyticsPage() {
     tabRefs.current[nextIndex]?.focus();
   };
 
-  useEffect(() => {
-    loadData();
-  }, [questionnaireId]);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const [analyticsData, resultsData] = await Promise.all([
         api.get<Analytics>(`/questionnaires/${questionnaireId}/analytics`),
@@ -101,7 +97,11 @@ export default function AnalyticsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [questionnaireId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const handleExportCsv = async () => {
     try {
@@ -238,7 +238,6 @@ export default function AnalyticsPage() {
               role="tab"
               id={`tab-${tab}`}
               aria-selected={isActive}
-              aria-controls={`panel-${tab}`}
               tabIndex={isActive ? 0 : -1}
               onClick={() => setActiveTab(tab)}
               onKeyDown={(e) => handleTabKeyDown(e, idx, tabs)}
@@ -647,22 +646,45 @@ function ItemsTab({
                 <span className="text-xs text-text-secondary w-6 text-right shrink-0">
                   {rp.order + 1}
                 </span>
-                <div className="flex-1 flex h-6 rounded-md overflow-hidden bg-gray-100">
-                  <div
-                    className="bg-green-400 transition-all"
-                    style={{ width: `${(rp.yes / total) * 100}%` }}
-                    title={`Ano: ${rp.yes}`}
-                  />
-                  <div
-                    className="bg-red-400 transition-all"
-                    style={{ width: `${(rp.no / total) * 100}%` }}
-                    title={`Ne: ${rp.no}`}
-                  />
-                  <div
-                    className="bg-blue-400 transition-all"
-                    style={{ width: `${(rp.dk / total) * 100}%` }}
-                    title={`Nevím: ${rp.dk}`}
-                  />
+                <div className="flex-1 min-w-0">
+                  <div className="flex h-6 rounded-md overflow-hidden bg-gray-100">
+                    <div
+                      className="bg-green-400 transition-all flex items-center justify-center overflow-hidden"
+                      style={{ width: `${(rp.yes / total) * 100}%` }}
+                      title={`Ano: ${rp.yes}`}
+                    >
+                      {rp.yes / total >= 0.08 && (
+                        <span className="text-[10px] font-semibold text-gray-900">
+                          {rp.yes}
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      className="bg-red-400 transition-all flex items-center justify-center overflow-hidden"
+                      style={{ width: `${(rp.no / total) * 100}%` }}
+                      title={`Ne: ${rp.no}`}
+                    >
+                      {rp.no / total >= 0.08 && (
+                        <span className="text-[10px] font-semibold text-gray-900">
+                          {rp.no}
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      className="bg-blue-400 transition-all flex items-center justify-center overflow-hidden"
+                      style={{ width: `${(rp.dk / total) * 100}%` }}
+                      title={`Nevím: ${rp.dk}`}
+                    >
+                      {rp.dk / total >= 0.08 && (
+                        <span className="text-[10px] font-semibold text-gray-900">
+                          {rp.dk}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-text-secondary mt-0.5">
+                    Ano {rp.yes} · Ne {rp.no} · Nevím {rp.dk}
+                  </p>
                 </div>
                 <span className="text-xs text-text-secondary w-8 shrink-0">
                   {total}
@@ -697,9 +719,6 @@ function IRTTab({
   analytics: Analytics;
   t: ReturnType<typeof useTranslations>;
 }) {
-  const irt = analytics.irt_analysis;
-  if (!irt) return null;
-
   const [selectedIcc, setSelectedIcc] = useState<string[]>([]);
 
   const toggleIcc = (id: string) => {
@@ -709,6 +728,9 @@ function IRTTab({
   };
 
   const showAllIcc = selectedIcc.length === 0;
+
+  const irt = analytics.irt_analysis;
+  if (!irt) return null;
 
   // TIF data
   const tifData = irt.theta_range.map((theta, i) => ({
@@ -1143,7 +1165,11 @@ function SessionList({
               )
             }
             aria-expanded={expandedSession === s.session_id}
-            aria-controls={`session-panel-${s.session_id}`}
+            aria-controls={
+              expandedSession === s.session_id
+                ? `session-panel-${s.session_id}`
+                : undefined
+            }
             className="w-full p-5 flex items-center justify-between text-left"
           >
             <div className="flex items-center gap-4 flex-wrap">

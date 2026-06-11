@@ -123,7 +123,7 @@ export default function ResultsPage() {
         <div className="flex items-center gap-3">
           <button
             onClick={() =>
-              router.push(`/cs/admin/questionnaires/${questionnaireId}/analytics`)
+              router.push(`/${locale}/admin/questionnaires/${questionnaireId}/analytics`)
             }
             className="flex items-center gap-2 px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-colors"
           >

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import type { Questionnaire } from "@/types";
 import { ArrowLeft } from "lucide-react";
@@ -11,6 +11,8 @@ export default function NewQuestionnairePage() {
   const t = useTranslations("admin");
   const tc = useTranslations("common");
   const router = useRouter();
+  const params = useParams();
+  const locale = params.locale as string;
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -30,7 +32,7 @@ export default function NewQuestionnairePage() {
         is_adaptive: isAdaptive,
         max_questions: maxQuestions || null,
       });
-      router.push(`/cs/admin/questionnaires/${q.id}/questions`);
+      router.push(`/${locale}/admin/questionnaires/${q.id}/questions`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Nepodařilo se vytvořit dotazník.");
     } finally {

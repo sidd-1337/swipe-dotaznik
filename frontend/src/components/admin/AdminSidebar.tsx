@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import {
   ClipboardList,
@@ -30,14 +30,16 @@ export default function AdminSidebar({ collapsed, onToggle, mobileOpen = false, 
   const t = useTranslations("admin");
   const pathname = usePathname();
   const router = useRouter();
+  const params = useParams();
+  const locale = params.locale as string;
 
   const handleLogout = () => {
     api.setToken(null);
-    router.push("/cs/login");
+    router.push(`/${locale}/login`);
   };
 
   const navigate = (href: string) => {
-    router.push(`/cs${href}`);
+    router.push(`/${locale}${href}`);
     onMobileClose?.();
   };
 
@@ -56,6 +58,7 @@ export default function AdminSidebar({ collapsed, onToggle, mobileOpen = false, 
       />
     )}
     <aside
+      id="admin-sidebar"
       className={clsx(
         "bg-white border-r border-border-card flex flex-col transition-transform duration-200",
         // Mobile: fixed off-canvas drawer (always 16rem wide when open)
@@ -119,6 +122,7 @@ export default function AdminSidebar({ collapsed, onToggle, mobileOpen = false, 
               key={item.key}
               onClick={() => navigate(item.href)}
               title={!showLabels ? t(item.key) : undefined}
+              aria-label={t(item.key)}
               className={clsx(
                 "w-full flex items-center gap-3 rounded-xl text-sm font-medium transition-colors border",
                 showLabels ? "px-4 py-3" : "justify-center p-3",
@@ -137,6 +141,7 @@ export default function AdminSidebar({ collapsed, onToggle, mobileOpen = false, 
           <button
             onClick={() => navigate("/admin/questionnaires/new")}
             title={!showLabels ? t("newQuestionnaire") : undefined}
+            aria-label={t("newQuestionnaire")}
             className={clsx(
               "w-full flex items-center gap-3 rounded-xl text-sm font-medium bg-primary text-white hover:bg-primary-hover transition-colors shadow-card hover:shadow-card-hover",
               showLabels ? "px-4 py-3" : "justify-center p-3"
@@ -153,6 +158,7 @@ export default function AdminSidebar({ collapsed, onToggle, mobileOpen = false, 
         <button
           onClick={handleLogout}
           title={!showLabels ? "Odhlásit se" : undefined}
+          aria-label="Odhlásit se"
           className={clsx(
             "w-full flex items-center gap-3 rounded-xl text-sm font-medium text-text-secondary border border-transparent hover:bg-slate-100 hover:text-text-primary hover:border-border-card transition-colors",
             showLabels ? "px-4 py-3" : "justify-center p-3"

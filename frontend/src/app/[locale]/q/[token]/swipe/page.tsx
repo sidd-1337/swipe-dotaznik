@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import type { NextQuestionResponse, AnswerSubmit } from "@/types";
@@ -9,9 +10,11 @@ import SwipeTutorial from "@/components/swipe/SwipeTutorial";
 import { AnimatePresence } from "framer-motion";
 
 export default function SwipePage() {
+  const t = useTranslations("swipe");
   const router = useRouter();
   const params = useParams();
   const token = params.token as string;
+  const locale = params.locale as string;
 
   const [currentQuestion, setCurrentQuestion] =
     useState<NextQuestionResponse | null>(null);
@@ -30,10 +33,14 @@ export default function SwipePage() {
     }
   }, []);
 
-  const sessionToken =
-    typeof window !== "undefined"
-      ? sessionStorage.getItem("session_token")
-      : null;
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
+
+  // Read session token after mount (sessionStorage is unavailable during SSR)
+  useEffect(() => {
+    setSessionToken(sessionStorage.getItem("session_token"));
+    setSessionChecked(true);
+  }, []);
 
   const loadNextQuestion = useCallback(async () => {
     if (!sessionToken) return;
@@ -43,7 +50,7 @@ export default function SwipePage() {
         `/respond/${token}/next?session_token=${sessionToken}`
       );
       if (data.completed) {
-        router.push(`/cs/q/${token}/done`);
+        router.push(`/${locale}/q/${token}/done`);
         return;
       }
       setCurrentQuestion(data);
@@ -56,15 +63,16 @@ export default function SwipePage() {
     } finally {
       setLoading(false);
     }
-  }, [token, sessionToken, router]);
+  }, [token, sessionToken, router, locale]);
 
   useEffect(() => {
+    if (!sessionChecked) return;
     if (!sessionToken) {
-      router.push(`/cs/q/${token}`);
+      router.push(`/${locale}/q/${token}`);
       return;
     }
     loadNextQuestion();
-  }, [sessionToken, token, router, loadNextQuestion]);
+  }, [sessionChecked, sessionToken, token, router, locale, loadNextQuestion]);
 
   const handleSwipe = async (
     direction: "yes" | "no" | "dk",
@@ -90,7 +98,7 @@ export default function SwipePage() {
       );
 
       if (currentQuestion.is_last) {
-        router.push(`/cs/q/${token}/done`);
+        router.push(`/${locale}/q/${token}/done`);
       } else {
         await loadNextQuestion();
       }
@@ -174,6 +182,7 @@ export default function SwipePage() {
         <button
           onClick={() => handleSwipe("no", null, null, "button")}
           disabled={submitting}
+          aria-label={t("no")}
           className="w-14 h-14 rounded-full bg-white border-2 border-danger text-danger flex items-center justify-center hover:bg-red-50 transition-colors swipe-card-shadow disabled:opacity-50"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -183,6 +192,7 @@ export default function SwipePage() {
         <button
           onClick={() => handleSwipe("dk", null, null, "button")}
           disabled={submitting}
+          aria-label={t("dk")}
           className="w-12 h-12 rounded-full bg-white border-2 border-blue-500 text-blue-500 flex items-center justify-center hover:bg-blue-50 transition-colors swipe-card-shadow self-center disabled:opacity-50"
         >
           <span className="font-bold text-lg">?</span>
@@ -190,6 +200,7 @@ export default function SwipePage() {
         <button
           onClick={() => handleSwipe("yes", null, null, "button")}
           disabled={submitting}
+          aria-label={t("yes")}
           className="w-14 h-14 rounded-full bg-white border-2 border-accent text-accent flex items-center justify-center hover:bg-green-50 transition-colors swipe-card-shadow disabled:opacity-50"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

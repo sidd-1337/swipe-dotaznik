@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Menu, ClipboardList } from "lucide-react";
 import { api } from "@/lib/api";
 import AdminSidebar from "@/components/admin/AdminSidebar";
@@ -14,6 +14,8 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const params = useParams();
+  const locale = params.locale as string;
   const [ready, setReady] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -21,7 +23,7 @@ export default function AdminLayout({
   useEffect(() => {
     const token = api.getToken();
     if (!token) {
-      router.push("/cs/login");
+      router.push(`/${locale}/login`);
     } else {
       setReady(true);
     }
@@ -29,7 +31,7 @@ export default function AdminLayout({
       const stored = localStorage.getItem(SIDEBAR_KEY);
       if (stored === "1") setCollapsed(true);
     } catch {}
-  }, [router]);
+  }, [router, locale]);
 
   // Lock body scroll while mobile drawer is open.
   useEffect(() => {
@@ -76,6 +78,7 @@ export default function AdminLayout({
             onClick={() => setMobileOpen(true)}
             aria-label="Otevřít menu"
             aria-expanded={mobileOpen}
+            aria-controls="admin-sidebar"
             className="p-2 -ml-2 rounded-lg text-text-secondary hover:bg-slate-100 hover:text-text-primary transition-colors"
           >
             <Menu className="w-6 h-6" aria-hidden="true" />
