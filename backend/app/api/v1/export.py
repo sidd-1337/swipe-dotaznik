@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user
 from app.core.exceptions import ForbiddenError, NotFoundError
@@ -59,6 +59,7 @@ def get_results(
         for a in (
             db.query(Answer)
             .filter(Answer.session_id.in_(session_ids))
+            .options(joinedload(Answer.question))
             .order_by(Answer.answered_at)
             .all()
         ):

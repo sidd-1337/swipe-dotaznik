@@ -338,6 +338,7 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
             Answer.response,
             func.count(Answer.id).label("cnt"),
             func.avg(Answer.fuzzy_certainty).label("avg_certainty"),
+            func.count(Answer.fuzzy_certainty).label("cert_cnt"),
         )
         .filter(Answer.session_id.in_(evaluable_ids))
         .group_by(Answer.question_id, Answer.response)
@@ -346,11 +347,12 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
 
     q_counts: dict[str, dict] = defaultdict(lambda: {"yes": 0, "no": 0, "dk": 0, "certainty_sum": 0.0, "certainty_n": 0})
     for row in count_rows:
-        qid, resp, cnt, avg_cert = row.question_id, row.response, row.cnt, row.avg_certainty
+        qid, resp, cnt, avg_cert, cert_cnt = row.question_id, row.response, row.cnt, row.avg_certainty, row.cert_cnt
         q_counts[qid][resp] = cnt
-        if avg_cert is not None:
-            q_counts[qid]["certainty_sum"] += avg_cert * cnt
-            q_counts[qid]["certainty_n"] += cnt
+        # COUNT(fuzzy_certainty) počítá jen non-NULL řádky — button odpovědi mají NULL
+        if avg_cert is not None and cert_cnt > 0:
+            q_counts[qid]["certainty_sum"] += avg_cert * cert_cnt
+            q_counts[qid]["certainty_n"] += cert_cnt
 
     # Build session_scores map (base) by streaming evaluable chunks.
     session_scores: dict[str, float] = {}

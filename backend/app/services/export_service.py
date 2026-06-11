@@ -11,7 +11,7 @@ import csv
 import io
 from collections import defaultdict
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.answer import Answer
 from app.models.question import Question
@@ -21,6 +21,13 @@ from app.models.respondent_session import RespondentSession
 
 # Number of sessions fetched per batch to keep memory usage bounded
 _BATCH_SIZE = 200
+
+
+def _csv_safe(value: str) -> str:
+    """Prefix apostrophe to neutralize Excel formula injection (=, +, -, @, tab, CR)."""
+    if value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
 
 
 def generate_csv(db: Session, questionnaire_id: str) -> str:
@@ -68,6 +75,7 @@ def generate_csv(db: Session, questionnaire_id: str) -> str:
         batch = (
             db.query(RespondentSession)
             .filter(RespondentSession.questionnaire_id == questionnaire_id)
+            .options(selectinload(RespondentSession.answers))
             .order_by(RespondentSession.started_at)
             .limit(_BATCH_SIZE)
             .offset(offset)
@@ -78,14 +86,10 @@ def generate_csv(db: Session, questionnaire_id: str) -> str:
 
         session_ids = [s.id for s in batch]
 
-        batch_answers = (
-            db.query(Answer)
-            .filter(Answer.session_id.in_(session_ids))
-            .all()
-        )
         answers_by_session: dict[str, dict[str, Answer]] = defaultdict(dict)
-        for a in batch_answers:
-            answers_by_session[a.session_id][a.question_id] = a
+        for s in batch:
+            for a in s.answers:
+                answers_by_session[s.id][a.question_id] = a
 
         batch_field_data = (
             db.query(RespondentFieldData)
@@ -107,7 +111,7 @@ def generate_csv(db: Session, questionnaire_id: str) -> str:
 
             field_data = field_data_by_session.get(session.id, {})
             for ff in form_fields:
-                row.append(field_data.get(ff.id, ""))
+                row.append(_csv_safe(field_data.get(ff.id, "")))
 
             answers_map = answers_by_session.get(session.id, {})
             total_base = 0.0
