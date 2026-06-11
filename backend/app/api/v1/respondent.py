@@ -3,9 +3,10 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import BadRequestError, NotFoundError
 from app.database import get_db
 from app.models.answer import Answer
 from app.models.question import Question
@@ -67,6 +68,24 @@ def start_session(
 ):
     """Submit respondent info and start a new session."""
     q = _get_questionnaire_by_token(token, db)
+
+    # Validace formulářových polí na serveru — před vytvořením session,
+    # aby nevalidní vstup nezanechal osiřelou session.
+    form_fields = (
+        db.query(RespondentFormField)
+        .filter(RespondentFormField.questionnaire_id == q.id)
+        .all()
+    )
+    field_ids = {f.id for f in form_fields}
+    if any(field_id not in field_ids for field_id in data.fields):
+        raise BadRequestError("Unknown form field")
+    missing = [
+        f.field_label
+        for f in form_fields
+        if f.is_required and not str(data.fields.get(f.id, "")).strip()
+    ]
+    if missing:
+        raise BadRequestError(f"Required fields missing: {', '.join(missing)}")
 
     session = RespondentSession(questionnaire_id=q.id)
     db.add(session)
@@ -191,6 +210,25 @@ def submit_answer(
     if not session:
         raise NotFoundError("Session not found")
 
+    # Idempotence: duplicitní odeslání (double-tap na mobilu, network retry)
+    # vrátí existující odpověď beze změny — theta ani completion se nepřepočítá.
+    # Kontrola běží před validací otázky, aby retry vrátil uloženou odpověď
+    # i v případě, že otázka byla mezitím deaktivována.
+    existing = db.query(Answer).filter(
+        Answer.session_id == session.id,
+        Answer.question_id == data.question_id,
+    ).first()
+    if existing:
+        return existing
+
+    question = db.query(Question).filter(
+        Question.id == data.question_id,
+        Question.questionnaire_id == q.id,
+        Question.is_active.is_(True),
+    ).first()
+    if not question:
+        raise NotFoundError("Question not found in this questionnaire")
+
     # Defenzivní invariant: pro tlačítkový vstup neukládáme swipe metriky ani
     # fuzzy_certainty bez ohledu na to, co frontend pošle. fuzzy_certainty má
     # smysl jen u kontinuálního swipe gesta (gesture decisiveness). Legacy
@@ -214,8 +252,20 @@ def submit_answer(
         fuzzy_certainty=fuzzy_cert,
         input_method=data.input_method,
     )
-    db.add(answer)
-    db.flush()
+    # Souběžný duplikát (race mezi kontrolou výše a insertem) zachytí
+    # unikátní constraint uq_session_question — vrátíme existující záznam.
+    try:
+        db.add(answer)
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        existing = db.query(Answer).filter(
+            Answer.session_id == session.id,
+            Answer.question_id == data.question_id,
+        ).first()
+        if existing:
+            return existing
+        raise
 
     # Update theta estimate if adaptive
     if q.is_adaptive:
