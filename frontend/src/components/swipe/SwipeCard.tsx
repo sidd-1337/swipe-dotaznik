@@ -10,6 +10,68 @@ import {
   SCREEN_WIDTH_ESTIMATE,
 } from "@/lib/constants";
 
+export type SwipeTheme =
+  | "night"
+  | "minimal"
+  | "pastel"
+  | "hybrid"
+  | "solid"
+  | "sunset";
+
+// Vizuální varianty karty pro porovnání design směrů
+const CARD_THEMES: Record<
+  SwipeTheme,
+  {
+    card: string;
+    chip: string;
+    question: string;
+    hint: string;
+    arrows?: { no: string; dk: string; yes: string };
+  }
+> = {
+  night: {
+    card: "bg-white/[0.06] backdrop-blur-md rounded-3xl border border-white/10 night-card-shadow",
+    chip: "inline-block text-[11px] uppercase tracking-[0.18em] text-amber-400/90 font-semibold",
+    question: "text-2xl font-semibold tracking-tight text-zinc-100",
+    hint: "text-zinc-400",
+    arrows: {
+      no: "text-red-400",
+      dk: "text-sky-400",
+      yes: "text-emerald-400",
+    },
+  },
+  minimal: {
+    card: "bg-white rounded-3xl border border-zinc-200 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.05)]",
+    chip: "inline-block text-[11px] uppercase tracking-[0.18em] text-zinc-400 font-medium",
+    question: "text-2xl font-semibold tracking-tight text-zinc-900",
+    hint: "text-zinc-400",
+  },
+  pastel: {
+    card: "bg-white/75 backdrop-blur-xl rounded-[2rem] border border-white/70 shadow-[0_12px_40px_rgba(124,58,237,0.12)]",
+    chip: "inline-block px-3 py-1 rounded-full bg-violet-100 text-violet-600 text-xs font-medium",
+    question: "text-2xl font-semibold tracking-tight text-zinc-800",
+    hint: "text-zinc-500",
+  },
+  hybrid: {
+    card: "bg-white/85 backdrop-blur-xl rounded-[2rem] border border-white/80 shadow-[0_14px_44px_rgba(217,119,6,0.12)]",
+    chip: "inline-block text-[11px] uppercase tracking-[0.18em] text-amber-600/90 font-semibold",
+    question: "text-2xl font-semibold tracking-tight text-zinc-900",
+    hint: "text-zinc-400",
+  },
+  solid: {
+    card: "bg-white rounded-3xl border border-amber-900/10 shadow-[0_8px_30px_rgba(120,80,20,0.08)]",
+    chip: "inline-block text-[11px] uppercase tracking-[0.18em] text-amber-600/90 font-semibold",
+    question: "text-2xl font-semibold tracking-tight text-zinc-900",
+    hint: "text-zinc-400",
+  },
+  sunset: {
+    card: "bg-white/85 backdrop-blur-xl rounded-[2rem] border border-white/80 shadow-[0_14px_44px_rgba(180,90,30,0.18)]",
+    chip: "inline-block text-[11px] uppercase tracking-[0.18em] text-amber-600/90 font-semibold",
+    question: "text-2xl font-semibold tracking-tight text-zinc-900",
+    hint: "text-zinc-500",
+  },
+};
+
 interface SwipeCardProps {
   questionText: string;
   questionNumber: number;
@@ -20,6 +82,7 @@ interface SwipeCardProps {
     velocity: number | null,
     inputMethod: "swipe" | "button"
   ) => void;
+  theme?: SwipeTheme;
 }
 
 export default function SwipeCard({
@@ -27,7 +90,9 @@ export default function SwipeCard({
   questionNumber,
   totalQuestions,
   onSwipe,
+  theme = "hybrid",
 }: SwipeCardProps) {
+  const ct = CARD_THEMES[theme];
   const t = useTranslations("swipe");
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -105,7 +170,7 @@ export default function SwipeCard({
       />
 
       <motion.div
-        className="h-full flex flex-col bg-white rounded-3xl swipe-card-shadow p-8 cursor-grab active:cursor-grabbing touch-none select-none"
+        className={`h-full flex flex-col ${ct.card} p-8 cursor-grab active:cursor-grabbing touch-none select-none`}
         style={{ x, y, rotate }}
         drag
         dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
@@ -143,7 +208,7 @@ export default function SwipeCard({
 
         {/* Question number */}
         <div className="text-center mb-6 mt-8">
-          <span className="text-sm text-text-secondary">
+          <span className={ct.chip}>
             {t("questionOf", {
               current: questionNumber,
               total: totalQuestions || "?",
@@ -153,18 +218,18 @@ export default function SwipeCard({
 
         {/* Question text */}
         <div className="flex-1 flex items-center justify-center">
-          <p className="text-xl font-medium text-text-primary text-center leading-relaxed">
+          <p className={`${ct.question} text-center leading-snug`}>
             {questionText}
           </p>
         </div>
 
         {/* Hint */}
         <div className="mt-6 text-center">
-          <p className="text-xs text-text-secondary">{t("hint")}</p>
-          <div className="flex justify-center gap-6 mt-3 text-xs text-text-secondary">
-            <span className="text-danger">&larr; {t("no")}</span>
-            <span className="text-blue-500">&uarr; {t("dk")}</span>
-            <span className="text-accent">{t("yes")} &rarr;</span>
+          <p className={`text-xs ${ct.hint}`}>{t("hint")}</p>
+          <div className="flex justify-center gap-6 mt-3 text-xs">
+            <span className={ct.arrows?.no ?? "text-red-500"}>&larr; {t("no")}</span>
+            <span className={ct.arrows?.dk ?? "text-sky-500"}>&uarr; {t("dk")}</span>
+            <span className={ct.arrows?.yes ?? "text-emerald-600"}>{t("yes")} &rarr;</span>
           </div>
         </div>
       </motion.div>

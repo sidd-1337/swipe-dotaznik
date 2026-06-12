@@ -36,4 +36,113 @@
   .swipe-card-shadow {
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08), 0 2px 10px rgba(0, 0, 0, 0.04);
   }
+
+  /* Noční režim — tmavé pozadí s jemným violet glow; UI prvky
+     (progress bar, chip) drží amber identitu denního režimu. */
+  .night-bg {
+    background-color: #0b0b12;
+    background-image:
+      radial-gradient(60rem 40rem at 15% -10%, rgba(124, 58, 237, 0.22), transparent 60%),
+      radial-gradient(50rem 35rem at 110% 110%, rgba(217, 70, 239, 0.16), transparent 60%);
+  }
+
+  .night-card-shadow {
+    box-shadow:
+      0 24px 80px rgba(0, 0, 0, 0.55),
+      0 4px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  .text-gradient {
+    background-image: linear-gradient(100deg, #a78bfa 0%, #e879f9 55%, #f0abfc 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .btn-gradient {
+    background-image: linear-gradient(100deg, #7c3aed 0%, #c026d3 100%);
+    transition: filter 150ms ease, transform 150ms ease;
+  }
+  .btn-gradient:hover {
+    filter: brightness(1.12);
+  }
+  .btn-gradient:active {
+    transform: scale(0.98);
+  }
+
+  .progress-gradient {
+    background-image: linear-gradient(90deg, #8b5cf6, #d946ef);
+  }
+
+  /* Světlé pastelové prostředí s gradient washes */
+  .pastel-bg {
+    background-color: #f7f6ff;
+    background-image:
+      radial-gradient(50rem 32rem at 0% 0%, rgba(125, 211, 252, 0.35), transparent 60%),
+      radial-gradient(46rem 30rem at 100% 100%, rgba(196, 181, 253, 0.4), transparent 60%);
+  }
+
+  /* Teplé pastelové prostředí — zachovává původní amber identitu.
+     Mobilní vzhled (radiální washe) je referenční; desktop dostává
+     vlastní, výrazně sytější vrstvení přes media query, protože nízké
+     alfy se na velkých světlých monitorech ztrácejí. */
+  .sunrise-bg {
+    background-color: #fdfbf7;
+    background-image:
+      radial-gradient(
+        max(52rem, 62vw) max(34rem, 58vh) at 0% 0%,
+        rgba(251, 191, 36, 0.3),
+        transparent 65%
+      ),
+      radial-gradient(
+        max(46rem, 52vw) max(30rem, 52vh) at 100% 105%,
+        rgba(196, 181, 253, 0.28),
+        transparent 65%
+      );
+  }
+
+  @media (min-width: 1024px) {
+    .sunrise-bg {
+      background-image:
+        linear-gradient(
+          155deg,
+          rgba(251, 191, 36, 0.2) 0%,
+          rgba(253, 251, 247, 0) 45%,
+          rgba(196, 181, 253, 0.18) 100%
+        ),
+        radial-gradient(75vw 85vh at 0% 0%, rgba(251, 191, 36, 0.45), transparent 68%),
+        radial-gradient(55vw 65vh at 100% 110%, rgba(196, 181, 253, 0.36), transparent 66%),
+        radial-gradient(42vw 45vh at 80% -12%, rgba(251, 146, 60, 0.2), transparent 62%);
+    }
+  }
+
+  .progress-warm {
+    background-image: linear-gradient(90deg, #fbbf24, #f97316);
+  }
+
+  /* Plnobarevný gradient (barva do barvy, žádná bílá) — západ slunce */
+  .sunset-bg {
+    background-color: #f9dfc2;
+    background-image:
+      radial-gradient(60vw 60vh at 12% 0%, rgba(251, 191, 36, 0.5), transparent 65%),
+      linear-gradient(165deg, #fbe3bb 0%, #f8d9c5 48%, #e7ddf5 100%);
+  }
+
+  .btn-warm {
+    background-image: linear-gradient(100deg, #f59e0b, #ea580c);
+    transition: filter 150ms ease, transform 150ms ease;
+  }
+  .btn-warm:hover {
+    filter: brightness(1.08);
+  }
+  .btn-warm:active {
+    transform: scale(0.98);
+  }
+
+  .text-warm-gradient {
+    background-image: linear-gradient(100deg, #f59e0b 0%, #f97316 60%, #fb7185 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 }
