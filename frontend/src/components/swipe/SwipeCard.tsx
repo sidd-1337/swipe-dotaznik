@@ -10,15 +10,9 @@ import {
   SCREEN_WIDTH_ESTIMATE,
 } from "@/lib/constants";
 
-export type SwipeTheme =
-  | "night"
-  | "minimal"
-  | "pastel"
-  | "hybrid"
-  | "solid"
-  | "sunset";
+export type SwipeTheme = "solid" | "night";
 
-// Vizuální varianty karty pro porovnání design směrů
+// Vizuální varianty karty: solid = denní režim, night = noční režim
 const CARD_THEMES: Record<
   SwipeTheme,
   {
@@ -29,6 +23,12 @@ const CARD_THEMES: Record<
     arrows?: { no: string; dk: string; yes: string };
   }
 > = {
+  solid: {
+    card: "bg-white rounded-3xl border border-amber-900/10 shadow-[0_8px_30px_rgba(120,80,20,0.08)]",
+    chip: "inline-block text-[11px] uppercase tracking-[0.18em] text-amber-700 font-semibold",
+    question: "text-2xl font-semibold tracking-tight text-zinc-900",
+    hint: "text-zinc-400",
+  },
   night: {
     card: "bg-white/[0.06] backdrop-blur-md rounded-3xl border border-white/10 night-card-shadow",
     chip: "inline-block text-[11px] uppercase tracking-[0.18em] text-amber-400/90 font-semibold",
@@ -39,36 +39,6 @@ const CARD_THEMES: Record<
       dk: "text-sky-400",
       yes: "text-emerald-400",
     },
-  },
-  minimal: {
-    card: "bg-white rounded-3xl border border-zinc-200 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.05)]",
-    chip: "inline-block text-[11px] uppercase tracking-[0.18em] text-zinc-400 font-medium",
-    question: "text-2xl font-semibold tracking-tight text-zinc-900",
-    hint: "text-zinc-400",
-  },
-  pastel: {
-    card: "bg-white/75 backdrop-blur-xl rounded-[2rem] border border-white/70 shadow-[0_12px_40px_rgba(124,58,237,0.12)]",
-    chip: "inline-block px-3 py-1 rounded-full bg-violet-100 text-violet-600 text-xs font-medium",
-    question: "text-2xl font-semibold tracking-tight text-zinc-800",
-    hint: "text-zinc-500",
-  },
-  hybrid: {
-    card: "bg-white/85 backdrop-blur-xl rounded-[2rem] border border-white/80 shadow-[0_14px_44px_rgba(217,119,6,0.12)]",
-    chip: "inline-block text-[11px] uppercase tracking-[0.18em] text-amber-600/90 font-semibold",
-    question: "text-2xl font-semibold tracking-tight text-zinc-900",
-    hint: "text-zinc-400",
-  },
-  solid: {
-    card: "bg-white rounded-3xl border border-amber-900/10 shadow-[0_8px_30px_rgba(120,80,20,0.08)]",
-    chip: "inline-block text-[11px] uppercase tracking-[0.18em] text-amber-600/90 font-semibold",
-    question: "text-2xl font-semibold tracking-tight text-zinc-900",
-    hint: "text-zinc-400",
-  },
-  sunset: {
-    card: "bg-white/85 backdrop-blur-xl rounded-[2rem] border border-white/80 shadow-[0_14px_44px_rgba(180,90,30,0.18)]",
-    chip: "inline-block text-[11px] uppercase tracking-[0.18em] text-amber-600/90 font-semibold",
-    question: "text-2xl font-semibold tracking-tight text-zinc-900",
-    hint: "text-zinc-500",
   },
 };
 
@@ -90,7 +60,7 @@ export default function SwipeCard({
   questionNumber,
   totalQuestions,
   onSwipe,
-  theme = "hybrid",
+  theme = "solid",
 }: SwipeCardProps) {
   const ct = CARD_THEMES[theme];
   const t = useTranslations("swipe");

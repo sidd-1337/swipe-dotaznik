@@ -26,6 +26,7 @@ import PageTransition from "@/components/ui/PageTransition";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import EmptyState from "@/components/ui/EmptyState";
 import { CardSkeleton, StatCardSkeleton } from "@/components/ui/Skeleton";
+import { useAdminTheme } from "@/lib/adminTheme";
 
 type TabId = "overview" | "items" | "irt" | "swipe" | "sessions";
 
@@ -46,6 +47,8 @@ export default function AnalyticsPage() {
   const params = useParams();
   const questionnaireId = params.id as string;
   const locale = params.locale as string;
+  const { theme } = useAdminTheme();
+  const night = theme === "night";
 
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [sessions, setSessions] = useState<SessionResult[]>([]);
@@ -141,17 +144,17 @@ export default function AnalyticsPage() {
   if (loading) {
     return (
       <div className="max-w-6xl mx-auto">
-        <div className="h-4 w-64 rounded-md bg-slate-200/80 animate-pulse mb-6" />
-        <div className="h-7 w-48 rounded-md bg-slate-200/80 animate-pulse mb-6" />
+        <div className={clsx("h-4 w-64 rounded-md animate-pulse mb-6", night ? "bg-white/10" : "bg-slate-200/80")} />
+        <div className={clsx("h-7 w-48 rounded-md animate-pulse mb-6", night ? "bg-white/10" : "bg-slate-200/80")} />
         <div className="grid grid-cols-4 gap-4 mb-8">
-          <StatCardSkeleton />
-          <StatCardSkeleton />
-          <StatCardSkeleton />
-          <StatCardSkeleton />
+          <StatCardSkeleton theme={theme} />
+          <StatCardSkeleton theme={theme} />
+          <StatCardSkeleton theme={theme} />
+          <StatCardSkeleton theme={theme} />
         </div>
         <div className="space-y-4">
-          <CardSkeleton />
-          <CardSkeleton />
+          <CardSkeleton theme={theme} />
+          <CardSkeleton theme={theme} />
         </div>
       </div>
     );
@@ -161,8 +164,8 @@ export default function AnalyticsPage() {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
-          <p className="text-danger mb-3">{error}</p>
-          <button onClick={() => { setError(null); setLoading(true); loadData(); }} className="px-4 py-2 bg-primary text-white rounded-lg text-sm">Zkusit znovu</button>
+          <p className={clsx("mb-3", night ? "text-red-300" : "text-danger")}>{error}</p>
+          <button type="button" onClick={() => { setError(null); setLoading(true); loadData(); }} className="px-4 py-2 btn-warm text-white rounded-lg text-sm font-semibold">Zkusit znovu</button>
         </div>
       </div>
     );
@@ -184,7 +187,7 @@ export default function AnalyticsPage() {
           <ArrowLeft className="w-4 h-4" />
           {tc("back")}
         </button>
-        <EmptyState icon={BarChart3} title={t("noData")} />
+        <EmptyState icon={BarChart3} title={t("noData")} theme={theme} />
       </div>
     );
   }
@@ -210,10 +213,14 @@ export default function AnalyticsPage() {
       </button>
 
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-text-primary">{t("title")}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-text-primary">{t("title")}</h1>
         <button
+          type="button"
           onClick={handleExportCsv}
-          className="flex items-center gap-2 px-5 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors"
+          className={clsx(
+            "flex items-center gap-2 px-5 py-3 btn-warm text-white font-semibold rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2",
+            night ? "focus-visible:ring-offset-[#0b0b12]" : "focus-visible:ring-offset-[#f6f1e9]"
+          )}
         >
           <Download className="w-4 h-4" />
           {ta("exportCsv")}
@@ -224,7 +231,10 @@ export default function AnalyticsPage() {
       <div
         role="tablist"
         aria-label={t("title")}
-        className="flex gap-1 mb-6 bg-gray-100 rounded-xl p-1"
+        className={clsx(
+          "flex gap-1 mb-6 rounded-xl p-1",
+          night ? "bg-white/5" : "bg-gray-100"
+        )}
       >
         {tabs.map((tab, idx) => {
           const Icon = TAB_ICONS[tab];
@@ -244,7 +254,7 @@ export default function AnalyticsPage() {
               className={clsx(
                 "flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all flex-1 justify-center",
                 isActive
-                  ? "bg-white text-text-primary shadow-sm"
+                  ? "bg-surface text-text-primary shadow-sm"
                   : "text-text-secondary hover:text-text-primary"
               )}
             >
@@ -259,22 +269,22 @@ export default function AnalyticsPage() {
       {/* Tab Content */}
       {activeTab === "overview" && (
         <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
-          <OverviewTab analytics={analytics} sessions={sessions} t={t} formatTime={formatTime} getAlphaInterpretation={getAlphaInterpretation} />
+          <OverviewTab analytics={analytics} sessions={sessions} t={t} formatTime={formatTime} getAlphaInterpretation={getAlphaInterpretation} night={night} />
         </div>
       )}
       {activeTab === "items" && (
         <div role="tabpanel" id="panel-items" aria-labelledby="tab-items">
-          <ItemsTab analytics={analytics} t={t} />
+          <ItemsTab analytics={analytics} t={t} night={night} />
         </div>
       )}
       {activeTab === "irt" && (
         <div role="tabpanel" id="panel-irt" aria-labelledby="tab-irt">
-          <IRTTab analytics={analytics} t={t} />
+          <IRTTab analytics={analytics} t={t} night={night} />
         </div>
       )}
       {activeTab === "swipe" && (
         <div role="tabpanel" id="panel-swipe" aria-labelledby="tab-swipe">
-          <SwipeTab analytics={analytics} t={t} />
+          <SwipeTab analytics={analytics} t={t} night={night} />
         </div>
       )}
       {activeTab === "sessions" && (
@@ -285,6 +295,7 @@ export default function AnalyticsPage() {
             setExpandedSession={setExpandedSession}
             tr={tr}
             t={t}
+            night={night}
           />
         </div>
       )}
@@ -302,12 +313,14 @@ function OverviewTab({
   t,
   formatTime,
   getAlphaInterpretation,
+  night,
 }: {
   analytics: Analytics;
   sessions: SessionResult[];
   t: ReturnType<typeof useTranslations>;
   formatTime: (s: number) => string;
   getAlphaInterpretation: (a: number) => { key: string; color: string };
+  night: boolean;
 }) {
   const desc = analytics.descriptive;
   const comp = analytics.completion_stats;
@@ -347,13 +360,20 @@ function OverviewTab({
       {desc ? (
         <>
         {comp && comp.completed > desc.n && (
-          <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 text-sm text-blue-900">
+          <div
+            className={clsx(
+              "border rounded-xl px-4 py-3 text-sm",
+              night
+                ? "bg-sky-500/10 border-sky-500/30 text-sky-200"
+                : "bg-blue-50 border-blue-200 text-blue-900"
+            )}
+          >
             {t("descriptive.evaluabilityNote", { evaluable: desc.n, completed: comp.completed })}
           </div>
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Raw score */}
-          <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+          <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
             <h3 className="font-semibold text-text-primary mb-4 flex items-center">
               {t("descriptive.title")} — {t("descriptive.scoreContent")}
               <InfoTooltip text={t("tooltips.scoreContent")} />
@@ -371,7 +391,7 @@ function OverviewTab({
           </div>
 
           {/* Engagement score */}
-          <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+          <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
             <h3 className="font-semibold text-text-primary mb-4 flex items-center">
               {t("descriptive.title")} — {t("descriptive.scoreEngagement")}
               <InfoTooltip text={t("tooltips.scoreEngagement")} />
@@ -389,7 +409,7 @@ function OverviewTab({
           </div>
 
           {/* Theta stats */}
-          <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+          <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
             <h3 className="font-semibold text-text-primary mb-4 flex items-center">
               {t("descriptive.title")} — {t("descriptive.theta")}
               <InfoTooltip text={t("tooltips.theta")} />
@@ -408,21 +428,21 @@ function OverviewTab({
         </div>
         </>
       ) : (
-        <div className="bg-white rounded-xl border border-border-card shadow-card p-8 text-center">
+        <div className="bg-surface rounded-xl border border-border-card shadow-card p-8 text-center">
           <p className="text-text-secondary">{t("noData")}</p>
         </div>
       )}
 
       {/* Reliability */}
       {rel && (
-        <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+        <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
           <h3 className="font-semibold text-text-primary mb-4">
             {t("reliability.title")}
           </h3>
           <div className="flex items-center gap-6 flex-wrap">
             <div>
               <p className="text-sm text-text-secondary flex items-center">{t("reliability.cronbachAlpha")}<InfoTooltip text={t("tooltips.cronbachAlpha")} /></p>
-              <p className="text-3xl font-bold mt-1">{rel.alpha.toFixed(3)}</p>
+              <p className="text-3xl font-bold mt-1 text-text-primary">{rel.alpha.toFixed(3)}</p>
               <span
                 className={clsx(
                   "inline-block mt-1 px-2 py-0.5 rounded text-xs font-medium",
@@ -451,7 +471,7 @@ function OverviewTab({
       )}
 
       {/* Engagement correlation */}
-      <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+      <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
         <h3 className="font-semibold text-text-primary mb-4">
           {t("engagementCorrelation.title")}
         </h3>
@@ -464,6 +484,7 @@ function OverviewTab({
               showIdentity
               width={700}
               height={300}
+              night={night}
             />
             <p className="text-sm text-text-secondary text-center mt-2">
               {t("engagementCorrelation.caption", {
@@ -483,25 +504,25 @@ function OverviewTab({
 
       {/* Distributions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+        <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
           <h3 className="font-semibold text-text-primary mb-4 flex items-center">
             {t("distribution.scoreTitle")}
             <InfoTooltip text={t("tooltips.scoreDistribution")} />
           </h3>
-          <Histogram data={analytics.score_distribution} color="#6366f1" />
+          <Histogram data={analytics.score_distribution} color={night ? "#818cf8" : "#6366f1"} night={night} />
         </div>
-        <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+        <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
           <h3 className="font-semibold text-text-primary mb-4 flex items-center">
             {t("distribution.thetaTitle")}
             <InfoTooltip text={t("tooltips.thetaDistribution")} />
           </h3>
-          <Histogram data={analytics.theta_distribution} color="#8b5cf6" />
+          <Histogram data={analytics.theta_distribution} color={night ? "#a78bfa" : "#8b5cf6"} night={night} />
         </div>
       </div>
 
       {/* Theta progression */}
       {analytics.theta_progression.length > 0 && (
-        <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+        <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
           <h3 className="font-semibold text-text-primary mb-4 flex items-center">
             {t("thetaProgression.title")}
             <InfoTooltip text={t("tooltips.thetaProgression")} />
@@ -529,11 +550,12 @@ function OverviewTab({
                 label: "Max",
               },
             ]}
-            color="#6366f1"
+            color={night ? "#818cf8" : "#6366f1"}
             xLabel={t("thetaProgression.step")}
             yLabel={t("thetaProgression.meanTheta")}
             width={700}
             height={250}
+            night={night}
           />
         </div>
       )}
@@ -547,14 +569,16 @@ function OverviewTab({
 function ItemsTab({
   analytics,
   t,
+  night,
 }: {
   analytics: Analytics;
   t: ReturnType<typeof useTranslations>;
+  night: boolean;
 }) {
   return (
     <div className="space-y-6">
       {/* Item analysis table */}
-      <div className="bg-white rounded-xl border border-border-card shadow-card overflow-hidden">
+      <div className="bg-surface rounded-xl border border-border-card shadow-card overflow-hidden">
         <div className="p-5 border-b border-border-card">
           <h3 className="font-semibold text-text-primary">
             {t("itemAnalysis.title")}
@@ -563,7 +587,7 @@ function ItemsTab({
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border-card bg-gray-50">
+              <tr className={clsx("border-b border-border-card", night ? "bg-white/5" : "bg-gray-50")}>
                 <th className="text-left py-3 px-4 font-medium text-text-secondary">
                   #
                 </th>
@@ -597,7 +621,10 @@ function ItemsTab({
               {analytics.item_analysis.map((item) => (
                 <tr
                   key={item.question_id}
-                  className="border-b border-gray-50 hover:bg-gray-50"
+                  className={clsx(
+                    "border-b",
+                    night ? "border-white/5 hover:bg-white/5" : "border-gray-50 hover:bg-gray-50"
+                  )}
                 >
                   <td className="py-3 px-4 text-text-secondary">
                     {item.order + 1}
@@ -634,7 +661,7 @@ function ItemsTab({
       </div>
 
       {/* Response pattern bars */}
-      <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+      <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
         <h3 className="font-semibold text-text-primary mb-4">
           {t("itemAnalysis.responses")}
         </h3>
@@ -647,7 +674,7 @@ function ItemsTab({
                   {rp.order + 1}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <div className="flex h-6 rounded-md overflow-hidden bg-gray-100">
+                  <div className={clsx("flex h-6 rounded-md overflow-hidden", night ? "bg-white/10" : "bg-gray-100")}>
                     <div
                       className="bg-green-400 transition-all flex items-center justify-center overflow-hidden"
                       style={{ width: `${(rp.yes / total) * 100}%` }}
@@ -715,11 +742,16 @@ function ItemsTab({
 function IRTTab({
   analytics,
   t,
+  night,
 }: {
   analytics: Analytics;
   t: ReturnType<typeof useTranslations>;
+  night: boolean;
 }) {
   const [selectedIcc, setSelectedIcc] = useState<string[]>([]);
+  const iccAxis = night ? "#3f3f46" : "#e5e7eb";
+  const iccGrid = night ? "#27272a" : "#f3f4f6";
+  const iccTickClass = night ? "fill-zinc-400" : "fill-gray-500";
 
   const toggleIcc = (id: string) => {
     setSelectedIcc((prev) =>
@@ -756,41 +788,43 @@ function IRTTab({
   return (
     <div className="space-y-6">
       {/* TIF */}
-      <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+      <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
         <h3 className="font-semibold text-text-primary mb-4 flex items-center">
           {t("irt.tifTitle")}
           <InfoTooltip text={t("tooltips.tif")} />
         </h3>
         <LineChart
           data={tifData}
-          color="#6366f1"
+          color={night ? "#818cf8" : "#6366f1"}
           xLabel={t("irt.thetaAxis")}
           yLabel={t("irt.information")}
           showArea
           width={700}
           height={250}
+          night={night}
         />
       </div>
 
       {/* SE */}
-      <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+      <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
         <h3 className="font-semibold text-text-primary mb-4 flex items-center">
           {t("irt.seTitle")}
           <InfoTooltip text={t("tooltips.se")} />
         </h3>
         <LineChart
           data={seData}
-          color="#ef4444"
+          color={night ? "#f87171" : "#ef4444"}
           xLabel={t("irt.thetaAxis")}
           yLabel={t("irt.standardError")}
           showArea
           width={700}
           height={200}
+          night={night}
         />
       </div>
 
       {/* ICC */}
-      <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+      <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
         <h3 className="font-semibold text-text-primary mb-4 flex items-center">
           {t("irt.iccTitle")}
           <InfoTooltip text={t("tooltips.icc")} />
@@ -808,7 +842,9 @@ function IRTTab({
                   "px-2 py-1 rounded text-xs font-medium border transition-all",
                   isSelected
                     ? "border-transparent text-gray-900"
-                    : "border-gray-200 text-gray-600 bg-gray-50"
+                    : night
+                      ? "border-white/10 text-zinc-400 bg-white/5"
+                      : "border-gray-200 text-gray-600 bg-gray-50"
                 )}
                 style={
                   isSelected
@@ -844,8 +880,8 @@ function IRTTab({
             const sy = 20 + (1 - y) * 240;
             return (
               <g key={y}>
-                <line x1={50} y1={sy} x2={680} y2={sy} stroke="#f3f4f6" />
-                <text x={44} y={sy + 4} textAnchor="end" className="fill-gray-500" fontSize={10}>
+                <line x1={50} y1={sy} x2={680} y2={sy} stroke={iccGrid} />
+                <text x={44} y={sy + 4} textAnchor="end" className={iccTickClass} fontSize={10}>
                   {y.toFixed(2)}
                 </text>
               </g>
@@ -854,13 +890,13 @@ function IRTTab({
           {[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((x) => {
             const sx = 50 + ((x + 4) / 8) * 630;
             return (
-              <text key={x} x={sx} y={280} textAnchor="middle" className="fill-gray-500" fontSize={10}>
+              <text key={x} x={sx} y={280} textAnchor="middle" className={iccTickClass} fontSize={10}>
                 {x}
               </text>
             );
           })}
-          <line x1={50} y1={20} x2={50} y2={260} stroke="#e5e7eb" />
-          <line x1={50} y1={260} x2={680} y2={260} stroke="#e5e7eb" />
+          <line x1={50} y1={20} x2={50} y2={260} stroke={iccAxis} />
+          <line x1={50} y1={260} x2={680} y2={260} stroke={iccAxis} />
 
           {/* ICC lines */}
           {irt.icc_curves.map((curve, idx) => {
@@ -903,7 +939,7 @@ function IRTTab({
             </thead>
             <tbody>
               {irt.icc_curves.map((curve, idx) => (
-                <tr key={curve.question_id} className="border-b border-gray-50">
+                <tr key={curve.question_id} className={clsx("border-b", night ? "border-white/5" : "border-gray-50")}>
                   <td className="py-1 px-2">
                     <span
                       className="inline-block w-3 h-3 rounded-full mr-1"
@@ -933,9 +969,11 @@ function IRTTab({
 function SwipeTab({
   analytics,
   t,
+  night,
 }: {
   analytics: Analytics;
   t: ReturnType<typeof useTranslations>;
+  night: boolean;
 }) {
   const swipe = analytics.swipe_behavior;
   if (!swipe) return null;
@@ -971,7 +1009,7 @@ function SwipeTab({
       </div>
 
       {/* By response type */}
-      <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+      <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
         <h3 className="font-semibold text-text-primary mb-4">
           {t("swipe.byResponse")}
         </h3>
@@ -1001,7 +1039,7 @@ function SwipeTab({
                 const data = swipe.by_response[r];
                 if (!data) return null;
                 return (
-                  <tr key={r} className="border-b border-gray-50">
+                  <tr key={r} className={clsx("border-b", night ? "border-white/5" : "border-gray-50")}>
                     <td className="py-3 px-4">
                       <span
                         className={clsx(
@@ -1031,7 +1069,7 @@ function SwipeTab({
       </div>
 
       {/* Visual comparison bars */}
-      <div className="bg-white rounded-xl border border-border-card shadow-card p-5">
+      <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
         <h3 className="font-semibold text-text-primary mb-4">
           {t("swipe.avgCertainty")} — {t("swipe.byResponse")}
         </h3>
@@ -1050,12 +1088,12 @@ function SwipeTab({
                 <span className="w-16 text-sm text-text-secondary">
                   {responseLabels[r]}
                 </span>
-                <div className="flex-1 h-8 bg-gray-100 rounded-lg overflow-hidden relative">
+                <div className={clsx("flex-1 h-8 rounded-lg overflow-hidden relative", night ? "bg-white/10" : "bg-gray-100")}>
                   <div
                     className={clsx("h-full rounded-lg transition-all", barColors[r])}
                     style={{ width: `${pct}%` }}
                   />
-                  <span className="absolute inset-0 flex items-center justify-center text-xs font-medium text-gray-700">
+                  <span className={clsx("absolute inset-0 flex items-center justify-center text-xs font-medium", night ? "text-zinc-100" : "text-gray-700")}>
                     {pct.toFixed(1)}%
                   </span>
                 </div>
@@ -1077,16 +1115,18 @@ function SessionsTab({
   setExpandedSession,
   tr,
   t,
+  night,
 }: {
   sessions: SessionResult[];
   expandedSession: string | null;
   setExpandedSession: (id: string | null) => void;
   tr: ReturnType<typeof useTranslations>;
   t: ReturnType<typeof useTranslations>;
+  night: boolean;
 }) {
   if (sessions.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-border-card shadow-card p-12 text-center">
+      <div className="bg-surface rounded-2xl border border-border-card shadow-card p-12 text-center">
         <p className="text-text-secondary">{tr("noResults")}</p>
       </div>
     );
@@ -1103,15 +1143,23 @@ function SessionsTab({
         setExpandedSession={setExpandedSession}
         tr={tr}
         t={t}
+        night={night}
       />
 
       {nonEvaluable.length > 0 && (
         <div className="space-y-3">
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-            <h3 className="font-semibold text-amber-900">
+          <div
+            className={clsx(
+              "border rounded-xl p-4",
+              night
+                ? "bg-amber-400/10 border-amber-400/30"
+                : "bg-amber-50 border-amber-200"
+            )}
+          >
+            <h3 className={clsx("font-semibold", night ? "text-amber-200" : "text-amber-900")}>
               {t("evaluability.nonEvaluableSection")} ({nonEvaluable.length})
             </h3>
-            <p className="text-sm text-amber-800 mt-1">
+            <p className={clsx("text-sm mt-1", night ? "text-amber-300/80" : "text-amber-800")}>
               {t("evaluability.nonEvaluableHint")}
             </p>
           </div>
@@ -1121,6 +1169,7 @@ function SessionsTab({
             setExpandedSession={setExpandedSession}
             tr={tr}
             t={t}
+            night={night}
             muted
           />
         </div>
@@ -1135,6 +1184,7 @@ function SessionList({
   setExpandedSession,
   tr,
   t,
+  night,
   muted = false,
 }: {
   sessions: SessionResult[];
@@ -1142,6 +1192,7 @@ function SessionList({
   setExpandedSession: (id: string | null) => void;
   tr: ReturnType<typeof useTranslations>;
   t: ReturnType<typeof useTranslations>;
+  night: boolean;
   muted?: boolean;
 }) {
   if (sessions.length === 0) return null;
@@ -1154,8 +1205,10 @@ function SessionList({
           className={clsx(
             "rounded-xl border shadow-card",
             muted
-              ? "bg-gray-50 border-gray-200"
-              : "bg-white border-border-card"
+              ? night
+                ? "bg-white/[0.03] border-white/10"
+                : "bg-gray-50 border-gray-200"
+              : "bg-surface border-border-card"
           )}
         >
           <button
@@ -1234,7 +1287,7 @@ function SessionList({
                   {s.answers.map((a) => (
                     <tr
                       key={a.question_id}
-                      className="border-b border-gray-50"
+                      className={clsx("border-b", night ? "border-white/5" : "border-gray-50")}
                     >
                       <td className="py-2 text-text-primary">
                         {a.question_text}
@@ -1297,12 +1350,12 @@ function StatCard({
   tooltip?: string;
 }) {
   return (
-    <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
+    <div className="bg-surface rounded-xl p-5 border border-border-card shadow-card">
       <p className="text-text-secondary text-sm flex items-center">
         {label}
         {tooltip && <InfoTooltip text={tooltip} size={12} />}
       </p>
-      <p className={clsx("text-2xl font-bold mt-1", accent)}>{value}</p>
+      <p className={clsx("text-2xl font-bold mt-1", accent || "text-text-primary")}>{value}</p>
     </div>
   );
 }

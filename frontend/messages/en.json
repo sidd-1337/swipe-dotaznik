@@ -91,6 +91,7 @@
     "questionOf": "Question {current} of {total}",
     "hint": "Swipe to answer",
     "tutorial": {
+      "title": "How to answer",
       "swipeRight": "Swipe the card right to answer Yes",
       "swipeLeft": "Swipe the card left to answer No",
       "swipeUp": "Swipe the card up if you are not sure",
@@ -98,6 +99,10 @@
       "start": "Start",
       "skip": "Skip"
     }
+  },
+  "theme": {
+    "switchToNight": "Switch to night mode",
+    "switchToLight": "Switch to light mode"
   },
   "respondent": {
     "welcome": "Welcome",

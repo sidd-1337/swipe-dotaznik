@@ -5,12 +5,16 @@ import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import type { TokenResponse } from "@/types";
+import ThemeToggle from "@/components/ui/ThemeToggle";
+import { useAdminThemeState } from "@/lib/adminTheme";
 
 export default function LoginPage() {
   const t = useTranslations("auth");
   const router = useRouter();
   const params = useParams();
   const locale = params.locale as string;
+  const { theme, toggleTheme } = useAdminThemeState();
+  const night = theme === "night";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -36,17 +40,34 @@ export default function LoginPage() {
     }
   };
 
+  const inputClass = night
+    ? "w-full px-4 py-3 rounded-xl border border-white/15 bg-white/[0.06] text-zinc-100 placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400 focus:border-transparent outline-none transition [color-scheme:dark]"
+    : "w-full px-4 py-3 rounded-xl border border-amber-900/15 bg-white text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-amber-500 focus:border-transparent outline-none transition";
+
   return (
-    <div className="theme-admin min-h-screen flex items-center justify-center bg-background">
+    <div
+      className={`theme-admin min-h-screen flex items-center justify-center p-4 ${
+        night ? "night-bg" : "bg-[#f6f1e9]"
+      }`}
+    >
+      <ThemeToggle theme={theme} onToggle={toggleTheme} />
+
       <div className="w-full max-w-md">
-        <div className="bg-white rounded-2xl shadow-lg p-8">
+        <div
+          className={
+            night
+              ? "bg-white/[0.06] backdrop-blur-md rounded-2xl border border-white/10 night-card-shadow p-8"
+              : "bg-white rounded-2xl border border-amber-900/10 shadow-[0_8px_30px_rgba(120,80,20,0.08)] p-8"
+          }
+        >
           <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <div className="w-16 h-16 btn-warm rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-md">
               <svg
                 className="w-8 h-8 text-white"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
+                aria-hidden="true"
               >
                 <path
                   strokeLinecap="round"
@@ -56,42 +77,67 @@ export default function LoginPage() {
                 />
               </svg>
             </div>
-            <h1 className="text-2xl font-bold text-text-primary">
+            <h1
+              className={`text-2xl font-bold tracking-tight ${
+                night ? "text-zinc-100" : "text-zinc-900"
+              }`}
+            >
               {t("loginTitle")}
             </h1>
-            <p className="text-text-secondary mt-1">{t("loginSubtitle")}</p>
+            <p className={`mt-1 ${night ? "text-zinc-400" : "text-zinc-600"}`}>
+              {t("loginSubtitle")}
+            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
-              <div className="bg-red-50 text-danger text-sm p-3 rounded-lg">
+              <div
+                role="alert"
+                className={`text-sm p-3 rounded-lg ${
+                  night
+                    ? "bg-red-500/10 text-red-300 border border-red-500/30"
+                    : "bg-red-50 text-danger"
+                }`}
+              >
                 {error}
               </div>
             )}
 
             <div>
-              <label className="block text-sm font-medium text-text-primary mb-1">
+              <label
+                htmlFor="login-email"
+                className={`block text-sm font-medium mb-1 ${
+                  night ? "text-zinc-300" : "text-zinc-800"
+                }`}
+              >
                 {t("email")}
               </label>
               <input
+                id="login-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition"
+                className={inputClass}
                 placeholder="email@example.com"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-text-primary mb-1">
+              <label
+                htmlFor="login-password"
+                className={`block text-sm font-medium mb-1 ${
+                  night ? "text-zinc-300" : "text-zinc-800"
+                }`}
+              >
                 {t("password")}
               </label>
               <input
+                id="login-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition"
+                className={inputClass}
                 required
               />
             </div>
@@ -99,7 +145,11 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors disabled:opacity-50"
+              className={`w-full py-3 btn-warm text-white font-semibold rounded-xl disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                night
+                  ? "focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]"
+                  : "focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]"
+              }`}
             >
               {loading ? "..." : t("login")}
             </button>

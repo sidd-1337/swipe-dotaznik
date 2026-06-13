@@ -10,6 +10,7 @@ interface LineChartProps {
   showArea?: boolean;
   /** Additional line series */
   series?: { data: { x: number; y: number }[]; color: string; label?: string }[];
+  night?: boolean;
 }
 
 export default function LineChart({
@@ -21,8 +22,13 @@ export default function LineChart({
   yLabel,
   showArea = false,
   series,
+  night = false,
 }: LineChartProps) {
   if (!data.length) return null;
+
+  const axisStroke = night ? "#3f3f46" : "#e5e7eb";
+  const gridStroke = night ? "#27272a" : "#f3f4f6";
+  const tickClass = night ? "fill-zinc-400" : "fill-gray-500";
 
   const allData = [
     ...data,
@@ -100,14 +106,14 @@ export default function LineChart({
               y1={sy}
               x2={padding.left + chartW}
               y2={sy}
-              stroke="#f3f4f6"
+              stroke={gridStroke}
               strokeWidth={1}
             />
             <text
               x={padding.left - 8}
               y={sy + 4}
               textAnchor="end"
-              className="fill-gray-500"
+              className={tickClass}
               fontSize={10}
             >
               {tick.toFixed(tick % 1 === 0 ? 0 : 2)}
@@ -122,14 +128,14 @@ export default function LineChart({
         y1={padding.top}
         x2={padding.left}
         y2={padding.top + chartH}
-        stroke="#e5e7eb"
+        stroke={axisStroke}
       />
       <line
         x1={padding.left}
         y1={padding.top + chartH}
         x2={padding.left + chartW}
         y2={padding.top + chartH}
-        stroke="#e5e7eb"
+        stroke={axisStroke}
       />
 
       {/* X ticks */}
@@ -141,7 +147,7 @@ export default function LineChart({
             x={sx}
             y={padding.top + chartH + 16}
             textAnchor="middle"
-            className="fill-gray-500"
+            className={tickClass}
             fontSize={10}
           >
             {tick.toFixed(tick % 1 === 0 ? 0 : 1)}
@@ -180,7 +186,7 @@ export default function LineChart({
           x={padding.left + chartW / 2}
           y={height - 4}
           textAnchor="middle"
-          className="fill-gray-500"
+          className={tickClass}
           fontSize={11}
         >
           {xLabel}
@@ -191,7 +197,7 @@ export default function LineChart({
           x={14}
           y={padding.top + chartH / 2}
           textAnchor="middle"
-          className="fill-gray-500"
+          className={tickClass}
           fontSize={11}
           transform={`rotate(-90, 14, ${padding.top + chartH / 2})`}
         >

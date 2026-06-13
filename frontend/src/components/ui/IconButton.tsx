@@ -2,12 +2,14 @@
 
 import clsx from "clsx";
 import type { LucideIcon } from "lucide-react";
+import type { AdminTheme } from "@/lib/adminTheme";
 
 interface IconButtonProps {
   icon: LucideIcon;
   label: string;
   onClick?: () => void;
   variant?: "default" | "danger" | "accent";
+  theme?: AdminTheme;
   className?: string;
 }
 
@@ -20,8 +22,10 @@ export default function IconButton({
   label,
   onClick,
   variant = "default",
+  theme = "solid",
   className,
 }: IconButtonProps) {
+  const night = theme === "night";
   return (
     <div className="relative group">
       <button
@@ -29,10 +33,22 @@ export default function IconButton({
         onClick={onClick}
         aria-label={label}
         className={clsx(
-          "p-2 rounded-lg transition-colors",
-          variant === "danger" && "text-danger hover:bg-red-100 hover:text-red-700",
-          variant === "accent" && "hover:bg-primary-light text-primary",
-          variant === "default" && "hover:bg-slate-100 text-text-secondary",
+          "p-2 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
+          night
+            ? "focus-visible:ring-offset-[#16151f]"
+            : "focus-visible:ring-offset-white",
+          variant === "danger" &&
+            (night
+              ? "text-red-400 hover:bg-red-500/15 hover:text-red-300 focus-visible:ring-red-400"
+              : "text-danger hover:bg-red-100 hover:text-red-700 focus-visible:ring-red-500"),
+          variant === "accent" &&
+            (night
+              ? "text-amber-300 hover:bg-amber-400/15 focus-visible:ring-amber-400"
+              : "hover:bg-primary-light text-primary focus-visible:ring-amber-500"),
+          variant === "default" &&
+            (night
+              ? "text-zinc-400 hover:bg-white/10 hover:text-zinc-100 focus-visible:ring-amber-400"
+              : "hover:bg-slate-100 text-text-secondary focus-visible:ring-amber-500"),
           className
         )}
       >

@@ -9,6 +9,7 @@ interface ScatterPlotProps {
   yLabel?: string;
   /** Draw the y = x reference line (useful when both axes are the same scale). */
   showIdentity?: boolean;
+  night?: boolean;
 }
 
 export default function ScatterPlot({
@@ -19,8 +20,15 @@ export default function ScatterPlot({
   xLabel,
   yLabel,
   showIdentity = false,
+  night = false,
 }: ScatterPlotProps) {
   if (!data.length) return null;
+
+  const axisStroke = night ? "#3f3f46" : "#e5e7eb";
+  const gridStroke = night ? "#27272a" : "#f3f4f6";
+  const identityStroke = night ? "#52525b" : "#9ca3af";
+  const pointHalo = night ? "#16151f" : "white";
+  const tickClass = night ? "fill-zinc-400" : "fill-gray-500";
 
   const padding = { top: 16, right: 16, bottom: 36, left: 48 };
   const chartW = width - padding.left - padding.right;
@@ -81,14 +89,14 @@ export default function ScatterPlot({
               y1={sy}
               x2={padding.left + chartW}
               y2={sy}
-              stroke="#f3f4f6"
+              stroke={gridStroke}
               strokeWidth={1}
             />
             <text
               x={padding.left - 8}
               y={sy + 4}
               textAnchor="end"
-              className="fill-gray-500"
+              className={tickClass}
               fontSize={10}
             >
               {fmt(tick)}
@@ -102,14 +110,14 @@ export default function ScatterPlot({
         y1={padding.top}
         x2={padding.left}
         y2={padding.top + chartH}
-        stroke="#e5e7eb"
+        stroke={axisStroke}
       />
       <line
         x1={padding.left}
         y1={padding.top + chartH}
         x2={padding.left + chartW}
         y2={padding.top + chartH}
-        stroke="#e5e7eb"
+        stroke={axisStroke}
       />
 
       {xTicks.map((tick, i) => {
@@ -120,7 +128,7 @@ export default function ScatterPlot({
             x={sx}
             y={padding.top + chartH + 16}
             textAnchor="middle"
-            className="fill-gray-500"
+            className={tickClass}
             fontSize={10}
           >
             {fmt(tick)}
@@ -140,7 +148,7 @@ export default function ScatterPlot({
             y1={a.sy}
             x2={b.sx}
             y2={b.sy}
-            stroke="#9ca3af"
+            stroke={identityStroke}
             strokeWidth={1}
             strokeDasharray="4,3"
           />
@@ -157,7 +165,7 @@ export default function ScatterPlot({
             r={4}
             fill={color}
             opacity={0.7}
-            stroke="white"
+            stroke={pointHalo}
             strokeWidth={1}
           >
             {p.label && <title>{p.label}</title>}
@@ -170,7 +178,7 @@ export default function ScatterPlot({
           x={padding.left + chartW / 2}
           y={height - 4}
           textAnchor="middle"
-          className="fill-gray-500"
+          className={tickClass}
           fontSize={11}
         >
           {xLabel}
@@ -181,7 +189,7 @@ export default function ScatterPlot({
           x={14}
           y={padding.top + chartH / 2}
           textAnchor="middle"
-          className="fill-gray-500"
+          className={tickClass}
           fontSize={11}
           transform={`rotate(-90, 14, ${padding.top + chartH / 2})`}
         >

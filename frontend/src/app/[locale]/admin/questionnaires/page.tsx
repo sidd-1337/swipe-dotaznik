@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
+import clsx from "clsx";
 import { api } from "@/lib/api";
 import type { Questionnaire } from "@/types";
 import {
@@ -18,12 +19,12 @@ import {
   TrendingUp,
   Check,
 } from "lucide-react";
-import clsx from "clsx";
 import PageTransition from "@/components/ui/PageTransition";
 import EmptyState from "@/components/ui/EmptyState";
 import IconButton from "@/components/ui/IconButton";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { CardSkeleton, StatCardSkeleton } from "@/components/ui/Skeleton";
+import { useAdminTheme } from "@/lib/adminTheme";
 
 const listVariants = {
   hidden: { opacity: 0 },
@@ -41,6 +42,8 @@ export default function QuestionnairesPage() {
   const router = useRouter();
   const params = useParams();
   const locale = params.locale as string;
+  const { theme } = useAdminTheme();
+  const night = theme === "night";
   const [questionnaires, setQuestionnaires] = useState<Questionnaire[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -112,25 +115,32 @@ export default function QuestionnairesPage() {
     0
   );
 
+  // Sdílené třídy karet podle režimu
+  const cardClass = night
+    ? "bg-white/[0.06] backdrop-blur-md border border-white/10 night-card-shadow"
+    : "bg-white border border-border-card shadow-card";
+  const headingClass = night ? "text-zinc-100" : "text-text-primary";
+  const secondaryClass = night ? "text-zinc-400" : "text-text-secondary";
+
   if (loading) {
     return (
       <div className="max-w-6xl mx-auto">
         <div className="flex items-center justify-between mb-8">
           <div className="space-y-2">
-            <div className="h-7 w-48 rounded-md bg-slate-300/70 animate-pulse" />
-            <div className="h-4 w-72 rounded-md bg-slate-300/70 animate-pulse" />
+            <div className={clsx("h-7 w-48 rounded-md animate-pulse", night ? "bg-white/10" : "bg-slate-300/70")} />
+            <div className={clsx("h-4 w-72 rounded-md animate-pulse", night ? "bg-white/10" : "bg-slate-300/70")} />
           </div>
-          <div className="h-11 w-44 rounded-xl bg-slate-300/70 animate-pulse" />
+          <div className={clsx("h-11 w-44 rounded-xl animate-pulse", night ? "bg-white/10" : "bg-slate-300/70")} />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-          <StatCardSkeleton />
-          <StatCardSkeleton />
-          <StatCardSkeleton />
+          <StatCardSkeleton theme={theme} />
+          <StatCardSkeleton theme={theme} />
+          <StatCardSkeleton theme={theme} />
         </div>
         <div className="space-y-4">
-          <CardSkeleton />
-          <CardSkeleton />
-          <CardSkeleton />
+          <CardSkeleton theme={theme} />
+          <CardSkeleton theme={theme} />
+          <CardSkeleton theme={theme} />
         </div>
       </div>
     );
@@ -140,10 +150,14 @@ export default function QuestionnairesPage() {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
-          <p className="text-danger mb-3">{error}</p>
+          <p className={clsx("mb-3", night ? "text-red-300" : "text-danger")}>{error}</p>
           <button
+            type="button"
             onClick={() => { setError(null); setLoading(true); loadQuestionnaires(); }}
-            className="px-4 py-2 bg-primary text-white rounded-lg text-sm"
+            className={clsx(
+              "px-4 py-2 btn-warm text-white rounded-lg text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2",
+              night ? "focus-visible:ring-offset-[#0b0b12]" : "focus-visible:ring-offset-[#f6f1e9]"
+            )}
           >
             Zkusit znovu
           </button>
@@ -157,16 +171,20 @@ export default function QuestionnairesPage() {
       <div className="max-w-6xl mx-auto">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
           <div>
-            <h1 className="text-2xl font-bold text-text-primary">
+            <h1 className={clsx("text-2xl font-bold tracking-tight", headingClass)}>
               {t("questionnaires")}
             </h1>
-            <p className="text-text-secondary mt-1">
+            <p className={clsx("mt-1", secondaryClass)}>
               Spravujte své dotazníky a sledujte výsledky
             </p>
           </div>
           <button
+            type="button"
             onClick={() => router.push(`/${locale}/admin/questionnaires/new`)}
-            className="self-start sm:self-auto flex items-center gap-2 px-5 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors shadow-card hover:shadow-card-hover"
+            className={clsx(
+              "self-start sm:self-auto flex items-center gap-2 px-5 py-3 btn-warm text-white font-semibold rounded-xl shadow-card hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2",
+              night ? "focus-visible:ring-offset-[#0b0b12]" : "focus-visible:ring-offset-[#f6f1e9]"
+            )}
           >
             <Plus className="w-5 h-5" />
             {t("newQuestionnaire")}
@@ -174,19 +192,19 @@ export default function QuestionnairesPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-          <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
-            <p className="text-text-secondary text-sm">{t("totalQuestionnaires")}</p>
-            <p className="text-3xl font-bold text-text-primary mt-1">
+          <div className={clsx("rounded-xl p-5", cardClass)}>
+            <p className={clsx("text-sm", secondaryClass)}>{t("totalQuestionnaires")}</p>
+            <p className={clsx("text-3xl font-bold mt-1", headingClass)}>
               {questionnaires.length}
             </p>
           </div>
-          <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
-            <p className="text-text-secondary text-sm">{t("activeQuestionnaires")}</p>
-            <p className="text-3xl font-bold text-primary mt-1">{activeCount}</p>
+          <div className={clsx("rounded-xl p-5", cardClass)}>
+            <p className={clsx("text-sm", secondaryClass)}>{t("activeQuestionnaires")}</p>
+            <p className={clsx("text-3xl font-bold mt-1", night ? "text-amber-300" : "text-primary")}>{activeCount}</p>
           </div>
-          <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
-            <p className="text-text-secondary text-sm">{t("totalResponses")}</p>
-            <p className="text-3xl font-bold text-text-primary mt-1">
+          <div className={clsx("rounded-xl p-5", cardClass)}>
+            <p className={clsx("text-sm", secondaryClass)}>{t("totalResponses")}</p>
+            <p className={clsx("text-3xl font-bold mt-1", headingClass)}>
               {totalResponses}
             </p>
           </div>
@@ -197,6 +215,7 @@ export default function QuestionnairesPage() {
             icon={ClipboardList}
             title={t("noQuestionnaires")}
             description={t("createFirst")}
+            theme={theme}
             action={{
               label: t("newQuestionnaire"),
               icon: Plus,
@@ -214,34 +233,45 @@ export default function QuestionnairesPage() {
               <motion.div
                 key={q.id}
                 variants={itemVariants}
-                className="bg-white rounded-xl border border-border-card shadow-card hover:shadow-card-hover p-6 transition-shadow"
+                className={clsx("rounded-xl p-6 transition-shadow", cardClass, !night && "hover:shadow-card-hover")}
               >
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-3 flex-wrap">
-                      <h3 className="text-lg font-semibold text-text-primary">
+                      <h3 className={clsx("text-lg font-semibold", headingClass)}>
                         {q.title}
                       </h3>
                       <span
                         className={clsx(
                           "px-2 py-0.5 rounded-full text-xs font-medium",
                           q.is_active
-                            ? "bg-emerald-100 text-emerald-700"
-                            : "bg-slate-100 text-slate-500"
+                            ? night
+                              ? "bg-emerald-400/15 text-emerald-300"
+                              : "bg-emerald-100 text-emerald-700"
+                            : night
+                              ? "bg-white/10 text-zinc-400"
+                              : "bg-slate-100 text-slate-500"
                         )}
                       >
                         {q.is_active ? tc("active") : tc("inactive")}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-primary-light text-primary-hover">
+                      <span
+                        className={clsx(
+                          "px-2 py-0.5 rounded-full text-xs font-medium",
+                          night
+                            ? "bg-amber-400/15 text-amber-300"
+                            : "bg-primary-light text-primary-hover"
+                        )}
+                      >
                         {q.is_adaptive ? t("adaptive") : t("sequential")}
                       </span>
                     </div>
                     {q.description && (
-                      <p className="text-text-secondary text-sm mt-1">
+                      <p className={clsx("text-sm mt-1", secondaryClass)}>
                         {q.description}
                       </p>
                     )}
-                    <div className="flex items-center gap-4 mt-3 text-sm text-text-secondary">
+                    <div className={clsx("flex items-center gap-4 mt-3 text-sm", secondaryClass)}>
                       <span>{q.question_count} otázek</span>
                       <span>{q.session_count} odpovědí</span>
                       <span>
@@ -256,10 +286,15 @@ export default function QuestionnairesPage() {
                         type="button"
                         onClick={() => handleCopyLink(q)}
                         aria-label={t("copyLink")}
-                        className="p-2 rounded-lg hover:bg-slate-100 transition-colors text-text-secondary"
+                        className={clsx(
+                          "p-2 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
+                          night
+                            ? "text-zinc-400 hover:bg-white/10 hover:text-zinc-100 focus-visible:ring-amber-400 focus-visible:ring-offset-[#16151f]"
+                            : "hover:bg-slate-100 text-text-secondary focus-visible:ring-amber-500 focus-visible:ring-offset-white"
+                        )}
                       >
                         {copiedId === q.id ? (
-                          <Check className="w-4 h-4 text-emerald-600" />
+                          <Check className={clsx("w-4 h-4", night ? "text-emerald-400" : "text-emerald-600")} />
                         ) : (
                           <LinkIcon className="w-4 h-4" />
                         )}
@@ -271,6 +306,7 @@ export default function QuestionnairesPage() {
                     <IconButton
                       icon={Edit}
                       label={t("editQuestions")}
+                      theme={theme}
                       onClick={() =>
                         router.push(`/${locale}/admin/questionnaires/${q.id}/questions`)
                       }
@@ -278,6 +314,7 @@ export default function QuestionnairesPage() {
                     <IconButton
                       icon={BarChart3}
                       label={t("results")}
+                      theme={theme}
                       onClick={() =>
                         router.push(`/${locale}/admin/questionnaires/${q.id}/results`)
                       }
@@ -285,6 +322,7 @@ export default function QuestionnairesPage() {
                     <IconButton
                       icon={TrendingUp}
                       label="Analýza"
+                      theme={theme}
                       onClick={() =>
                         router.push(`/${locale}/admin/questionnaires/${q.id}/analytics`)
                       }
@@ -292,12 +330,14 @@ export default function QuestionnairesPage() {
                     <IconButton
                       icon={Eye}
                       label={t("preview")}
+                      theme={theme}
                       onClick={() => q.share_token && window.open(`/${locale}/q/${q.share_token}`, "_blank")}
                     />
                     <IconButton
                       icon={Trash2}
                       label={tc("delete")}
                       variant="danger"
+                      theme={theme}
                       onClick={() => setDeleteTarget(q)}
                     />
                   </div>
@@ -309,6 +349,7 @@ export default function QuestionnairesPage() {
       </div>
       <ConfirmDialog
         open={!!deleteTarget}
+        theme={theme}
         title="Smazat dotazník"
         message={
           deleteTarget

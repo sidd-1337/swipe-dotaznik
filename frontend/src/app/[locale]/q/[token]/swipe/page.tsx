@@ -2,14 +2,16 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import type { NextQuestionResponse, AnswerSubmit } from "@/types";
 import SwipeCard, { type SwipeTheme } from "@/components/swipe/SwipeCard";
 import SwipeTutorial from "@/components/swipe/SwipeTutorial";
+import ThemeToggle from "@/components/ui/ThemeToggle";
+import { useRespondentTheme } from "@/lib/useRespondentTheme";
 import { AnimatePresence } from "framer-motion";
 
-// Dočasný přepínač design směrů pro porovnání (?theme=night|minimal|pastel)
+// Prostředí obrazovky podle režimu: solid = denní, night = noční
 const ENV_THEMES: Record<
   SwipeTheme,
   {
@@ -22,59 +24,23 @@ const ENV_THEMES: Record<
     iconYes: string;
   }
 > = {
-  night: {
-    page: "night-bg",
-    track: "bg-white/10",
-    fill: "progress-warm",
-    btn: "bg-white/10 backdrop-blur-md border border-white/15 shadow-md hover:bg-white/20",
-    iconNo: "text-red-400",
-    iconDk: "text-sky-400",
-    iconYes: "text-emerald-400",
-  },
-  minimal: {
-    page: "bg-[#fafaf9]",
-    track: "bg-zinc-200",
-    fill: "bg-violet-600",
-    btn: "bg-white border border-zinc-200 shadow-sm hover:border-zinc-300 hover:bg-zinc-50",
-    iconNo: "text-red-500",
-    iconDk: "text-sky-600",
-    iconYes: "text-emerald-600",
-  },
-  pastel: {
-    page: "pastel-bg",
-    track: "bg-white/70",
-    fill: "progress-gradient",
-    btn: "bg-white/70 backdrop-blur border border-white/80 shadow-md hover:bg-white",
-    iconNo: "text-red-500",
-    iconDk: "text-sky-600",
-    iconYes: "text-emerald-600",
-  },
-  hybrid: {
-    page: "sunrise-bg",
-    track: "bg-amber-900/10",
-    fill: "progress-warm",
-    btn: "bg-white/60 backdrop-blur-md border border-white/80 shadow-md hover:bg-white/90",
-    iconNo: "text-red-500",
-    iconDk: "text-sky-600",
-    iconYes: "text-emerald-600",
-  },
   solid: {
     page: "bg-[#f6f1e9]",
     track: "bg-amber-900/10",
     fill: "progress-warm",
-    btn: "bg-white border border-amber-900/10 shadow-sm hover:bg-amber-50",
+    btn: "bg-white border border-amber-900/10 shadow-sm hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f6f1e9]",
     iconNo: "text-red-500",
     iconDk: "text-sky-600",
     iconYes: "text-emerald-600",
   },
-  sunset: {
-    page: "sunset-bg",
-    track: "bg-white/50",
+  night: {
+    page: "night-bg",
+    track: "bg-white/10",
     fill: "progress-warm",
-    btn: "bg-white/60 backdrop-blur-md border border-white/80 shadow-md hover:bg-white/90",
-    iconNo: "text-red-500",
-    iconDk: "text-sky-600",
-    iconYes: "text-emerald-600",
+    btn: "bg-white/10 backdrop-blur-md border border-white/15 shadow-md hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b12]",
+    iconNo: "text-red-400",
+    iconDk: "text-sky-400",
+    iconYes: "text-emerald-400",
   },
 };
 
@@ -82,18 +48,9 @@ export default function SwipePage() {
   const t = useTranslations("swipe");
   const router = useRouter();
   const params = useParams();
-  const searchParams = useSearchParams();
   const token = params.token as string;
   const locale = params.locale as string;
-  const themeParam = searchParams.get("theme");
-  const theme: SwipeTheme =
-    themeParam === "minimal" ||
-    themeParam === "pastel" ||
-    themeParam === "night" ||
-    themeParam === "solid" ||
-    themeParam === "sunset"
-      ? themeParam
-      : "hybrid";
+  const { theme, toggleTheme } = useRespondentTheme();
   const env = ENV_THEMES[theme];
 
   const [currentQuestion, setCurrentQuestion] =
@@ -195,11 +152,24 @@ export default function SwipePage() {
 
   if (error) {
     return (
-      <div className="min-h-[100svh] flex items-center justify-center bg-background p-4">
-        <div className="max-w-sm w-full rounded-lg border border-red-200 bg-red-50 p-6 text-center">
-          <p className="text-red-700 font-medium mb-4">{error}</p>
+      <div className={`min-h-[100svh] flex items-center justify-center ${env.page} p-4`}>
+        <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        <div
+          className={`max-w-sm w-full rounded-lg border p-6 text-center ${
+            theme === "night"
+              ? "border-red-500/30 bg-red-500/10"
+              : "border-red-200 bg-red-50"
+          }`}
+        >
+          <p
+            className={`font-medium mb-4 ${
+              theme === "night" ? "text-red-300" : "text-red-700"
+            }`}
+          >
+            {error}
+          </p>
           <button
-            className="px-4 py-2 rounded bg-primary text-white text-sm"
+            className="px-4 py-2 rounded btn-warm text-white text-sm font-semibold"
             onClick={() => { setError(null); loadNextQuestion(); }}
           >
             Zkusit znovu
@@ -211,8 +181,12 @@ export default function SwipePage() {
 
   if (loading || !currentQuestion) {
     return (
-      <div className="min-h-[100svh] flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      <div className={`min-h-[100svh] flex items-center justify-center ${env.page}`}>
+        <div
+          className={`animate-spin rounded-full h-8 w-8 border-b-2 ${
+            theme === "night" ? "border-amber-400" : "border-amber-500"
+          }`}
+        />
       </div>
     );
   }
@@ -229,9 +203,13 @@ export default function SwipePage() {
 
   return (
     <div className={`h-[100svh] ${env.page} flex flex-col items-center justify-center p-4`}>
+      <ThemeToggle theme={theme} onToggle={toggleTheme} />
+
       {/* Swipe Tutorial Overlay */}
       <AnimatePresence>
-        {showTutorial && <SwipeTutorial onDismiss={dismissTutorial} />}
+        {showTutorial && (
+          <SwipeTutorial theme={theme} onDismiss={dismissTutorial} />
+        )}
       </AnimatePresence>
 
       {/* Progress bar */}

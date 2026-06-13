@@ -20,8 +20,8 @@ const config: Config = {
         },
         surface: "rgb(var(--color-surface) / <alpha-value>)",
         background: "rgb(var(--color-background) / <alpha-value>)",
-        "text-primary": "#111827",
-        "text-secondary": "#4B5563",
+        "text-primary": "rgb(var(--color-text-primary) / <alpha-value>)",
+        "text-secondary": "rgb(var(--color-text-secondary) / <alpha-value>)",
         "border-card": "rgb(var(--color-border-card) / <alpha-value>)",
       },
       boxShadow: {

@@ -91,6 +91,7 @@
     "questionOf": "Otázka {current} z {total}",
     "hint": "Přejeďte prstem pro odpověď",
     "tutorial": {
+      "title": "Jak odpovídat",
       "swipeRight": "Přejeďte kartou doprava pro odpověď Ano",
       "swipeLeft": "Přejeďte kartou doleva pro odpověď Ne",
       "swipeUp": "Přejeďte kartou nahoru, pokud si nejste jistí",
@@ -98,6 +99,10 @@
       "start": "Začít",
       "skip": "Přeskočit"
     }
+  },
+  "theme": {
+    "switchToNight": "Přepnout na noční režim",
+    "switchToLight": "Přepnout na denní režim"
   },
   "respondent": {
     "welcome": "Vítejte",

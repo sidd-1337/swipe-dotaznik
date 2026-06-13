@@ -12,6 +12,7 @@ import PageTransition from "@/components/ui/PageTransition";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import EmptyState from "@/components/ui/EmptyState";
 import { CardSkeleton, StatCardSkeleton } from "@/components/ui/Skeleton";
+import { useAdminTheme } from "@/lib/adminTheme";
 
 export default function ResultsPage() {
   const t = useTranslations("results");
@@ -21,6 +22,8 @@ export default function ResultsPage() {
   const params = useParams();
   const questionnaireId = params.id as string;
   const locale = params.locale as string;
+  const { theme } = useAdminTheme();
+  const night = theme === "night";
 
   const [summary, setSummary] = useState<ResultsSummary | null>(null);
   const [sessions, setSessions] = useState<SessionResult[]>([]);
@@ -74,17 +77,17 @@ export default function ResultsPage() {
   if (loading) {
     return (
       <div className="max-w-5xl mx-auto">
-        <div className="h-4 w-64 rounded-md bg-slate-200/80 animate-pulse mb-6" />
-        <div className="h-7 w-48 rounded-md bg-slate-200/80 animate-pulse mb-6" />
+        <div className={clsx("h-4 w-64 rounded-md animate-pulse mb-6", night ? "bg-white/10" : "bg-slate-200/80")} />
+        <div className={clsx("h-7 w-48 rounded-md animate-pulse mb-6", night ? "bg-white/10" : "bg-slate-200/80")} />
         <div className="grid grid-cols-4 gap-4 mb-8">
-          <StatCardSkeleton />
-          <StatCardSkeleton />
-          <StatCardSkeleton />
-          <StatCardSkeleton />
+          <StatCardSkeleton theme={theme} />
+          <StatCardSkeleton theme={theme} />
+          <StatCardSkeleton theme={theme} />
+          <StatCardSkeleton theme={theme} />
         </div>
         <div className="space-y-3">
-          <CardSkeleton />
-          <CardSkeleton />
+          <CardSkeleton theme={theme} />
+          <CardSkeleton theme={theme} />
         </div>
       </div>
     );
@@ -94,8 +97,8 @@ export default function ResultsPage() {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
-          <p className="text-danger mb-3">{error}</p>
-          <button onClick={() => { setError(null); setLoading(true); loadData(); }} className="px-4 py-2 bg-primary text-white rounded-lg text-sm">Zkusit znovu</button>
+          <p className={clsx("mb-3", night ? "text-red-300" : "text-danger")}>{error}</p>
+          <button type="button" onClick={() => { setError(null); setLoading(true); loadData(); }} className="px-4 py-2 btn-warm text-white rounded-lg text-sm font-semibold">Zkusit znovu</button>
         </div>
       </div>
     );
@@ -119,20 +122,30 @@ export default function ResultsPage() {
       </button>
 
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-text-primary">{t("title")}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-text-primary">{t("title")}</h1>
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() =>
               router.push(`/${locale}/admin/questionnaires/${questionnaireId}/analytics`)
             }
-            className="flex items-center gap-2 px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-colors"
+            className={clsx(
+              "flex items-center gap-2 px-5 py-3 font-semibold rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+              night
+                ? "bg-white/10 border-white/15 text-zinc-100 hover:bg-white/20 focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]"
+                : "bg-white border-amber-900/15 text-zinc-800 hover:bg-amber-50 focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]"
+            )}
           >
             <TrendingUp className="w-4 h-4" />
             Analýza
           </button>
           <button
+            type="button"
             onClick={handleExportCsv}
-            className="flex items-center gap-2 px-5 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors"
+            className={clsx(
+              "flex items-center gap-2 px-5 py-3 btn-warm text-white font-semibold rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2",
+              night ? "focus-visible:ring-offset-[#0b0b12]" : "focus-visible:ring-offset-[#f6f1e9]"
+            )}
           >
             <Download className="w-4 h-4" />
             {ta("exportCsv")}
@@ -143,11 +156,11 @@ export default function ResultsPage() {
       {/* Summary */}
       {summary && (
         <div className="grid grid-cols-4 gap-4 mb-8">
-          <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
+          <div className="bg-surface rounded-xl p-5 border border-border-card shadow-card">
             <p className="text-text-secondary text-sm">{t("totalSessions")}</p>
             <p className="text-3xl font-bold mt-1">{summary.total_sessions}</p>
           </div>
-          <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
+          <div className="bg-surface rounded-xl p-5 border border-border-card shadow-card">
             <p className="text-text-secondary text-sm">
               {t("completedSessions")}
             </p>
@@ -155,7 +168,7 @@ export default function ResultsPage() {
               {summary.completed_sessions}
             </p>
           </div>
-          <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
+          <div className="bg-surface rounded-xl p-5 border border-border-card shadow-card">
             <p className="text-text-secondary text-sm">
               {t("completionRate")}
             </p>
@@ -163,7 +176,7 @@ export default function ResultsPage() {
               {(summary.completion_rate * 100).toFixed(0)}%
             </p>
           </div>
-          <div className="bg-white rounded-xl p-5 border border-border-card shadow-card">
+          <div className="bg-surface rounded-xl p-5 border border-border-card shadow-card">
             <p className="text-text-secondary text-sm">Celkem odpovědí</p>
             <p className="text-3xl font-bold mt-1">{summary.total_answers}</p>
           </div>
@@ -172,13 +185,13 @@ export default function ResultsPage() {
 
       {/* Sessions */}
       {sessions.length === 0 ? (
-        <EmptyState icon={Inbox} title={t("noResults")} />
+        <EmptyState icon={Inbox} title={t("noResults")} theme={theme} />
       ) : (
         <div className="space-y-3">
           {sessions.map((s) => (
             <div
               key={s.session_id}
-              className="bg-white rounded-xl border border-border-card shadow-card"
+              className="bg-surface rounded-xl border border-border-card shadow-card"
             >
               <button
                 onClick={() =>
@@ -236,7 +249,7 @@ export default function ResultsPage() {
                     </thead>
                     <tbody>
                       {s.answers.map((a) => (
-                        <tr key={a.question_id} className="border-b border-gray-50">
+                        <tr key={a.question_id} className={clsx("border-b", night ? "border-white/5" : "border-gray-50")}>
                           <td className="py-2 text-text-primary">
                             {a.question_text}
                           </td>

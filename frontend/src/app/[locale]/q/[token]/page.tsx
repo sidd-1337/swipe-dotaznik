@@ -5,6 +5,50 @@ import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import type { QuestionnairePublicInfo, StartSessionResponse } from "@/types";
+import ThemeToggle from "@/components/ui/ThemeToggle";
+import { useRespondentTheme } from "@/lib/useRespondentTheme";
+import type { SwipeTheme } from "@/components/swipe/SwipeCard";
+
+// Prostředí vstupního formuláře podle režimu: solid = denní, night = noční
+const ENV_THEMES: Record<
+  SwipeTheme,
+  {
+    page: string;
+    card: string;
+    chip: string;
+    heading: string;
+    secondary: string;
+    label: string;
+    required: string;
+    input: string;
+    spinner: string;
+  }
+> = {
+  solid: {
+    page: "bg-[#f6f1e9]",
+    card: "bg-white rounded-2xl border border-amber-900/10 shadow-[0_8px_30px_rgba(120,80,20,0.08)]",
+    chip: "inline-block text-[11px] uppercase tracking-[0.18em] text-amber-700 font-semibold",
+    heading: "text-zinc-900",
+    secondary: "text-zinc-600",
+    label: "text-zinc-800",
+    required: "text-red-500",
+    input:
+      "border border-amber-900/15 bg-white text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-amber-500 focus:border-transparent",
+    spinner: "border-amber-500",
+  },
+  night: {
+    page: "night-bg",
+    card: "bg-white/[0.06] backdrop-blur-md rounded-2xl border border-white/10 night-card-shadow",
+    chip: "inline-block text-[11px] uppercase tracking-[0.18em] text-amber-400/90 font-semibold",
+    heading: "text-zinc-100",
+    secondary: "text-zinc-400",
+    label: "text-zinc-300",
+    required: "text-red-400",
+    input:
+      "border border-white/15 bg-white/[0.06] text-zinc-100 placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400 focus:border-transparent [color-scheme:dark] [&>option]:bg-[#16151f] [&>option]:text-zinc-100",
+    spinner: "border-amber-400",
+  },
+};
 
 export default function RespondentInfoPage() {
   const t = useTranslations("respondent");
@@ -13,6 +57,8 @@ export default function RespondentInfoPage() {
   const params = useParams();
   const token = params.token as string;
   const locale = params.locale as string;
+  const { theme, toggleTheme } = useRespondentTheme();
+  const env = ENV_THEMES[theme];
 
   const [info, setInfo] = useState<QuestionnairePublicInfo | null>(null);
   const [formData, setFormData] = useState<Record<string, string>>({});
@@ -69,29 +115,34 @@ export default function RespondentInfoPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      <div className={`min-h-screen flex items-center justify-center ${env.page}`}>
+        <div className={`animate-spin rounded-full h-8 w-8 border-b-2 ${env.spinner}`} />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="bg-white rounded-2xl p-8 max-w-md text-center">
-          <p className="text-danger">{error}</p>
+      <div className={`min-h-screen flex items-center justify-center ${env.page} p-4`}>
+        <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        <div className={`${env.card} p-8 max-w-md text-center`}>
+          <p className={theme === "night" ? "text-red-300" : "text-red-600"}>
+            {error}
+          </p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+    <div className={`min-h-screen flex items-center justify-center ${env.page} p-4`}>
+      <ThemeToggle theme={theme} onToggle={toggleTheme} />
+
       <div className="w-full max-w-md">
-        <div className="bg-white rounded-2xl shadow-lg p-8">
+        <div className={`${env.card} p-8`}>
           {/* Header */}
           <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <div className="w-16 h-16 btn-warm rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-md">
               <svg
                 className="w-8 h-8 text-white"
                 fill="none"
@@ -106,11 +157,11 @@ export default function RespondentInfoPage() {
                 />
               </svg>
             </div>
-            <h1 className="text-2xl font-bold text-text-primary">
+            <h1 className={`text-2xl font-bold tracking-tight ${env.heading}`}>
               {info?.title}
             </h1>
             {info?.description && (
-              <p className="text-text-secondary mt-2">{info.description}</p>
+              <p className={`mt-2 ${env.secondary}`}>{info.description}</p>
             )}
           </div>
 
@@ -118,17 +169,23 @@ export default function RespondentInfoPage() {
           <form onSubmit={handleSubmit} className="space-y-5">
             {info?.form_fields && info.form_fields.length > 0 && (
               <>
-                <p className="text-sm text-text-secondary">{t("fillInfo")}</p>
+                <p className={`${env.chip} text-center w-full`}>
+                  {t("fillInfo")}
+                </p>
                 {info.form_fields.map((field) => (
                   <div key={field.id}>
-                    <label className="block text-sm font-medium text-text-primary mb-1">
+                    <label
+                      htmlFor={`field-${field.id}`}
+                      className={`block text-sm font-medium mb-1 ${env.label}`}
+                    >
                       {field.field_label}
                       {field.is_required && (
-                        <span className="text-danger ml-1">*</span>
+                        <span className={`ml-1 ${env.required}`}>*</span>
                       )}
                     </label>
                     {field.field_type === "textarea" ? (
                       <textarea
+                        id={`field-${field.id}`}
                         value={formData[field.id] || ""}
                         onChange={(e) =>
                           setFormData((prev) => ({
@@ -139,10 +196,11 @@ export default function RespondentInfoPage() {
                         placeholder={field.placeholder || ""}
                         required={field.is_required}
                         rows={3}
-                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none resize-none"
+                        className={`w-full px-4 py-3 rounded-xl outline-none resize-none ${env.input}`}
                       />
                     ) : field.field_type === "dropdown" ? (
                       <select
+                        id={`field-${field.id}`}
                         value={formData[field.id] || ""}
                         onChange={(e) =>
                           setFormData((prev) => ({
@@ -151,7 +209,7 @@ export default function RespondentInfoPage() {
                           }))
                         }
                         required={field.is_required}
-                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none bg-white"
+                        className={`w-full px-4 py-3 rounded-xl outline-none ${env.input}`}
                       >
                         <option value="" disabled>
                           {field.placeholder || "Vyberte"}
@@ -164,6 +222,7 @@ export default function RespondentInfoPage() {
                       </select>
                     ) : (
                       <input
+                        id={`field-${field.id}`}
                         type={field.field_type === "email" ? "email" : field.field_type === "number" ? "number" : field.field_type === "date" ? "date" : "text"}
                         value={formData[field.id] || ""}
                         onChange={(e) =>
@@ -174,7 +233,7 @@ export default function RespondentInfoPage() {
                         }
                         placeholder={field.placeholder || ""}
                         required={field.is_required}
-                        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        className={`w-full px-4 py-3 rounded-xl outline-none ${env.input}`}
                       />
                     )}
                   </div>
@@ -185,7 +244,11 @@ export default function RespondentInfoPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors disabled:opacity-50"
+              className={`w-full py-3 btn-warm text-white font-semibold rounded-xl disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                theme === "night"
+                  ? "focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]"
+                  : "focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]"
+              }`}
             >
               {submitting ? tc("loading") : t("startQuestionnaire")}
             </button>

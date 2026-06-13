@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { Menu, ClipboardList } from "lucide-react";
+import clsx from "clsx";
 import { api } from "@/lib/api";
 import AdminSidebar from "@/components/admin/AdminSidebar";
+import { AdminThemeProvider, useAdminThemeState } from "@/lib/adminTheme";
 
 const SIDEBAR_KEY = "admin-sidebar-collapsed";
 
@@ -15,10 +17,21 @@ export default function AdminLayout({
 }) {
   const router = useRouter();
   const params = useParams();
+  const pathname = usePathname();
   const locale = params.locale as string;
   const [ready, setReady] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { theme, toggleTheme } = useAdminThemeState();
+  const night = theme === "night";
+  // Noční režim je hotový pro chrome + seznam dotazníků + analytiku. Ostatní
+  // hluboké stránky (zatím bez noční varianty) renderujeme ve světlém ostrově,
+  // ať jejich světlý styl funguje korektně i s tmavým sidebarem kolem.
+  const isNightReady =
+    pathname.endsWith("/admin/questionnaires") ||
+    pathname.endsWith("/analytics") ||
+    pathname.endsWith("/results");
+  const contentLight = night && !isNightReady;
 
   useEffect(() => {
     const token = api.getToken();
@@ -56,41 +69,89 @@ export default function AdminLayout({
 
   if (!ready) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      <div
+        className={clsx(
+          "theme-admin min-h-screen flex items-center justify-center",
+          night ? "night-bg" : "bg-background"
+        )}
+      >
+        <div
+          className={clsx(
+            "animate-spin rounded-full h-8 w-8 border-b-2",
+            night ? "border-amber-400" : "border-primary"
+          )}
+        />
       </div>
     );
   }
 
   return (
-    <div className="theme-admin flex min-h-screen bg-background">
+    <div
+      className={clsx(
+        "theme-admin flex min-h-screen",
+        night ? "night-bg" : "bg-background"
+      )}
+    >
       <AdminSidebar
         collapsed={collapsed}
         onToggle={toggleSidebar}
         mobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}
+        theme={theme}
+        onThemeToggle={toggleTheme}
       />
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Mobile top bar */}
-        <header className="md:hidden sticky top-0 z-20 flex items-center gap-3 bg-white border-b border-border-card px-4 py-3">
+        {/* Mobilní horní lišta */}
+        <header
+          className={clsx(
+            "md:hidden sticky top-0 z-20 flex items-center gap-3 px-4 py-3 border-b",
+            night
+              ? "bg-white/[0.06] backdrop-blur-md border-white/10"
+              : "bg-white border-border-card"
+          )}
+        >
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label="Otevřít menu"
             aria-expanded={mobileOpen}
             aria-controls="admin-sidebar"
-            className="p-2 -ml-2 rounded-lg text-text-secondary hover:bg-slate-100 hover:text-text-primary transition-colors"
+            className={clsx(
+              "p-2 -ml-2 rounded-lg transition-colors",
+              night
+                ? "text-zinc-300 hover:bg-white/10 hover:text-white"
+                : "text-text-secondary hover:bg-slate-100 hover:text-text-primary"
+            )}
           >
             <Menu className="w-6 h-6" aria-hidden="true" />
           </button>
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 btn-warm rounded-lg flex items-center justify-center shrink-0">
               <ClipboardList className="w-4 h-4 text-white" aria-hidden="true" />
             </div>
-            <span className="font-bold text-text-primary truncate">SwipeDotazník</span>
+            <span
+              className={clsx(
+                "font-bold truncate",
+                night ? "text-zinc-100" : "text-text-primary"
+              )}
+            >
+              SwipeDotazník
+            </span>
           </div>
         </header>
-        <main className="flex-1 p-4 md:p-8">{children}</main>
+        <main
+          className={clsx(
+            "flex-1 p-4 md:p-8 text-text-primary",
+            night && isNightReady && "theme-night",
+            contentLight && "bg-[#f6f1e9]"
+          )}
+        >
+          <AdminThemeProvider
+            value={{ theme: contentLight ? "solid" : theme, toggleTheme }}
+          >
+            {children}
+          </AdminThemeProvider>
+        </main>
       </div>
     </div>
   );

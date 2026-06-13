@@ -8,6 +8,7 @@ interface HistogramProps {
   height?: number;
   color?: string;
   label?: string;
+  night?: boolean;
 }
 
 export default function Histogram({
@@ -16,8 +17,16 @@ export default function Histogram({
   height = 200,
   color = "#6366f1",
   label,
+  night = false,
 }: HistogramProps) {
   if (!data.length) return null;
+
+  // Barvy os a mřížky podle režimu
+  const axisStroke = night ? "#3f3f46" : "#e5e7eb";
+  const gridStroke = night ? "#27272a" : "#f3f4f6";
+  const tickStroke = night ? "#52525b" : "#9ca3af";
+  const tickClass = night ? "fill-zinc-400" : "fill-gray-500";
+  const valueClass = night ? "fill-zinc-300" : "fill-gray-600";
 
   const maxCount = Math.max(...data.map((d) => d.count), 1);
   const padding = { top: 20, right: 20, bottom: 40, left: 45 };
@@ -63,7 +72,7 @@ export default function Histogram({
           y1={padding.top}
           x2={padding.left}
           y2={padding.top + chartH}
-          stroke="#e5e7eb"
+          stroke={axisStroke}
           strokeWidth={1}
         />
         {yTicks.map((tick) => {
@@ -75,14 +84,14 @@ export default function Histogram({
                 y1={y}
                 x2={padding.left}
                 y2={y}
-                stroke="#9ca3af"
+                stroke={tickStroke}
                 strokeWidth={1}
               />
               <text
                 x={padding.left - 8}
                 y={y + 4}
                 textAnchor="end"
-                className="fill-gray-500"
+                className={tickClass}
                 fontSize={10}
               >
                 {tick}
@@ -92,7 +101,7 @@ export default function Histogram({
                 y1={y}
                 x2={padding.left + chartW}
                 y2={y}
-                stroke="#f3f4f6"
+                stroke={gridStroke}
                 strokeWidth={1}
               />
             </g>
@@ -120,7 +129,7 @@ export default function Histogram({
                   x={x + barWidth / 2}
                   y={y - 4}
                   textAnchor="middle"
-                  className="fill-gray-600"
+                  className={valueClass}
                   fontSize={9}
                 >
                   {bin.count}
@@ -139,7 +148,7 @@ export default function Histogram({
               x={x}
               y={padding.top + chartH + 16}
               textAnchor="middle"
-              className="fill-gray-500"
+              className={tickClass}
               fontSize={9}
             >
               {bin.bin_start.toFixed(1)}
@@ -153,7 +162,7 @@ export default function Histogram({
           y1={padding.top + chartH}
           x2={padding.left + chartW}
           y2={padding.top + chartH}
-          stroke="#e5e7eb"
+          stroke={axisStroke}
           strokeWidth={1}
         />
       </svg>

@@ -11,8 +11,11 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   X,
+  Moon,
+  Sun,
 } from "lucide-react";
 import clsx from "clsx";
+import type { AdminTheme } from "@/lib/adminTheme";
 
 const navItems = [
   { key: "questionnaires", icon: ClipboardList, href: "/admin/questionnaires" },
@@ -24,14 +27,25 @@ interface Props {
   onToggle: () => void;
   mobileOpen?: boolean;
   onMobileClose?: () => void;
+  theme: AdminTheme;
+  onThemeToggle: () => void;
 }
 
-export default function AdminSidebar({ collapsed, onToggle, mobileOpen = false, onMobileClose }: Props) {
+export default function AdminSidebar({
+  collapsed,
+  onToggle,
+  mobileOpen = false,
+  onMobileClose,
+  theme,
+  onThemeToggle,
+}: Props) {
   const t = useTranslations("admin");
+  const tt = useTranslations("theme");
   const pathname = usePathname();
   const router = useRouter();
   const params = useParams();
   const locale = params.locale as string;
+  const night = theme === "night";
 
   const handleLogout = () => {
     api.setToken(null);
@@ -47,6 +61,16 @@ export default function AdminSidebar({ collapsed, onToggle, mobileOpen = false, 
   // honour the collapsed prop.
   const showLabels = mobileOpen || !collapsed;
 
+  // Sjednocené třídy pro neaktivní řádky (nav, odhlášení, přepínač režimu).
+  const rowIdle = night
+    ? "text-zinc-300 border-transparent hover:bg-white/10 hover:text-white hover:border-white/10"
+    : "text-text-secondary border-transparent hover:bg-slate-100 hover:text-text-primary hover:border-border-card";
+
+  // Viditelný focus stav pro klávesnici (WCAG 2.4.11), barva podle režimu.
+  const focusRing = night
+    ? "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b12]"
+    : "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white";
+
   return (
     <>
     {/* Mobile backdrop */}
@@ -60,7 +84,10 @@ export default function AdminSidebar({ collapsed, onToggle, mobileOpen = false, 
     <aside
       id="admin-sidebar"
       className={clsx(
-        "bg-white border-r border-border-card flex flex-col transition-transform duration-200",
+        "flex flex-col transition-transform duration-200 border-r",
+        night
+          ? "bg-white/[0.06] backdrop-blur-md border-white/10"
+          : "bg-white border-border-card",
         // Mobile: fixed off-canvas drawer (always 16rem wide when open)
         "fixed inset-y-0 left-0 z-40 w-64 md:static md:min-h-screen md:translate-x-0",
         mobileOpen ? "translate-x-0" : "-translate-x-full",
@@ -69,17 +96,34 @@ export default function AdminSidebar({ collapsed, onToggle, mobileOpen = false, 
       )}
     >
       {/* Header with logo + collapse toggle */}
-      <div className="p-4 border-b border-border-card flex items-center justify-between gap-2">
+      <div
+        className={clsx(
+          "p-4 border-b flex items-center justify-between gap-2",
+          night ? "border-white/10" : "border-border-card"
+        )}
+      >
         {showLabels && (
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 btn-warm rounded-xl flex items-center justify-center shrink-0">
               <ClipboardList className="w-5 h-5 text-white" />
             </div>
             <div className="min-w-0">
-              <h2 className="font-bold text-text-primary truncate">
+              <h2
+                className={clsx(
+                  "font-bold truncate",
+                  night ? "text-zinc-100" : "text-text-primary"
+                )}
+              >
                 SwipeDotazník
               </h2>
-              <p className="text-xs text-text-secondary">Admin Panel</p>
+              <p
+                className={clsx(
+                  "text-xs",
+                  night ? "text-zinc-400" : "text-text-secondary"
+                )}
+              >
+                Admin Panel
+              </p>
             </div>
           </div>
         )}
@@ -89,7 +133,13 @@ export default function AdminSidebar({ collapsed, onToggle, mobileOpen = false, 
             type="button"
             onClick={onMobileClose}
             aria-label="Zavřít menu"
-            className="md:hidden p-2 rounded-lg text-text-secondary hover:bg-slate-100 hover:text-text-primary transition-colors shrink-0"
+            className={clsx(
+              "md:hidden p-2 rounded-lg transition-colors shrink-0",
+              focusRing,
+              night
+                ? "text-zinc-300 hover:bg-white/10 hover:text-white"
+                : "text-text-secondary hover:bg-slate-100 hover:text-text-primary"
+            )}
           >
             <X className="w-5 h-5" />
           </button>
@@ -101,7 +151,11 @@ export default function AdminSidebar({ collapsed, onToggle, mobileOpen = false, 
           aria-label={collapsed ? "Rozbalit panel" : "Sbalit panel"}
           title={collapsed ? "Rozbalit panel" : "Sbalit panel"}
           className={clsx(
-            "hidden md:inline-flex p-2 rounded-lg text-text-secondary hover:bg-slate-100 hover:text-text-primary transition-colors shrink-0",
+            "hidden md:inline-flex p-2 rounded-lg transition-colors shrink-0",
+            focusRing,
+            night
+              ? "text-zinc-300 hover:bg-white/10 hover:text-white"
+              : "text-text-secondary hover:bg-slate-100 hover:text-text-primary",
             collapsed && "mx-auto"
           )}
         >
@@ -123,12 +177,16 @@ export default function AdminSidebar({ collapsed, onToggle, mobileOpen = false, 
               onClick={() => navigate(item.href)}
               title={!showLabels ? t(item.key) : undefined}
               aria-label={t(item.key)}
+              aria-current={isActive ? "page" : undefined}
               className={clsx(
                 "w-full flex items-center gap-3 rounded-xl text-sm font-medium transition-colors border",
+                focusRing,
                 showLabels ? "px-4 py-3" : "justify-center p-3",
                 isActive
-                  ? "bg-primary-light text-primary-hover border-primary/30 shadow-sm"
-                  : "text-text-secondary border-transparent hover:bg-slate-100 hover:text-text-primary hover:border-border-card"
+                  ? night
+                    ? "bg-amber-400/15 text-amber-300 border-amber-400/30 shadow-sm"
+                    : "bg-primary-light text-primary-hover border-primary/30 shadow-sm"
+                  : rowIdle
               )}
             >
               <item.icon className="w-5 h-5 shrink-0" />
@@ -143,7 +201,8 @@ export default function AdminSidebar({ collapsed, onToggle, mobileOpen = false, 
             title={!showLabels ? t("newQuestionnaire") : undefined}
             aria-label={t("newQuestionnaire")}
             className={clsx(
-              "w-full flex items-center gap-3 rounded-xl text-sm font-medium bg-primary text-white hover:bg-primary-hover transition-colors shadow-card hover:shadow-card-hover",
+              "w-full flex items-center gap-3 rounded-xl text-sm font-medium btn-warm text-white shadow-card hover:shadow-card-hover",
+              focusRing,
               showLabels ? "px-4 py-3" : "justify-center p-3"
             )}
           >
@@ -153,18 +212,43 @@ export default function AdminSidebar({ collapsed, onToggle, mobileOpen = false, 
         </div>
       </nav>
 
-      {/* Logout */}
-      <div className="p-3 border-t border-border-card">
+      {/* Theme toggle + Logout */}
+      <div
+        className={clsx(
+          "p-3 border-t space-y-1",
+          night ? "border-white/10" : "border-border-card"
+        )}
+      >
+        <button
+          onClick={onThemeToggle}
+          title={!showLabels ? (night ? tt("switchToLight") : tt("switchToNight")) : undefined}
+          aria-label={night ? tt("switchToLight") : tt("switchToNight")}
+          className={clsx(
+            "w-full flex items-center gap-3 rounded-xl text-sm font-medium border transition-colors",
+            focusRing,
+            showLabels ? "px-4 py-3" : "justify-center p-3",
+            rowIdle
+          )}
+        >
+          {night ? (
+            <Sun className="w-5 h-5 shrink-0" aria-hidden="true" />
+          ) : (
+            <Moon className="w-5 h-5 shrink-0" aria-hidden="true" />
+          )}
+          {showLabels && (night ? tt("switchToLight") : tt("switchToNight"))}
+        </button>
         <button
           onClick={handleLogout}
           title={!showLabels ? "Odhlásit se" : undefined}
           aria-label="Odhlásit se"
           className={clsx(
-            "w-full flex items-center gap-3 rounded-xl text-sm font-medium text-text-secondary border border-transparent hover:bg-slate-100 hover:text-text-primary hover:border-border-card transition-colors",
-            showLabels ? "px-4 py-3" : "justify-center p-3"
+            "w-full flex items-center gap-3 rounded-xl text-sm font-medium border transition-colors",
+            focusRing,
+            showLabels ? "px-4 py-3" : "justify-center p-3",
+            rowIdle
           )}
         >
-          <LogOut className="w-5 h-5 shrink-0" />
+          <LogOut className="w-5 h-5 shrink-0" aria-hidden="true" />
           {showLabels && "Odhlásit se"}
         </button>
       </div>
