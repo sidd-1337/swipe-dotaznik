@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
+import clsx from "clsx";
 import { api } from "@/lib/api";
 import type { Questionnaire } from "@/types";
 import { ArrowLeft } from "lucide-react";
+import { useAdminTheme } from "@/lib/adminTheme";
 
 export default function NewQuestionnairePage() {
   const t = useTranslations("admin");
@@ -13,6 +15,8 @@ export default function NewQuestionnairePage() {
   const router = useRouter();
   const params = useParams();
   const locale = params.locale as string;
+  const { theme } = useAdminTheme();
+  const night = theme === "night";
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -20,6 +24,18 @@ export default function NewQuestionnairePage() {
   const [maxQuestions, setMaxQuestions] = useState<number | "">("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Vstupní pole musí mít explicitní noční styl, jinak nativní prvky zůstanou
+  // bílé a nečitelné. Geometrie (padding, rounded) se přidává u konkrétního pole.
+  const fieldClass = night
+    ? "border border-white/15 bg-white/[0.06] text-zinc-100 placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400 focus:border-transparent outline-none [color-scheme:dark]"
+    : "border border-border-card bg-white text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-amber-500 focus:border-transparent outline-none";
+  const focusRing = clsx(
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+    night
+      ? "focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]"
+      : "focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]"
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,8 +59,12 @@ export default function NewQuestionnairePage() {
   return (
     <div className="max-w-2xl mx-auto">
       <button
+        type="button"
         onClick={() => router.back()}
-        className="flex items-center gap-2 text-text-secondary hover:text-text-primary mb-6 transition-colors"
+        className={clsx(
+          "flex items-center gap-2 text-text-secondary hover:text-text-primary mb-6 transition-colors rounded",
+          focusRing
+        )}
       >
         <ArrowLeft className="w-4 h-4" />
         {tc("back")}
@@ -55,10 +75,19 @@ export default function NewQuestionnairePage() {
       </h1>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-danger text-sm">{error}</div>
+        <div
+          className={clsx(
+            "mb-4 p-3 rounded-xl border text-sm",
+            night
+              ? "bg-red-500/10 border-red-500/30 text-red-300"
+              : "bg-red-50 border-red-200 text-danger"
+          )}
+        >
+          {error}
+        </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-border-card shadow-card p-8 space-y-6">
+      <form onSubmit={handleSubmit} className="bg-surface rounded-2xl border border-border-card shadow-card p-8 space-y-6">
         <div>
           <label className="block text-sm font-medium text-text-primary mb-1">
             {t("questionnaireName")} *
@@ -67,7 +96,7 @@ export default function NewQuestionnairePage() {
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full px-4 py-3 border border-border-card rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+            className={clsx("w-full px-4 py-3 rounded-xl", fieldClass)}
             required
           />
         </div>
@@ -80,12 +109,12 @@ export default function NewQuestionnairePage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
-            className="w-full px-4 py-3 border border-border-card rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none resize-none"
+            className={clsx("w-full px-4 py-3 rounded-xl resize-none", fieldClass)}
           />
         </div>
 
         <div className="flex items-center gap-8">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <label className="text-sm font-medium text-text-primary">
               Režim:
             </label>
@@ -94,18 +123,18 @@ export default function NewQuestionnairePage() {
                 type="radio"
                 checked={isAdaptive}
                 onChange={() => setIsAdaptive(true)}
-                className="text-primary focus:ring-primary"
+                className={clsx("text-primary focus:ring-primary", night ? "[color-scheme:dark] focus:ring-offset-[#16151f]" : "focus:ring-offset-white")}
               />
-              <span className="text-sm">{t("adaptive")} (IRT)</span>
+              <span className="text-sm text-text-primary">{t("adaptive")} (IRT)</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="radio"
                 checked={!isAdaptive}
                 onChange={() => setIsAdaptive(false)}
-                className="text-primary focus:ring-primary"
+                className={clsx("text-primary focus:ring-primary", night ? "[color-scheme:dark] focus:ring-offset-[#16151f]" : "focus:ring-offset-white")}
               />
-              <span className="text-sm">{t("sequential")}</span>
+              <span className="text-sm text-text-primary">{t("sequential")}</span>
             </label>
           </div>
         </div>
@@ -122,7 +151,7 @@ export default function NewQuestionnairePage() {
                 setMaxQuestions(e.target.value ? parseInt(e.target.value) : "")
               }
               min={1}
-              className="w-32 px-4 py-3 border border-border-card rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+              className={clsx("w-32 px-4 py-3 rounded-xl", fieldClass)}
               placeholder="Bez limitu"
             />
             <p className="text-xs text-text-secondary mt-1">
@@ -135,14 +164,23 @@ export default function NewQuestionnairePage() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="px-6 py-3 border border-border-card rounded-xl text-text-secondary hover:bg-gray-50 transition-colors"
+            className={clsx(
+              "px-6 py-3 rounded-xl border transition-colors",
+              focusRing,
+              night
+                ? "bg-white/10 border-white/15 text-zinc-100 hover:bg-white/20"
+                : "bg-white border-amber-900/15 text-zinc-800 hover:bg-amber-50"
+            )}
           >
             {tc("cancel")}
           </button>
           <button
             type="submit"
             disabled={loading || !title}
-            className="px-6 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors disabled:opacity-50"
+            className={clsx(
+              "px-6 py-3 btn-warm text-white font-semibold rounded-xl transition-shadow shadow-card hover:shadow-card-hover disabled:opacity-50",
+              focusRing
+            )}
           >
             {tc("create")}
           </button>

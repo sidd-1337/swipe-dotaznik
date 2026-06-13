@@ -22,6 +22,7 @@ import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import IconButton from "@/components/ui/IconButton";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { CardSkeleton } from "@/components/ui/Skeleton";
+import { useAdminTheme } from "@/lib/adminTheme";
 
 export default function QuestionsPage() {
   const t = useTranslations("admin");
@@ -30,6 +31,8 @@ export default function QuestionsPage() {
   const params = useParams();
   const questionnaireId = params.id as string;
   const locale = params.locale as string;
+  const { theme } = useAdminTheme();
+  const night = theme === "night";
 
   const [questionnaire, setQuestionnaire] = useState<Questionnaire | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -39,6 +42,18 @@ export default function QuestionsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [deleteTarget, setDeleteTarget] = useState<Question | null>(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+
+  // Vstupní pole musí mít explicitní noční styl, jinak nativní prvky zůstanou
+  // bílé a nečitelné. Geometrie (padding, rounded) se přidává u konkrétního pole.
+  const fieldClass = night
+    ? "border border-white/15 bg-white/[0.06] text-zinc-100 placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400 focus:border-transparent outline-none [color-scheme:dark]"
+    : "border border-border-card bg-white text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-amber-500 focus:border-transparent outline-none";
+  const focusRing = clsx(
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+    night
+      ? "focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]"
+      : "focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]"
+  );
 
   useEffect(() => {
     loadData();
@@ -132,12 +147,12 @@ export default function QuestionsPage() {
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto">
-        <div className="h-4 w-64 rounded-md bg-slate-200/80 animate-pulse mb-6" />
-        <div className="h-7 w-80 rounded-md bg-slate-200/80 animate-pulse mb-8" />
+        <div className={clsx("h-4 w-64 rounded-md animate-pulse mb-6", night ? "bg-white/10" : "bg-slate-200/80")} />
+        <div className={clsx("h-7 w-80 rounded-md animate-pulse mb-8", night ? "bg-white/10" : "bg-slate-200/80")} />
         <div className="space-y-4">
-          <CardSkeleton />
-          <CardSkeleton />
-          <CardSkeleton />
+          <CardSkeleton theme={theme} />
+          <CardSkeleton theme={theme} />
+          <CardSkeleton theme={theme} />
         </div>
       </div>
     );
@@ -147,10 +162,11 @@ export default function QuestionsPage() {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
-          <p className="text-danger mb-3">{error}</p>
+          <p className={clsx("mb-3", night ? "text-red-300" : "text-danger")}>{error}</p>
           <button
+            type="button"
             onClick={() => { setError(null); setLoading(true); loadData(); }}
-            className="px-4 py-2 bg-primary text-white rounded-lg text-sm"
+            className={clsx("px-4 py-2 btn-warm text-white rounded-lg text-sm font-semibold", focusRing)}
           >
             Zkusit znovu
           </button>
@@ -172,7 +188,7 @@ export default function QuestionsPage() {
           ]}
         />
 
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold text-text-primary">
               {questionnaire?.title}
@@ -181,21 +197,32 @@ export default function QuestionsPage() {
               {t("questions")} ({questions.length})
             </p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <button
+              type="button"
               onClick={() =>
                 router.push(`/${locale}/admin/questionnaires/${questionnaireId}/form-fields`)
               }
-              className="flex items-center gap-2 px-4 py-2 border border-border-card rounded-xl text-text-secondary hover:bg-slate-100 hover:text-text-primary transition-colors"
+              className={clsx(
+                "flex items-center gap-2 px-4 py-2 rounded-xl border transition-colors",
+                focusRing,
+                night
+                  ? "bg-white/10 border-white/15 text-zinc-100 hover:bg-white/20"
+                  : "bg-white border-amber-900/15 text-zinc-800 hover:bg-amber-50"
+              )}
             >
               <Settings className="w-4 h-4" />
               {t("respondentForm")}
             </button>
             <button
+              type="button"
               onClick={() =>
                 router.push(`/${locale}/admin/questionnaires/${questionnaireId}/results`)
               }
-              className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors shadow-card hover:shadow-card-hover"
+              className={clsx(
+                "flex items-center gap-2 px-4 py-2 btn-warm text-white font-semibold rounded-xl shadow-card hover:shadow-card-hover transition-shadow",
+                focusRing
+              )}
             >
               <BarChart3 className="w-4 h-4" />
               {t("results")}
@@ -203,15 +230,15 @@ export default function QuestionsPage() {
           </div>
         </div>
 
-        {/* Bulk action bar */}
+        {/* Hromadné akce */}
         {questions.length > 0 && (
-          <div className="flex items-center justify-between mb-4 px-4 py-3 bg-white rounded-xl border border-border-card shadow-sm">
+          <div className="flex items-center justify-between mb-4 px-4 py-3 bg-surface rounded-xl border border-border-card shadow-card">
             <label className="flex items-center gap-3 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={allSelected}
                 onChange={toggleSelectAll}
-                className="w-4 h-4 rounded border-border-card text-primary focus:ring-2 focus:ring-primary"
+                className={clsx("w-4 h-4 rounded border-border-card text-primary focus:ring-2 focus:ring-primary", night ? "[color-scheme:dark] focus:ring-offset-[#16151f]" : "focus:ring-offset-white")}
               />
               <span className="text-sm text-text-secondary">
                 {selected.size > 0
@@ -224,7 +251,12 @@ export default function QuestionsPage() {
                 <button
                   type="button"
                   onClick={() => setSelected(new Set())}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-text-secondary hover:bg-slate-100 hover:text-text-primary rounded-lg transition-colors"
+                  className={clsx(
+                    "flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg transition-colors",
+                    night
+                      ? "text-zinc-300 hover:bg-white/10 hover:text-zinc-100"
+                      : "text-text-secondary hover:bg-slate-100 hover:text-text-primary"
+                  )}
                 >
                   <X className="w-4 h-4" />
                   Zrušit výběr
@@ -232,7 +264,11 @@ export default function QuestionsPage() {
                 <button
                   type="button"
                   onClick={() => setBulkDeleteOpen(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-danger text-white hover:bg-red-700 rounded-lg transition-colors shadow-sm"
+                  className={clsx(
+                    "flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-danger text-white hover:bg-red-700 rounded-lg transition-colors shadow-sm",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2",
+                    night ? "focus-visible:ring-offset-[#0b0b12]" : "focus-visible:ring-offset-[#f6f1e9]"
+                  )}
                 >
                   <Trash2 className="w-4 h-4" />
                   Smazat ({selected.size})
@@ -242,7 +278,7 @@ export default function QuestionsPage() {
           </div>
         )}
 
-        {/* Questions */}
+        {/* Otázky */}
         <div className="space-y-4">
           {questions.map((q, idx) => {
             const isSelected = selected.has(q.id);
@@ -250,7 +286,7 @@ export default function QuestionsPage() {
             <div
               key={q.id}
               className={clsx(
-                "bg-white rounded-xl border shadow-card hover:shadow-card-hover p-6 transition-all",
+                "bg-surface rounded-xl border shadow-card hover:shadow-card-hover p-6 transition-all",
                 isSelected
                   ? "border-primary/60 ring-2 ring-primary/20"
                   : "border-border-card"
@@ -262,8 +298,8 @@ export default function QuestionsPage() {
                     type="checkbox"
                     checked={isSelected}
                     onChange={() => toggleSelect(q.id)}
-                    aria-label="Vybrat otázku"
-                    className="w-4 h-4 rounded border-border-card text-primary focus:ring-2 focus:ring-primary"
+                    aria-label={`Vybrat otázku #${idx + 1}`}
+                    className={clsx("w-4 h-4 rounded border-border-card text-primary focus:ring-2 focus:ring-primary", night ? "[color-scheme:dark] focus:ring-offset-[#16151f]" : "focus:ring-offset-white")}
                   />
                   <GripVertical className="w-4 h-4 text-text-secondary" />
                   <span className="text-sm font-medium text-text-secondary">#{idx + 1}</span>
@@ -276,11 +312,11 @@ export default function QuestionsPage() {
                       updateQuestion(q.id, { text: e.target.value })
                     }
                     rows={2}
-                    className="w-full px-4 py-3 border border-border-card rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none resize-none"
+                    className={clsx("w-full px-4 py-3 rounded-xl resize-none", fieldClass)}
                     placeholder={t("questionText")}
                   />
 
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-xs text-text-secondary mb-1">
                         {t("scoreYes")}
@@ -294,7 +330,7 @@ export default function QuestionsPage() {
                           })
                         }
                         step="0.1"
-                        className="w-full px-3 py-2 border border-border-card rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
                       />
                     </div>
                     <div>
@@ -310,7 +346,7 @@ export default function QuestionsPage() {
                           })
                         }
                         step="0.1"
-                        className="w-full px-3 py-2 border border-border-card rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
                       />
                     </div>
                     <div>
@@ -326,16 +362,20 @@ export default function QuestionsPage() {
                           })
                         }
                         step="0.1"
-                        className="w-full px-3 py-2 border border-border-card rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
                       />
                     </div>
                   </div>
 
                   <button
+                    type="button"
                     onClick={() =>
                       setExpandedIrt(expandedIrt === q.id ? null : q.id)
                     }
-                    className="flex items-center gap-2 text-sm text-text-secondary hover:text-text-primary transition-colors"
+                    className={clsx(
+                      "flex items-center gap-2 text-sm text-text-secondary hover:text-text-primary transition-colors rounded",
+                      focusRing
+                    )}
                   >
                     {expandedIrt === q.id ? (
                       <ChevronUp className="w-4 h-4" />
@@ -346,7 +386,7 @@ export default function QuestionsPage() {
                   </button>
 
                   {expandedIrt === q.id && (
-                    <div className="grid grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl">
+                    <div className={clsx("grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl", night ? "bg-white/5" : "bg-slate-50")}>
                       <div>
                         <label className="block text-xs text-text-secondary mb-1">
                           {t("discrimination")}
@@ -361,7 +401,7 @@ export default function QuestionsPage() {
                             })
                           }
                           step="0.1"
-                          className="w-full px-3 py-2 border border-border-card rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                          className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
                         />
                       </div>
                       <div>
@@ -377,7 +417,7 @@ export default function QuestionsPage() {
                             })
                           }
                           step="0.1"
-                          className="w-full px-3 py-2 border border-border-card rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                          className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
                         />
                       </div>
                       <div>
@@ -395,7 +435,7 @@ export default function QuestionsPage() {
                           step="0.01"
                           min="0"
                           max="1"
-                          className="w-full px-3 py-2 border border-border-card rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                          className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
                         />
                       </div>
                     </div>
@@ -406,6 +446,7 @@ export default function QuestionsPage() {
                   icon={Trash2}
                   label={tc("delete")}
                   variant="danger"
+                  theme={theme}
                   onClick={() => setDeleteTarget(q)}
                 />
               </div>
@@ -414,8 +455,12 @@ export default function QuestionsPage() {
           })}
 
           <button
+            type="button"
             onClick={addQuestion}
-            className="w-full py-4 border-2 border-dashed border-border-card rounded-xl text-text-secondary hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2"
+            className={clsx(
+              "w-full py-4 border-2 border-dashed border-border-card rounded-xl text-text-secondary hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2",
+              focusRing
+            )}
           >
             <Plus className="w-5 h-5" />
             {t("addQuestion")}
@@ -425,6 +470,7 @@ export default function QuestionsPage() {
 
       <ConfirmDialog
         open={!!deleteTarget}
+        theme={theme}
         title="Smazat otázku"
         message={
           deleteTarget
@@ -439,6 +485,7 @@ export default function QuestionsPage() {
 
       <ConfirmDialog
         open={bulkDeleteOpen}
+        theme={theme}
         title={`Smazat ${selected.size} otázek`}
         message={`Opravdu chcete smazat ${selected.size} vybraných otázek? Tuto akci nelze vrátit zpět.`}
         confirmLabel={`Smazat ${selected.size}`}

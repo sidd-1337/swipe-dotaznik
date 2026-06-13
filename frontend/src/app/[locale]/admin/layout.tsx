@@ -30,7 +30,11 @@ export default function AdminLayout({
   const isNightReady =
     pathname.endsWith("/admin/questionnaires") ||
     pathname.endsWith("/analytics") ||
-    pathname.endsWith("/results");
+    pathname.endsWith("/results") ||
+    pathname.endsWith("/questions") ||
+    pathname.endsWith("/new") ||
+    pathname.endsWith("/admin/users") ||
+    pathname.endsWith("/form-fields");
   const contentLight = night && !isNightReady;
 
   useEffect(() => {

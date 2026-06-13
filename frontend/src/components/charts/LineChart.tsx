@@ -205,7 +205,8 @@ export default function LineChart({
         </text>
       )}
     </svg>
-    <table className="sr-only">
+    <div className="sr-only">
+      <table>
       <caption>{titleText}</caption>
       <thead>
         <tr>
@@ -221,7 +222,8 @@ export default function LineChart({
           </tr>
         ))}
       </tbody>
-    </table>
+      </table>
+    </div>
     </>
   );
 }

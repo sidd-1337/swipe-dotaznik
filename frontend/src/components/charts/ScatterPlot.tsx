@@ -197,7 +197,8 @@ export default function ScatterPlot({
         </text>
       )}
     </svg>
-    <table className="sr-only">
+    <div className="sr-only">
+      <table>
       <caption>{titleText}</caption>
       <thead>
         <tr>
@@ -215,7 +216,8 @@ export default function ScatterPlot({
           </tr>
         ))}
       </tbody>
-    </table>
+      </table>
+    </div>
     </>
   );
 }

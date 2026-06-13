@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
+import clsx from "clsx";
 import { api } from "@/lib/api";
 import type { FormField } from "@/types";
 import { ArrowLeft, Plus, Trash2, X } from "lucide-react";
 import PageTransition from "@/components/ui/PageTransition";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import { CardSkeleton } from "@/components/ui/Skeleton";
+import { useAdminTheme } from "@/lib/adminTheme";
 
 const FIELD_TYPES = [
   "text",
@@ -36,9 +38,23 @@ export default function FormFieldsPage() {
   const params = useParams();
   const questionnaireId = params.id as string;
   const locale = params.locale as string;
+  const { theme } = useAdminTheme();
+  const night = theme === "night";
 
   const [fields, setFields] = useState<FormField[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Vstupní pole musí mít explicitní noční styl, jinak nativní prvky zůstanou
+  // bílé a nečitelné. Geometrie (padding, rounded) se přidává u konkrétního pole.
+  const fieldClass = night
+    ? "border border-white/15 bg-white/[0.06] text-zinc-100 placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400 focus:border-transparent outline-none [color-scheme:dark]"
+    : "border border-border-card bg-white text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-amber-500 focus:border-transparent outline-none";
+  const focusRing = clsx(
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+    night
+      ? "focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]"
+      : "focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]"
+  );
 
   useEffect(() => {
     loadFields();
@@ -97,11 +113,11 @@ export default function FormFieldsPage() {
   if (loading) {
     return (
       <div className="max-w-3xl mx-auto">
-        <div className="h-4 w-64 rounded-md bg-slate-200/80 animate-pulse mb-6" />
-        <div className="h-7 w-56 rounded-md bg-slate-200/80 animate-pulse mb-8" />
+        <div className={clsx("h-4 w-64 rounded-md animate-pulse mb-6", night ? "bg-white/10" : "bg-slate-200/80")} />
+        <div className={clsx("h-7 w-56 rounded-md animate-pulse mb-8", night ? "bg-white/10" : "bg-slate-200/80")} />
         <div className="space-y-4">
-          <CardSkeleton />
-          <CardSkeleton />
+          <CardSkeleton theme={theme} />
+          <CardSkeleton theme={theme} />
         </div>
       </div>
     );
@@ -118,10 +134,14 @@ export default function FormFieldsPage() {
         ]}
       />
       <button
+        type="button"
         onClick={() =>
           router.push(`/${locale}/admin/questionnaires/${questionnaireId}/questions`)
         }
-        className="flex items-center gap-2 text-text-secondary hover:text-text-primary mb-6 transition-colors"
+        className={clsx(
+          "flex items-center gap-2 text-text-secondary hover:text-text-primary mb-6 transition-colors rounded",
+          focusRing
+        )}
       >
         <ArrowLeft className="w-4 h-4" />
         {tc("back")}
@@ -138,9 +158,9 @@ export default function FormFieldsPage() {
         {fields.map((f, idx) => (
           <div
             key={f.id}
-            className="bg-white rounded-xl border border-border-card shadow-card p-5"
+            className="bg-surface rounded-xl border border-border-card shadow-card p-5"
           >
-            <div className="grid grid-cols-12 gap-4 items-start">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
               <div className="col-span-4">
                 <label className="block text-xs text-text-secondary mb-1">
                   {t("fieldLabel")}
@@ -151,7 +171,7 @@ export default function FormFieldsPage() {
                   onChange={(e) =>
                     updateField(f.id, { field_label: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-border-card rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                  className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
                 />
               </div>
               <div className="col-span-3">
@@ -163,7 +183,7 @@ export default function FormFieldsPage() {
                   onChange={(e) =>
                     updateField(f.id, { field_type: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-border-card rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                  className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass, night && "[&>option]:bg-[#16151f] [&>option]:text-zinc-100")}
                 >
                   {FIELD_TYPES.map((type) => (
                     <option key={type} value={type}>
@@ -182,7 +202,7 @@ export default function FormFieldsPage() {
                   onChange={(e) =>
                     updateField(f.id, { placeholder: e.target.value || null })
                   }
-                  className="w-full px-3 py-2 border border-border-card rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                  className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
                 />
               </div>
               <div className="col-span-1 flex items-center gap-2 pt-6">
@@ -193,15 +213,16 @@ export default function FormFieldsPage() {
                     onChange={(e) =>
                       updateField(f.id, { is_required: e.target.checked })
                     }
-                    className="text-primary focus:ring-primary rounded"
+                    className={clsx("text-primary focus:ring-primary rounded", night ? "[color-scheme:dark] focus:ring-offset-[#16151f]" : "focus:ring-offset-white")}
                   />
                   <span className="text-xs text-text-secondary">*</span>
                 </label>
               </div>
               <div className="col-span-1 pt-5">
                 <button
+                  type="button"
                   onClick={() => deleteField(f.id)}
-                  className="p-2 rounded-lg hover:bg-red-50 text-danger transition-colors"
+                  className={clsx("p-2 rounded-lg transition-colors", focusRing, night ? "text-red-300 hover:bg-red-500/10" : "text-danger hover:bg-red-50")}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -224,26 +245,28 @@ export default function FormFieldsPage() {
                           next[ci] = e.target.value;
                           updateField(f.id, { options: { ...(f.options || {}), choices: next } });
                         }}
-                        className="flex-1 px-3 py-2 border border-border-card rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+                        className={clsx("flex-1 px-3 py-2 rounded-lg text-sm", fieldClass)}
                         placeholder={t("choicePlaceholder", { n: ci + 1 })}
                       />
                       <button
+                        type="button"
                         onClick={() => {
                           const next = getChoices(f).filter((_, i) => i !== ci);
                           updateField(f.id, { options: { ...(f.options || {}), choices: next } });
                         }}
-                        className="p-2 rounded-lg hover:bg-red-50 text-danger transition-colors"
+                        className={clsx("p-2 rounded-lg transition-colors", focusRing, night ? "text-red-300 hover:bg-red-500/10" : "text-danger hover:bg-red-50")}
                       >
                         <X className="w-4 h-4" />
                       </button>
                     </div>
                   ))}
                   <button
+                    type="button"
                     onClick={() => {
                       const next = [...getChoices(f), ""];
                       updateField(f.id, { options: { ...(f.options || {}), choices: next } });
                     }}
-                    className="flex items-center gap-2 text-sm text-primary hover:underline"
+                    className={clsx("flex items-center gap-2 text-sm text-primary hover:underline rounded", focusRing)}
                   >
                     <Plus className="w-4 h-4" />
                     {t("addChoice")}
@@ -255,8 +278,12 @@ export default function FormFieldsPage() {
         ))}
 
         <button
+          type="button"
           onClick={addField}
-          className="w-full py-4 border-2 border-dashed border-border-card rounded-xl text-text-secondary hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2"
+          className={clsx(
+            "w-full py-4 border-2 border-dashed border-border-card rounded-xl text-text-secondary hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2",
+            focusRing
+          )}
         >
           <Plus className="w-5 h-5" />
           {t("addField")}

@@ -10,10 +10,13 @@ import clsx from "clsx";
 import PageTransition from "@/components/ui/PageTransition";
 import EmptyState from "@/components/ui/EmptyState";
 import { TableRowSkeleton } from "@/components/ui/Skeleton";
+import { useAdminTheme } from "@/lib/adminTheme";
 
 export default function UsersPage() {
   const t = useTranslations("admin");
   const tc = useTranslations("common");
+  const { theme } = useAdminTheme();
+  const night = theme === "night";
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -23,6 +26,18 @@ export default function UsersPage() {
     full_name: "",
     role: "psychologist",
   });
+
+  // Vstupní pole musí mít explicitní noční styl, jinak nativní prvky zůstanou
+  // bílé a nečitelné. Geometrie (padding, rounded) se přidává u konkrétního pole.
+  const fieldClass = night
+    ? "border border-white/15 bg-white/[0.06] text-zinc-100 placeholder:text-zinc-500 focus:ring-2 focus:ring-amber-400 focus:border-transparent outline-none [color-scheme:dark]"
+    : "border border-border-card bg-white text-zinc-900 placeholder:text-zinc-400 focus:ring-2 focus:ring-amber-500 focus:border-transparent outline-none";
+  const focusRing = clsx(
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+    night
+      ? "focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]"
+      : "focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]"
+  );
 
   useEffect(() => {
     loadUsers();
@@ -67,11 +82,11 @@ export default function UsersPage() {
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto">
-        <div className="h-7 w-40 rounded-md bg-slate-200/80 animate-pulse mb-8" />
-        <div className="bg-white rounded-xl border border-border-card shadow-card p-4 space-y-2">
-          <TableRowSkeleton cols={5} />
-          <TableRowSkeleton cols={5} />
-          <TableRowSkeleton cols={5} />
+        <div className={clsx("h-7 w-40 rounded-md animate-pulse mb-8", night ? "bg-white/10" : "bg-slate-200/80")} />
+        <div className="bg-surface rounded-xl border border-border-card shadow-card p-4 space-y-2">
+          <TableRowSkeleton cols={5} night={night} />
+          <TableRowSkeleton cols={5} night={night} />
+          <TableRowSkeleton cols={5} night={night} />
         </div>
       </div>
     );
@@ -80,11 +95,15 @@ export default function UsersPage() {
   return (
     <PageTransition>
     <div className="max-w-4xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
         <h1 className="text-2xl font-bold text-text-primary">{t("users")}</h1>
         <button
+          type="button"
           onClick={() => setShowCreate(!showCreate)}
-          className="flex items-center gap-2 px-5 py-3 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors"
+          className={clsx(
+            "self-start sm:self-auto flex items-center gap-2 px-5 py-3 btn-warm text-white font-semibold rounded-xl transition-colors",
+            focusRing
+          )}
         >
           <Plus className="w-5 h-5" />
           Nový uživatel
@@ -94,9 +113,9 @@ export default function UsersPage() {
       {showCreate && (
         <form
           onSubmit={createUser}
-          className="bg-white rounded-xl border border-border-card shadow-card p-6 mb-6 space-y-4"
+          className="bg-surface rounded-xl border border-border-card shadow-card p-6 mb-6 space-y-4"
         >
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <input
               type="text"
               value={newUser.full_name}
@@ -105,7 +124,7 @@ export default function UsersPage() {
               }
               placeholder="Jméno"
               required
-              className="px-4 py-3 border border-border-card rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+              className={clsx("px-4 py-3 rounded-xl", fieldClass)}
             />
             <input
               type="email"
@@ -115,7 +134,7 @@ export default function UsersPage() {
               }
               placeholder="E-mail"
               required
-              className="px-4 py-3 border border-border-card rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+              className={clsx("px-4 py-3 rounded-xl", fieldClass)}
             />
             <input
               type="password"
@@ -125,14 +144,19 @@ export default function UsersPage() {
               }
               placeholder="Heslo"
               required
-              className="px-4 py-3 border border-border-card rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+              className={clsx("px-4 py-3 rounded-xl", fieldClass)}
             />
             <select
               value={newUser.role}
               onChange={(e) =>
                 setNewUser({ ...newUser, role: e.target.value })
               }
-              className="px-4 py-3 border border-border-card rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+              aria-label="Role"
+              className={clsx(
+                "px-4 py-3 rounded-xl",
+                fieldClass,
+                night && "[&>option]:bg-[#16151f] [&>option]:text-zinc-100"
+              )}
             >
               <option value="psychologist">Psycholog</option>
               <option value="admin">Admin</option>
@@ -142,13 +166,19 @@ export default function UsersPage() {
             <button
               type="button"
               onClick={() => setShowCreate(false)}
-              className="px-4 py-2 text-text-secondary hover:bg-gray-50 rounded-lg"
+              className={clsx(
+                "px-4 py-2 rounded-lg transition-colors",
+                focusRing,
+                night
+                  ? "text-zinc-300 hover:bg-white/10 hover:text-zinc-100"
+                  : "text-text-secondary hover:bg-gray-50"
+              )}
             >
               {tc("cancel")}
             </button>
             <button
               type="submit"
-              className="px-6 py-2 bg-primary hover:bg-primary-hover text-white rounded-xl font-medium"
+              className={clsx("px-6 py-2 btn-warm text-white rounded-xl font-medium", focusRing)}
             >
               {tc("create")}
             </button>
@@ -161,6 +191,7 @@ export default function UsersPage() {
           icon={UsersIcon}
           title="Žádní uživatelé"
           description="Zatím nejsou vytvořeni žádní uživatelé. Začněte přidáním prvního."
+          theme={theme}
           action={{
             label: "Nový uživatel",
             icon: Plus,
@@ -168,10 +199,10 @@ export default function UsersPage() {
           }}
         />
       ) : (
-      <div className="bg-white rounded-xl border border-border-card shadow-card overflow-hidden">
-        <table className="w-full">
+      <div className="bg-surface rounded-xl border border-border-card shadow-card overflow-x-auto">
+        <table className="w-full min-w-[480px]">
           <thead>
-            <tr className="border-b border-border-card bg-gray-50">
+            <tr className={clsx("border-b border-border-card", night ? "bg-white/5" : "bg-gray-50")}>
               <th className="text-left p-4 text-sm font-medium text-text-secondary">
                 Jméno
               </th>
@@ -191,11 +222,16 @@ export default function UsersPage() {
           </thead>
           <tbody>
             {users.map((user) => (
-              <tr key={user.id} className="border-b border-gray-50">
+              <tr key={user.id} className={clsx("border-b", night ? "border-white/5" : "border-gray-50")}>
                 <td className="p-4 text-text-primary">{user.full_name}</td>
                 <td className="p-4 text-text-secondary">{user.email}</td>
                 <td className="p-4">
-                  <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+                  <span
+                    className={clsx(
+                      "px-2 py-0.5 rounded-full text-xs font-medium",
+                      night ? "bg-sky-400/15 text-sky-300" : "bg-blue-100 text-blue-700"
+                    )}
+                  >
                     {user.role}
                   </span>
                 </td>
@@ -204,8 +240,12 @@ export default function UsersPage() {
                     className={clsx(
                       "px-2 py-0.5 rounded-full text-xs font-medium",
                       user.is_active
-                        ? "bg-green-100 text-green-700"
-                        : "bg-gray-100 text-gray-500"
+                        ? night
+                          ? "bg-emerald-400/15 text-emerald-300"
+                          : "bg-green-100 text-green-700"
+                        : night
+                          ? "bg-white/10 text-zinc-400"
+                          : "bg-gray-100 text-gray-500"
                     )}
                   >
                     {user.is_active ? tc("active") : tc("inactive")}
@@ -213,8 +253,12 @@ export default function UsersPage() {
                 </td>
                 <td className="p-4">
                   <button
+                    type="button"
                     onClick={() => toggleActive(user)}
-                    className="text-sm text-text-secondary hover:text-text-primary"
+                    className={clsx(
+                      "text-sm text-text-secondary hover:text-text-primary rounded",
+                      focusRing
+                    )}
                   >
                     {user.is_active ? "Deaktivovat" : "Aktivovat"}
                   </button>

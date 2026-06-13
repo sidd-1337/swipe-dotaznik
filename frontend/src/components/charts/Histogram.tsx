@@ -166,7 +166,8 @@ export default function Histogram({
           strokeWidth={1}
         />
       </svg>
-      <table className="sr-only">
+      <div className="sr-only">
+        <table>
         <caption>{titleText}</caption>
         <thead>
           <tr>
@@ -185,6 +186,7 @@ export default function Histogram({
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }
