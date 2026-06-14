@@ -98,7 +98,7 @@ export default function ResultsPage() {
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <p className={clsx("mb-3", night ? "text-red-300" : "text-danger")}>{error}</p>
-          <button type="button" onClick={() => { setError(null); setLoading(true); loadData(); }} className="px-4 py-2 btn-warm text-white rounded-lg text-sm font-semibold">Zkusit znovu</button>
+          <button type="button" onClick={() => { setError(null); setLoading(true); loadData(); }} className={clsx("px-4 py-2 btn-warm text-white rounded-lg text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2", night ? "focus-visible:ring-offset-[#0b0b12]" : "focus-visible:ring-offset-[#f6f1e9]")}>Zkusit znovu</button>
         </div>
       </div>
     );

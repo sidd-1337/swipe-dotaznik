@@ -16,7 +16,7 @@ export default function ScatterPlot({
   data,
   width = 500,
   height = 280,
-  color = "#6366f1",
+  color,
   xLabel,
   yLabel,
   showIdentity = false,
@@ -29,6 +29,8 @@ export default function ScatterPlot({
   const identityStroke = night ? "#52525b" : "#9ca3af";
   const pointHalo = night ? "#16151f" : "white";
   const tickClass = night ? "fill-zinc-400" : "fill-gray-500";
+  // Výchozí barva bodů sleduje téma (sjednoceno s histogramy/spojnicemi).
+  const pointColor = color ?? (night ? "#818cf8" : "#6366f1");
 
   const padding = { top: 16, right: 16, bottom: 36, left: 48 };
   const chartW = width - padding.left - padding.right;
@@ -163,7 +165,7 @@ export default function ScatterPlot({
             cx={sx}
             cy={sy}
             r={4}
-            fill={color}
+            fill={pointColor}
             opacity={0.7}
             stroke={pointHalo}
             strokeWidth={1}

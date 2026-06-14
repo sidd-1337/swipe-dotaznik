@@ -133,12 +133,12 @@ export default function AnalyticsPage() {
   };
 
   const getAlphaInterpretation = (alpha: number) => {
-    if (alpha >= 0.9) return { key: "excellent", color: "text-green-600 bg-green-50" };
-    if (alpha >= 0.8) return { key: "good", color: "text-blue-600 bg-blue-50" };
-    if (alpha >= 0.7) return { key: "acceptable", color: "text-cyan-600 bg-cyan-50" };
-    if (alpha >= 0.6) return { key: "questionable", color: "text-yellow-600 bg-yellow-50" };
-    if (alpha >= 0.5) return { key: "poor", color: "text-orange-600 bg-orange-50" };
-    return { key: "unacceptable", color: "text-red-600 bg-red-50" };
+    if (alpha >= 0.9) return { key: "excellent", color: night ? "text-emerald-300 bg-emerald-400/15" : "text-green-600 bg-green-50" };
+    if (alpha >= 0.8) return { key: "good", color: night ? "text-blue-300 bg-blue-400/15" : "text-blue-600 bg-blue-50" };
+    if (alpha >= 0.7) return { key: "acceptable", color: night ? "text-cyan-300 bg-cyan-400/15" : "text-cyan-600 bg-cyan-50" };
+    if (alpha >= 0.6) return { key: "questionable", color: night ? "text-yellow-300 bg-yellow-400/15" : "text-yellow-600 bg-yellow-50" };
+    if (alpha >= 0.5) return { key: "poor", color: night ? "text-orange-300 bg-orange-400/15" : "text-orange-600 bg-orange-50" };
+    return { key: "unacceptable", color: night ? "text-red-300 bg-red-400/15" : "text-red-600 bg-red-50" };
   };
 
   if (loading) {
@@ -165,7 +165,7 @@ export default function AnalyticsPage() {
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <p className={clsx("mb-3", night ? "text-red-300" : "text-danger")}>{error}</p>
-          <button type="button" onClick={() => { setError(null); setLoading(true); loadData(); }} className="px-4 py-2 btn-warm text-white rounded-lg text-sm font-semibold">Zkusit znovu</button>
+          <button type="button" onClick={() => { setError(null); setLoading(true); loadData(); }} className={clsx("px-4 py-2 btn-warm text-white rounded-lg text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2", night ? "focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]" : "focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]")}>Zkusit znovu</button>
         </div>
       </div>
     );
@@ -645,13 +645,13 @@ function ItemsTab({
                     <span className="text-blue-600">{item.dk_pct}%</span>
                   </td>
                   <td className="py-3 px-4 text-center">
-                    <CertaintyBadge value={item.mean_certainty} />
+                    <CertaintyBadge value={item.mean_certainty} night={night} />
                   </td>
                   <td className="py-3 px-4 text-center">
-                    <DifficultyBadge value={item.difficulty_empirical} />
+                    <DifficultyBadge value={item.difficulty_empirical} night={night} />
                   </td>
                   <td className="py-3 px-4 text-center">
-                    <CorrelationBadge value={item.point_biserial} />
+                    <CorrelationBadge value={item.point_biserial} night={night} />
                   </td>
                 </tr>
               ))}
@@ -980,11 +980,17 @@ function SwipeTab({
 
   const responses = ["yes", "no", "dk"] as const;
   const responseLabels = { yes: "Ano", no: "Ne", dk: "Nevím" };
-  const responseColors = {
-    yes: "bg-green-100 text-green-700",
-    no: "bg-red-100 text-red-700",
-    dk: "bg-blue-100 text-blue-700",
-  };
+  const responseColors = night
+    ? {
+        yes: "bg-emerald-400/15 text-emerald-300",
+        no: "bg-red-400/15 text-red-300",
+        dk: "bg-blue-400/15 text-blue-300",
+      }
+    : {
+        yes: "bg-green-100 text-green-700",
+        no: "bg-red-100 text-red-700",
+        dk: "bg-blue-100 text-blue-700",
+      };
 
   return (
     <div className="space-y-6">
@@ -1230,8 +1236,12 @@ function SessionList({
                 className={clsx(
                   "px-2 py-0.5 rounded-full text-xs font-medium",
                   s.is_completed
-                    ? "bg-green-100 text-green-700"
-                    : "bg-yellow-100 text-yellow-700"
+                    ? night
+                      ? "bg-emerald-400/15 text-emerald-300"
+                      : "bg-green-100 text-green-700"
+                    : night
+                      ? "bg-yellow-400/15 text-yellow-300"
+                      : "bg-yellow-100 text-yellow-700"
                 )}
               >
                 {s.is_completed ? tr("completed") : tr("inProgress")}
@@ -1297,10 +1307,11 @@ function SessionList({
                           className={clsx(
                             "px-2 py-0.5 rounded text-xs font-medium",
                             a.response === "yes" &&
-                              "bg-green-100 text-green-700",
-                            a.response === "no" && "bg-red-100 text-red-700",
+                              (night ? "bg-emerald-400/15 text-emerald-300" : "bg-green-100 text-green-700"),
+                            a.response === "no" &&
+                              (night ? "bg-red-400/15 text-red-300" : "bg-red-100 text-red-700"),
                             a.response === "dk" &&
-                              "bg-blue-100 text-blue-700"
+                              (night ? "bg-blue-400/15 text-blue-300" : "bg-blue-100 text-blue-700")
                           )}
                         >
                           {a.response === "yes"
@@ -1369,14 +1380,14 @@ function StatRow({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-function CertaintyBadge({ value }: { value: number }) {
+function CertaintyBadge({ value, night }: { value: number; night: boolean }) {
   const pct = value * 100;
   const color =
     pct >= 70
-      ? "text-green-600 bg-green-50"
+      ? night ? "text-emerald-300 bg-emerald-400/15" : "text-green-600 bg-green-50"
       : pct >= 40
-      ? "text-yellow-600 bg-yellow-50"
-      : "text-red-600 bg-red-50";
+      ? night ? "text-yellow-300 bg-yellow-400/15" : "text-yellow-600 bg-yellow-50"
+      : night ? "text-red-300 bg-red-400/15" : "text-red-600 bg-red-50";
   return (
     <span className={clsx("px-1.5 py-0.5 rounded text-xs font-medium", color)}>
       {pct.toFixed(0)}%
@@ -1384,13 +1395,13 @@ function CertaintyBadge({ value }: { value: number }) {
   );
 }
 
-function DifficultyBadge({ value }: { value: number }) {
+function DifficultyBadge({ value, night }: { value: number; night: boolean }) {
   const color =
     value >= 0.8
-      ? "text-green-600 bg-green-50"
+      ? night ? "text-emerald-300 bg-emerald-400/15" : "text-green-600 bg-green-50"
       : value >= 0.3
-      ? "text-yellow-600 bg-yellow-50"
-      : "text-red-600 bg-red-50";
+      ? night ? "text-yellow-300 bg-yellow-400/15" : "text-yellow-600 bg-yellow-50"
+      : night ? "text-red-300 bg-red-400/15" : "text-red-600 bg-red-50";
   return (
     <span className={clsx("px-1.5 py-0.5 rounded text-xs font-medium", color)}>
       {value.toFixed(2)}
@@ -1398,13 +1409,13 @@ function DifficultyBadge({ value }: { value: number }) {
   );
 }
 
-function CorrelationBadge({ value }: { value: number }) {
+function CorrelationBadge({ value, night }: { value: number; night: boolean }) {
   const color =
     value >= 0.3
-      ? "text-green-600 bg-green-50"
+      ? night ? "text-emerald-300 bg-emerald-400/15" : "text-green-600 bg-green-50"
       : value >= 0.15
-      ? "text-yellow-600 bg-yellow-50"
-      : "text-red-600 bg-red-50";
+      ? night ? "text-yellow-300 bg-yellow-400/15" : "text-yellow-600 bg-yellow-50"
+      : night ? "text-red-300 bg-red-400/15" : "text-red-600 bg-red-50";
   return (
     <span className={clsx("px-1.5 py-0.5 rounded text-xs font-medium", color)}>
       {value.toFixed(3)}

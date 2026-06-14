@@ -5,26 +5,18 @@ import type { SwipeTheme } from "@/components/swipe/SwipeCard";
 
 const STORAGE_KEY = "respondent_theme";
 
-// Režim respondentského průchodu: výchozí podle prefers-color-scheme,
-// ruční přepnutí má přednost a pamatuje se v localStorage.
+// Režim respondentského průchodu: výchozí je vždy denní (solid) kvůli
+// metodologické neutralitě prezentace — všichni respondenti vyplňují dotazník
+// ve stejném vizuálním kontextu. Noční režim je pouze vědomá volba uživatele
+// (uložená v localStorage), ne automatika z nastavení OS (prefers-color-scheme).
 export function useRespondentTheme() {
   const [theme, setTheme] = useState<SwipeTheme>("solid");
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-
-    const apply = () => {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored === "solid" || stored === "night") {
-        setTheme(stored);
-      } else {
-        setTheme(media.matches ? "night" : "solid");
-      }
-    };
-
-    apply();
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored === "solid" || stored === "night") {
+      setTheme(stored);
+    }
   }, []);
 
   const toggleTheme = useCallback(() => {

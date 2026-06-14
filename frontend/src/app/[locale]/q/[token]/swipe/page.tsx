@@ -155,6 +155,7 @@ export default function SwipePage() {
       <div className={`min-h-[100svh] flex items-center justify-center ${env.page} p-4`}>
         <ThemeToggle theme={theme} onToggle={toggleTheme} />
         <div
+          role="alert"
           className={`max-w-sm w-full rounded-lg border p-6 text-center ${
             theme === "night"
               ? "border-red-500/30 bg-red-500/10"
@@ -169,7 +170,11 @@ export default function SwipePage() {
             {error}
           </p>
           <button
-            className="px-4 py-2 rounded btn-warm text-white text-sm font-semibold"
+            className={`px-4 py-2 rounded btn-warm text-white text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+              theme === "night"
+                ? "focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]"
+                : "focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]"
+            }`}
             onClick={() => { setError(null); loadNextQuestion(); }}
           >
             Zkusit znovu
@@ -204,6 +209,13 @@ export default function SwipePage() {
   return (
     <div className={`h-[100svh] ${env.page} flex flex-col items-center justify-center p-4`}>
       <ThemeToggle theme={theme} onToggle={toggleTheme} />
+
+      {/* Perzistentní live region — oznámí čtečce text nové otázky.
+          Musí být mimo SwipeCard i AnimatePresence, jinak by se při výměně
+          otázky odmountovala a oznámení by se nespustilo. */}
+      <div className="sr-only" role="status" aria-live="polite">
+        {currentQuestion.text}
+      </div>
 
       {/* Swipe Tutorial Overlay */}
       <AnimatePresence>

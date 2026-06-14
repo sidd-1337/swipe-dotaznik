@@ -73,7 +73,7 @@ export default function InfoTooltip({ text, size = 14 }: InfoTooltipProps) {
         onClick={() => setOpen(!open)}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
-        className="inline-flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors ml-1 focus:outline-none"
+        className="inline-flex items-center justify-center text-gray-500 hover:text-gray-600 transition-colors ml-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
         aria-label="Info"
       >
         <Info style={{ width: size, height: size }} />
