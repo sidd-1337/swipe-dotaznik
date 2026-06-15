@@ -14,9 +14,19 @@ class Settings(BaseSettings):
     #   DATABASE_URL=postgresql://postgres:heslo@postgres.railway.internal:5432/railway
     DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/swipe_dotaznik"
 
-    # Railway: vygenerovat pomocí: openssl rand -hex 32
+    # Pozn.: SECRET_KEY se po přechodu na RS256 už k podpisu JWT nepoužívá;
+    # ponecháno kvůli zpětné kompatibilitě stávajících .env souborů.
     SECRET_KEY: str = "change-me-in-production-use-openssl-rand-hex-32"
-    ALGORITHM: str = "HS256"
+
+    # JWT podpis: RS256 (asymetrický) — podpis privátním, ověření veřejným klíčem.
+    # Lokálně: klíče v souborech (vygeneruj: python scripts/generate_jwt_keys.py).
+    # Produkce (Railway): vlož celé PEM do JWT_PRIVATE_KEY / JWT_PUBLIC_KEY
+    # (inline PEM má přednost před cestou k souboru).
+    ALGORITHM: str = "RS256"
+    JWT_PRIVATE_KEY: str = ""
+    JWT_PUBLIC_KEY: str = ""
+    JWT_PRIVATE_KEY_PATH: str = "keys/jwt_private.pem"
+    JWT_PUBLIC_KEY_PATH: str = "keys/jwt_public.pem"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
