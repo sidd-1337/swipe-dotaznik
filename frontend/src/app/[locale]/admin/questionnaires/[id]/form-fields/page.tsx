@@ -205,8 +205,11 @@ export default function FormFieldsPage() {
                   className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
                 />
               </div>
-              <div className="col-span-1 flex items-center gap-2 pt-6">
-                <label className="flex items-center gap-1 cursor-pointer">
+              <div className="col-span-1">
+                <label className="block text-xs text-text-secondary mb-1">
+                  {t("required")}
+                </label>
+                <label className="flex items-center h-9 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={f.is_required}
@@ -215,7 +218,6 @@ export default function FormFieldsPage() {
                     }
                     className={clsx("text-primary focus:ring-primary rounded", night ? "[color-scheme:dark] focus:ring-offset-[#16151f]" : "focus:ring-offset-white")}
                   />
-                  <span className="text-xs text-text-secondary">*</span>
                 </label>
               </div>
               <div className="col-span-1 pt-5">

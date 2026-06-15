@@ -472,8 +472,9 @@ function OverviewTab({
 
       {/* Engagement correlation */}
       <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
-        <h3 className="font-semibold text-text-primary mb-4">
+        <h3 className="font-semibold text-text-primary mb-4 flex items-center">
           {t("engagementCorrelation.title")}
+          <InfoTooltip text={t("tooltips.engagementCorrelation")} />
         </h3>
         {eng && eng.pearson_r !== null && scatterPoints.length >= 2 ? (
           <>

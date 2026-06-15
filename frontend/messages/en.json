@@ -79,7 +79,15 @@
     "editQuestions": "Edit Questions",
     "fieldChoices": "Choices (for {type})",
     "addChoice": "Add choice",
-    "choicePlaceholder": "Choice {n}"
+    "choicePlaceholder": "Choice {n}",
+    "tooltips": {
+      "scoreYes": "Points credited for a Yes answer. Summed across items into the raw score.",
+      "scoreNo": "Points for a No answer. Usually 0; a negative value reverses the item.",
+      "scoreUnknown": "Points for a Don't know answer (swipe up). Typically 0 — counts as neither agreement nor disagreement.",
+      "discrimination": "Parameter a (discrimination): how sharply the item separates respondents around its difficulty. Higher a = more sensitive item.",
+      "difficulty": "Parameter b (difficulty): the trait level (theta) at which the probability of agreement is 50%. Higher b = harder item.",
+      "guessing": "Parameter c (guessing): the lower asymptote of the agreement probability (0–1) — the chance of agreement even at very low theta. Usually 0 for attitudinal items."
+    }
   },
   "swipe": {
     "yes": "Yes",
@@ -257,7 +265,8 @@
     },
     "noData": "No data to analyze. Complete some questionnaire responses first.",
     "tooltips": {
-      "theta": "Theta is an estimate of the respondent's latent trait (ability) on a standardized scale. Higher value = stronger manifestation of the measured construct.",
+      "theta": "Theta (θ) is an estimate of the respondent's latent (hidden) trait, which the questionnaire measures but cannot be observed directly; it is inferred from the response pattern using an item response theory model (3PL IRT). The scale is standardized around 0; higher = stronger manifestation of the measured construct, lower = weaker. Values roughly range from −3 to +3.",
+      "engagementCorrelation": "Each point is one evaluable respondent: the horizontal axis is the raw score (unweighted point sum), the vertical axis the engagement score (the same score weighted by swipe-gesture certainty). Points near the diagonal mean the two scores agree; larger deviations suggest gesture decisiveness reorders respondents. Pearson r summarizes the strength of the relationship.",
       "cronbachAlpha": "A measure of internal consistency of the test. Values above 0.7 are considered acceptable, above 0.9 excellent.",
       "sem": "Standard Error of Measurement indicates the precision of the score. Lower value = more precise measurement.",
       "tif": "Shows how much information the test provides at different theta levels. Higher value = more precise measurement at that level.",

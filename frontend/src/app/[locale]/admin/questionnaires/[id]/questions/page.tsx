@@ -23,6 +23,7 @@ import IconButton from "@/components/ui/IconButton";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { CardSkeleton } from "@/components/ui/Skeleton";
 import { useAdminTheme } from "@/lib/adminTheme";
+import InfoTooltip from "@/components/ui/InfoTooltip";
 
 export default function QuestionsPage() {
   const t = useTranslations("admin");
@@ -318,8 +319,9 @@ export default function QuestionsPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-xs text-text-secondary mb-1">
+                      <label className="flex items-center text-xs text-text-secondary mb-1">
                         {t("scoreYes")}
+                        <InfoTooltip text={t("tooltips.scoreYes")} size={12} />
                       </label>
                       <input
                         type="number"
@@ -334,8 +336,9 @@ export default function QuestionsPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-text-secondary mb-1">
+                      <label className="flex items-center text-xs text-text-secondary mb-1">
                         {t("scoreNo")}
+                        <InfoTooltip text={t("tooltips.scoreNo")} size={12} />
                       </label>
                       <input
                         type="number"
@@ -350,8 +353,9 @@ export default function QuestionsPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-text-secondary mb-1">
+                      <label className="flex items-center text-xs text-text-secondary mb-1">
                         {t("scoreUnknown")}
+                        <InfoTooltip text={t("tooltips.scoreUnknown")} size={12} />
                       </label>
                       <input
                         type="number"
@@ -388,8 +392,9 @@ export default function QuestionsPage() {
                   {expandedIrt === q.id && (
                     <div className={clsx("grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl", night ? "bg-white/5" : "bg-slate-50")}>
                       <div>
-                        <label className="block text-xs text-text-secondary mb-1">
+                        <label className="flex items-center text-xs text-text-secondary mb-1">
                           {t("discrimination")}
+                          <InfoTooltip text={t("tooltips.discrimination")} size={12} />
                         </label>
                         <input
                           type="number"
@@ -405,8 +410,9 @@ export default function QuestionsPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs text-text-secondary mb-1">
+                        <label className="flex items-center text-xs text-text-secondary mb-1">
                           {t("difficulty")}
+                          <InfoTooltip text={t("tooltips.difficulty")} size={12} />
                         </label>
                         <input
                           type="number"
@@ -421,8 +427,9 @@ export default function QuestionsPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs text-text-secondary mb-1">
+                        <label className="flex items-center text-xs text-text-secondary mb-1">
                           {t("guessing")}
+                          <InfoTooltip text={t("tooltips.guessing")} size={12} />
                         </label>
                         <input
                           type="number"

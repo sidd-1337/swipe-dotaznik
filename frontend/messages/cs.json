@@ -70,7 +70,7 @@
     "fieldLabel": "Popis pole",
     "fieldType": "Typ pole",
     "required": "Povinné",
-    "placeholder": "Zástupný text",
+    "placeholder": "Popisek",
     "createdAt": "Vytvořeno",
     "noQuestionnaires": "Zatím nemáte žádné dotazníky",
     "createFirst": "Vytvořte svůj první dotazník",
@@ -79,7 +79,15 @@
     "editQuestions": "Upravit otázky",
     "fieldChoices": "Nabídka voleb (pro {type})",
     "addChoice": "Přidat volbu",
-    "choicePlaceholder": "Volba {n}"
+    "choicePlaceholder": "Volba {n}",
+    "tooltips": {
+      "scoreYes": "Počet bodů, který se respondentovi připíše za odpověď Ano. Body se sčítají přes položky do hrubého skóre.",
+      "scoreNo": "Počet bodů za odpověď Ne. Obvykle 0; záporná hodnota položku obrací (reverzní položka).",
+      "scoreUnknown": "Počet bodů za odpověď Nevím (swipe nahoru). Typicky 0 — nezapočítává se jako souhlas ani nesouhlas.",
+      "discrimination": "Parametr a (diskriminace): jak ostře položka rozlišuje respondenty kolem své obtížnosti. Vyšší a = citlivější položka.",
+      "difficulty": "Parametr b (obtížnost): úroveň vlastnosti (theta), při níž je pravděpodobnost souhlasu 50 %. Vyšší b = obtížnější položka.",
+      "guessing": "Parametr c (hádání): dolní asymptota pravděpodobnosti souhlasu (0–1) — šance na souhlas i při velmi nízké theta. U postojových položek bývá 0."
+    }
   },
   "swipe": {
     "yes": "Ano",
@@ -257,7 +265,8 @@
     },
     "noData": "Žádná data k analýze. Nejprve je potřeba získat dokončené odpovědi.",
     "tooltips": {
-      "theta": "Theta je odhad latentní vlastnosti (schopnosti) respondenta na standardizované škále. Vyšší hodnota = silnější projev měřeného konstruktu.",
+      "theta": "Theta (θ) je odhad latentní (skryté) vlastnosti respondenta, kterou dotazník měří, ale nelze ji pozorovat přímo; odvozuje se ze vzorce odpovědí modelem teorie odpovědi na položku (3PL IRT). Škála je standardizovaná se středem 0; vyšší hodnota = silnější projev měřeného konstruktu, nižší = slabší. Hodnoty se zhruba pohybují od −3 do +3.",
+      "engagementCorrelation": "Každý bod je jeden vyhodnotitelný respondent: vodorovná osa je hrubé skóre (nevážený součet bodů), svislá osa engagement skóre (totéž skóre vážené jistotou swipe gesta). Body blízko diagonály znamenají shodu obou skóre; větší odchylky naznačují, že rozhodnost gesta mění pořadí respondentů. Pearsonovo r shrnuje sílu vztahu.",
       "cronbachAlpha": "Míra vnitřní konzistence testu. Hodnoty nad 0.7 se považují za přijatelné, nad 0.9 za vynikající.",
       "sem": "Standardní chyba měření udává přesnost skóre. Menší hodnota = přesnější měření.",
       "tif": "Ukazuje, kolik informace test poskytuje na různých úrovních theta. Čím vyšší hodnota, tím přesněji test měří na dané úrovni.",

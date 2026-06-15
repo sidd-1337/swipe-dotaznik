@@ -180,8 +180,10 @@ def export_csv(
         raise ForbiddenError()
 
     csv_content = generate_csv(db, questionnaire_id)
+    # UTF-8 BOM (utf-8-sig) + charset, aby Excel (CZ/Windows) četl diakritiku správně.
+    csv_bytes = csv_content.encode("utf-8-sig")
     return StreamingResponse(
-        iter([csv_content]),
-        media_type="text/csv",
+        iter([csv_bytes]),
+        media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f"attachment; filename=results_{questionnaire_id}.csv"},
     )
