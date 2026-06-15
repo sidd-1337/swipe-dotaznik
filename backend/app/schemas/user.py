@@ -15,6 +15,7 @@ class UserUpdate(BaseModel):
     full_name: str | None = None
     role: str | None = None
     is_active: bool | None = None
+    password: str | None = None
 
 
 class UserResponse(BaseModel):

@@ -35,8 +35,12 @@ def update_user(user_id: str, data: UserUpdate, db: Session = Depends(get_db), _
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise NotFoundError("User not found")
-    for field, value in data.model_dump(exclude_unset=True).items():
+    update_data = data.model_dump(exclude_unset=True)
+    new_password = update_data.pop("password", None)
+    for field, value in update_data.items():
         setattr(user, field, value)
+    if new_password:
+        user.password_hash = hash_password(new_password)
     db.commit()
     db.refresh(user)
     return user

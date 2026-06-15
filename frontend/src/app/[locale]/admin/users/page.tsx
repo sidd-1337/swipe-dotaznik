@@ -26,6 +26,8 @@ export default function UsersPage() {
     full_name: "",
     role: "psychologist",
   });
+  const [pwUserId, setPwUserId] = useState<string | null>(null);
+  const [pwValue, setPwValue] = useState("");
 
   // Vstupní pole musí mít explicitní noční styl, jinak nativní prvky zůstanou
   // bílé a nečitelné. Geometrie (padding, rounded) se přidává u konkrétního pole.
@@ -76,6 +78,18 @@ export default function UsersPage() {
       toast.success(updated.is_active ? "Aktivováno" : "Deaktivováno");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Změna se nezdařila.");
+    }
+  };
+
+  const changePassword = async (user: User, e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.patch<User>(`/users/${user.id}`, { password: pwValue });
+      setPwUserId(null);
+      setPwValue("");
+      toast.success("Heslo změněno");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Změna hesla selhala.");
     }
   };
 
@@ -252,16 +266,73 @@ export default function UsersPage() {
                   </span>
                 </td>
                 <td className="p-4">
-                  <button
-                    type="button"
-                    onClick={() => toggleActive(user)}
-                    className={clsx(
-                      "text-sm text-text-secondary hover:text-text-primary rounded",
-                      focusRing
-                    )}
-                  >
-                    {user.is_active ? "Deaktivovat" : "Aktivovat"}
-                  </button>
+                  {pwUserId === user.id ? (
+                    <form
+                      onSubmit={(e) => changePassword(user, e)}
+                      className="flex flex-wrap items-center gap-2"
+                    >
+                      <input
+                        type="password"
+                        value={pwValue}
+                        onChange={(e) => setPwValue(e.target.value)}
+                        placeholder="Nové heslo"
+                        required
+                        autoFocus
+                        className={clsx("px-3 py-1.5 rounded-lg text-sm", fieldClass)}
+                      />
+                      <button
+                        type="submit"
+                        className={clsx(
+                          "text-sm font-medium rounded",
+                          focusRing,
+                          night ? "text-amber-400 hover:text-amber-300" : "text-amber-600 hover:text-amber-700"
+                        )}
+                      >
+                        Uložit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPwUserId(null);
+                          setPwValue("");
+                        }}
+                        className={clsx(
+                          "text-sm text-text-secondary hover:text-text-primary rounded",
+                          focusRing
+                        )}
+                      >
+                        Zrušit
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPwUserId(user.id);
+                          setPwValue("");
+                        }}
+                        className={clsx(
+                          "text-sm font-medium rounded",
+                          focusRing,
+                          night ? "text-amber-400 hover:text-amber-300" : "text-amber-600 hover:text-amber-700"
+                        )}
+                      >
+                        Změnit heslo
+                      </button>
+                      <span aria-hidden="true" className="text-text-secondary">·</span>
+                      <button
+                        type="button"
+                        onClick={() => toggleActive(user)}
+                        className={clsx(
+                          "text-sm text-text-secondary hover:text-text-primary rounded",
+                          focusRing
+                        )}
+                      >
+                        {user.is_active ? "Deaktivovat" : "Aktivovat"}
+                      </button>
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}
