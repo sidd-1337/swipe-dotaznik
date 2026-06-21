@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 class AnswerSubmit(BaseModel):
     question_id: str
-    response: str  # "yes", "no", "dk"
+    response: Literal["yes", "no", "dk"]
     swipe_distance: float | None = None
     swipe_velocity: float | None = None
     input_method: Literal["swipe", "button"] | None = None

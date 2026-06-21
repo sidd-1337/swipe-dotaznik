@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
-from app.core.exceptions import ForbiddenError, NotFoundError
+from app.core.exceptions import BadRequestError, ForbiddenError, NotFoundError
 from app.database import get_db
 from app.models.question import Question
 from app.models.questionnaire import Questionnaire
@@ -103,6 +103,9 @@ def update_question(
     _check_owner(q, current_user)
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(question, field, value)
+    # Explicitní null v PATCH těle by přepsal NOT NULL sloupec a shodil commit na 500.
+    if question.irt_model not in ("1PL", "2PL", "3PL"):
+        raise BadRequestError("irt_model musí být 1PL, 2PL nebo 3PL")
     question.irt_discrimination, question.irt_guessing = _normalize_params(
         question.irt_model, question.irt_discrimination, question.irt_guessing
     )

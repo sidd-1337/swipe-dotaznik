@@ -240,9 +240,9 @@ export default function SwipeTutorial({
               theme === "night"
                 ? "focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]"
                 : "focus-visible:ring-amber-500 focus-visible:ring-offset-white"
-            } ${step >= 3 ? "btn-warm text-white" : tt.btnIdle}`}
+            } ${step >= numSteps ? "btn-warm text-white" : tt.btnIdle}`}
           >
-            {step >= 3 ? t("tutorial.start") : t("tutorial.skip")}
+            {step >= numSteps ? t("tutorial.start") : t("tutorial.skip")}
           </button>
         </div>
       </div>

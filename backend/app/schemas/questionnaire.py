@@ -1,6 +1,19 @@
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
+
+
+def _validate_screening(cut_points, category_labels, ci_multiplier):
+    """Invarianty cut-point screeningu: cut_points striktně vzestupné, počet štítků
+    o jedna vyšší než počet hranic a kladný násobitel CI (ci_multiplier <= 0 by
+    zhroutil interval θ ± k·SE a test by se ukončil hned po minimu položek)."""
+    if cut_points is not None:
+        if any(a >= b for a, b in zip(cut_points, cut_points[1:])):
+            raise ValueError("cut_points musí být striktně vzestupné")
+        if category_labels is not None and len(category_labels) != len(cut_points) + 1:
+            raise ValueError("category_labels musí mít délku len(cut_points)+1")
+    if ci_multiplier is not None and ci_multiplier <= 0:
+        raise ValueError("ci_multiplier musí být kladný (> 0)")
 
 
 class QuestionnaireCreate(BaseModel):
@@ -13,6 +26,11 @@ class QuestionnaireCreate(BaseModel):
     category_labels: list[str] | None = None
     ci_multiplier: float = 1.65
 
+    @model_validator(mode="after")
+    def _check_screening(self):
+        _validate_screening(self.cut_points, self.category_labels, self.ci_multiplier)
+        return self
+
 
 class QuestionnaireUpdate(BaseModel):
     title: str | None = None
@@ -24,6 +42,11 @@ class QuestionnaireUpdate(BaseModel):
     cut_points: list[float] | None = None
     category_labels: list[str] | None = None
     ci_multiplier: float | None = None
+
+    @model_validator(mode="after")
+    def _check_screening(self):
+        _validate_screening(self.cut_points, self.category_labels, self.ci_multiplier)
+        return self
 
 
 class QuestionnaireResponse(BaseModel):

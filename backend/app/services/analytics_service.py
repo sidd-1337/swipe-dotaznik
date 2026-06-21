@@ -105,7 +105,7 @@ def compute_analytics(db: Session, questionnaire_id: str) -> dict:
         "engagement_correlation": _engagement_correlation(db, questionnaire_id, question_map),
         "is_adaptive": is_adaptive,
         "mode": "irt" if use_irt else "classical",
-        "classification": _classification(db, questionnaire_id, questionnaire) if cut_points else None,
+        "classification": _classification(db, questionnaire_id, questionnaire) if (cut_points and is_adaptive) else None,
     }
 
 
