@@ -3,10 +3,10 @@
 Ověřuje:
 - round-trip access/refresh tokenu (sub, type)
 - hlavička algoritmu je RS256
-- expirovaný token → None
-- alg:none token → None (odmítnutí "none" útoku)
-- HS256 token podepsaný VEŘEJNÝM klíčem → None (odmítnutí záměny algoritmu, NF-08)
-- token podepsaný cizím privátním klíčem → None
+- expirovaný token vrací None
+- alg:none token vrací None (odmítnutí "none" útoku)
+- HS256 token podepsaný VEŘEJNÝM klíčem vrací None (odmítnutí záměny algoritmu, NF-08)
+- token podepsaný cizím privátním klíčem vrací None
 """
 
 import base64
@@ -102,7 +102,7 @@ forged_hs = f"{_hdr}.{_pld}.{_sig}"
 T.check(
     decode_token(forged_hs) is None,
     "HS256-token (HMAC z veřejného klíče) → None (NF-08)",
-    "HS256 záměna algoritmu NEodmítnuta — KRITICKÉ!",
+    "HS256 záměna algoritmu NEodmítnuta: KRITICKÉ!",
 )
 
 # Token podepsaný cizím privátním klíčem

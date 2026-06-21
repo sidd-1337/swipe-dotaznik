@@ -4,7 +4,7 @@ souboru s metadaty (git commit, timestamp, dataset). Slouží jako
 auditní stopa pro pozdější srovnání (compare_analytics_snapshots.py)
 a empirickou validaci v textu thesis.
 
-Snapshot je gitignored — viz .gitignore patterns
+Snapshot je gitignored; viz .gitignore patterns
 `backend/tests/snapshots/analytics_*.json`. Skript je commit-nutý jako
 reprodukční nástroj.
 

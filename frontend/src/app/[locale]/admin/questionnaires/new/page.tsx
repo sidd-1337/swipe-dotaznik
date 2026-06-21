@@ -8,6 +8,8 @@ import { api } from "@/lib/api";
 import type { Questionnaire } from "@/types";
 import { ArrowLeft } from "lucide-react";
 import { useAdminTheme } from "@/lib/adminTheme";
+import CutPointFields, { parseCutPoints, parseLabels } from "@/components/admin/CutPointFields";
+import InfoTooltip from "@/components/ui/InfoTooltip";
 
 export default function NewQuestionnairePage() {
   const t = useTranslations("admin");
@@ -22,6 +24,11 @@ export default function NewQuestionnairePage() {
   const [description, setDescription] = useState("");
   const [isAdaptive, setIsAdaptive] = useState(true);
   const [maxQuestions, setMaxQuestions] = useState<number | "">("");
+  const [allowDk, setAllowDk] = useState(true);
+  const [enableClass, setEnableClass] = useState(false);
+  const [cutPointsStr, setCutPointsStr] = useState("");
+  const [labelsStr, setLabelsStr] = useState("");
+  const [ciMult, setCiMult] = useState<number | "">(1.65);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,11 +49,16 @@ export default function NewQuestionnairePage() {
     setLoading(true);
     setError(null);
     try {
+      const useClass = isAdaptive && enableClass;
       const q = await api.post<Questionnaire>("/questionnaires", {
         title,
         description: description || null,
         is_adaptive: isAdaptive,
         max_questions: maxQuestions || null,
+        allow_dk: allowDk,
+        cut_points: useClass ? parseCutPoints(cutPointsStr) : null,
+        category_labels: useClass ? parseLabels(labelsStr) : null,
+        ci_multiplier: useClass && ciMult ? ciMult : 1.65,
       });
       router.push(`/${locale}/admin/questionnaires/${q.id}/questions`);
     } catch (err) {
@@ -139,25 +151,49 @@ export default function NewQuestionnairePage() {
           </div>
         </div>
 
-        {isAdaptive && (
-          <div>
-            <label className="block text-sm font-medium text-text-primary mb-1">
-              {t("maxQuestions")} (volitelné)
-            </label>
+        <div>
+          <label className="block text-sm font-medium text-text-primary mb-1">
+            {t("maxQuestions")} (volitelné)
+          </label>
+          <input
+            type="number"
+            value={maxQuestions}
+            onChange={(e) =>
+              setMaxQuestions(e.target.value ? parseInt(e.target.value) : "")
+            }
+            min={1}
+            className={clsx("w-32 px-4 py-3 rounded-xl", fieldClass)}
+            placeholder={t("noLimit")}
+          />
+          <p className="text-xs text-text-secondary mt-1">
+            {t("maxQuestionsHint")}{isAdaptive ? ` ${t("maxQuestionsAdaptiveHint")}` : ""}
+          </p>
+        </div>
+
+        <div className="flex items-center">
+          <label className="flex items-center gap-2 cursor-pointer select-none">
             <input
-              type="number"
-              value={maxQuestions}
-              onChange={(e) =>
-                setMaxQuestions(e.target.value ? parseInt(e.target.value) : "")
-              }
-              min={1}
-              className={clsx("w-32 px-4 py-3 rounded-xl", fieldClass)}
-              placeholder="Bez limitu"
+              type="checkbox"
+              checked={allowDk}
+              onChange={(e) => setAllowDk(e.target.checked)}
+              className={clsx("w-4 h-4 rounded border-border-card text-primary focus:ring-2 focus:ring-primary", night ? "[color-scheme:dark]" : "")}
             />
-            <p className="text-xs text-text-secondary mt-1">
-              Maximální počet otázek, které respondent dostane (IRT vybere nejrelevantnější)
-            </p>
-          </div>
+            <span className="text-sm font-medium text-text-primary">{t("allowDk")}</span>
+          </label>
+          <InfoTooltip text={t("tooltips.allowDk")} size={13} />
+        </div>
+
+        {isAdaptive && (
+          <CutPointFields
+            enabled={enableClass}
+            setEnabled={setEnableClass}
+            cutPoints={cutPointsStr}
+            setCutPoints={setCutPointsStr}
+            labels={labelsStr}
+            setLabels={setLabelsStr}
+            ciMultiplier={ciMult}
+            setCiMultiplier={setCiMult}
+          />
         )}
 
         <div className="flex justify-end gap-3 pt-4">

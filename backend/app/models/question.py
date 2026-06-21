@@ -20,7 +20,10 @@ class Question(Base):
     score_no: Mapped[float] = mapped_column(Float, default=0.0)
     score_unknown: Mapped[float] = mapped_column(Float, default=0.5)
 
-    # IRT parameters (3PL model)
+    # IRT model & parameters. The engine is model-agnostic (it always uses the
+    # stored a/b/c); irt_model just records which model was chosen so the editor
+    # can show/lock the relevant parameters. 1PL → a=1, c=0; 2PL → c=0; 3PL → free.
+    irt_model: Mapped[str] = mapped_column(String(3), default="2PL")        # "1PL" | "2PL" | "3PL"
     irt_difficulty: Mapped[float] = mapped_column(Float, default=0.0)       # b parameter
     irt_discrimination: Mapped[float] = mapped_column(Float, default=1.0)   # a parameter
     irt_guessing: Mapped[float] = mapped_column(Float, default=0.0)         # c parameter

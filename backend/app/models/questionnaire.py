@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -17,6 +17,18 @@ class Questionnaire(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_adaptive: Mapped[bool] = mapped_column(Boolean, default=True)
     max_questions: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Nabízet respondentovi odpověď „Nevím" (DK / swipe nahoru). Default True =
+    # stávající chování. Vypnuto u nástrojů s pevně ano/ne formou (např. CES-D).
+    allow_dk: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    # Screening klasifikace (volitelná, po vzoru CATO): hranice na škále θ a názvy
+    # kategorií. Adaptivní test se ukončí, jakmile interval θ ± ci_multiplier·SE
+    # neprotíná žádný cut-point (osobu lze spolehlivě zařadit). category_labels má
+    # mít délku len(cut_points)+1. Prázdné/None = klasifikace vypnutá.
+    cut_points: Mapped[list[float] | None] = mapped_column(JSON, nullable=True)
+    category_labels: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    ci_multiplier: Mapped[float] = mapped_column(Float, default=1.65)  # 1.65 = 90% CI
+
     share_token: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)

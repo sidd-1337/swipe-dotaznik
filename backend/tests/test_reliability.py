@@ -3,10 +3,10 @@ Test 4: Cronbach's alpha and Standard Error of Measurement.
 
 Verifies:
 - α = (k/(k−1)) · (1 − Σσ²ᵢ / σ²ₜ) formula against manual matrix calculation
-- Perfect reliability (identical items) → α = 1.0
+- Perfect reliability (identical items) gives α = 1.0
 - Random data → low α
 - Known textbook example with step-by-step calculation
-- SEM = SD × √(1 − α) relationship
+- SEM = SD × √(1 − α) relationship (SEM derived from SD and alpha)
 - Point-biserial correlation (corrected item-total) with manual numpy verification
 """
 
@@ -19,7 +19,7 @@ T = TestRunner("reliability")
 from app.services.analytics_service import _point_biserial
 
 # ══════════════════════════════════════════════════════════════
-T.section("TEST: CRONBACH'S ALPHA — α = (k/(k−1)) · (1 − Σσ²ᵢ / σ²ₜ)")
+T.section("TEST: CRONBACH'S ALPHA, α = (k/(k−1)) · (1 − Σσ²ᵢ / σ²ₜ)")
 # ══════════════════════════════════════════════════════════════
 
 T.subsection("Perfect reliability (identical items)")
@@ -60,7 +60,7 @@ T.detail(f"Random matrix: {matrix_random.shape[0]}×{k}")
 T.detail(f"Alpha = {alpha_r:.4f}")
 T.check(alpha_r < 0.5, f"Random data → low α = {alpha_r:.4f}", f"Too high for random: {alpha_r}")
 
-T.subsection("Textbook example — step-by-step")
+T.subsection("Textbook example: step-by-step")
 
 matrix_tb = np.array([
     [4, 3, 5, 4, 5],
@@ -110,7 +110,7 @@ class MockAnswerPB:
         self.response = response
         self.fuzzy_certainty = certainty
 
-T.subsection("Positive correlation — manual numpy verification")
+T.subsection("Positive correlation: manual numpy verification")
 
 q = MockQuestionPB(score_yes=1.0, score_no=0.0)
 answers_pb = [
@@ -135,14 +135,14 @@ T.detail(f"Manual r = {manual_pb:.6f}")
 T.check(abs(pb - manual_pb) < 1e-10, f"Matches manual: r = {pb:.4f}", f"Mismatch: {pb} vs {manual_pb}")
 T.check(pb > 0, f"Positive correlation (good item): r = {pb:.4f}", f"Expected positive")
 
-T.subsection("No item variance → r = 0")
+T.subsection("No item variance gives r = 0")
 
 answers_all = [MockAnswerPB(f"s{i}", "yes") for i in range(5)]
 scores_all = {f"s{i}": float(i + 5) for i in range(5)}
 pb2 = _point_biserial(q, answers_all, scores_all)
 T.check(pb2 == 0.0, f"No variance → r = 0: {pb2}", f"Expected 0: {pb2}")
 
-T.subsection("Too few responses → r = 0")
+T.subsection("Too few responses gives r = 0")
 
 answers_few = [MockAnswerPB("s1", "yes"), MockAnswerPB("s2", "no")]
 pb3 = _point_biserial(q, answers_few, {"s1": 5.0, "s2": 3.0})

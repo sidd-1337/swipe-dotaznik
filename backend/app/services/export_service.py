@@ -1,8 +1,8 @@
 """CSV export service for questionnaire results.
 
 Mirrors the analytics-service split: every per-question and per-session
-score is reported twice — unweighted (`base`) and fuzzy-weighted
-(`engagement`) — so that downstream consumers can run their own
+score is reported twice: unweighted (`base`) and fuzzy-weighted
+(`engagement`), so that downstream consumers can run their own
 psychometric analyses on the unweighted content score (Cortina 1993)
 without losing access to the gesture-decisiveness behavioural overlay.
 """

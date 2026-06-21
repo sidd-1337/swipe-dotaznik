@@ -375,7 +375,7 @@ function OverviewTab({
           {/* Raw score */}
           <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
             <h3 className="font-semibold text-text-primary mb-4 flex items-center">
-              {t("descriptive.title")} — {t("descriptive.scoreContent")}
+              {t("descriptive.title")}: {t("descriptive.scoreContent")}
               <InfoTooltip text={t("tooltips.scoreContent")} />
             </h3>
             <div className="grid grid-cols-2 gap-3 text-sm">
@@ -393,7 +393,7 @@ function OverviewTab({
           {/* Engagement score */}
           <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
             <h3 className="font-semibold text-text-primary mb-4 flex items-center">
-              {t("descriptive.title")} — {t("descriptive.scoreEngagement")}
+              {t("descriptive.title")}: {t("descriptive.scoreEngagement")}
               <InfoTooltip text={t("tooltips.scoreEngagement")} />
             </h3>
             <div className="grid grid-cols-2 gap-3 text-sm">
@@ -408,10 +408,11 @@ function OverviewTab({
             </div>
           </div>
 
-          {/* Theta stats */}
+          {/* Theta stats: jen u adaptivního režimu (sekvenční θ neodhaduje) */}
+          {desc.theta && (
           <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
             <h3 className="font-semibold text-text-primary mb-4 flex items-center">
-              {t("descriptive.title")} — {t("descriptive.theta")}
+              {t("descriptive.title")}: {t("descriptive.theta")}
               <InfoTooltip text={t("tooltips.theta")} />
             </h3>
             <div className="grid grid-cols-2 gap-3 text-sm">
@@ -425,6 +426,7 @@ function OverviewTab({
               <StatRow label={t("descriptive.q3")} value={desc.theta.q3.toFixed(3)} />
             </div>
           </div>
+          )}
         </div>
         </>
       ) : (
@@ -433,8 +435,37 @@ function OverviewTab({
         </div>
       )}
 
-      {/* Reliability */}
-      {rel && (
+      {/* Reliability: větveno dle režimu: classical = Cronbach α/SEM, irt = IRT reliabilita + Ø SE(θ) */}
+      {rel && rel.method === "irt" && (
+        <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
+          <h3 className="font-semibold text-text-primary mb-4">{t("reliability.irtTitle")}</h3>
+          <div className="flex items-center gap-6 flex-wrap">
+            <div>
+              <p className="text-sm text-text-secondary flex items-center">{t("reliability.irtReliability")}<InfoTooltip text={t("tooltips.irtReliability")} /></p>
+              <p className="text-3xl font-bold mt-1 text-text-primary">{(rel.reliability ?? 0).toFixed(3)}</p>
+              <span
+                className={clsx(
+                  "inline-block mt-1 px-2 py-0.5 rounded text-xs font-medium",
+                  getAlphaInterpretation(rel.reliability ?? 0).color
+                )}
+              >
+                {t(`reliability.interpretationIrt.${getAlphaInterpretation(rel.reliability ?? 0).key}`)}
+              </span>
+            </div>
+            <div className="text-sm space-y-1 text-text-secondary">
+              <p>
+                <span className="inline-flex items-center">{t("reliability.meanSe")}<InfoTooltip text={t("tooltips.meanSe")} /></span>: <strong>{(rel.mean_se ?? 0).toFixed(3)}</strong>
+              </p>
+              {rel.marginal_reliability != null && (
+                <p>{t("reliability.marginalReliability")}: <strong>{rel.marginal_reliability.toFixed(3)}</strong></p>
+              )}
+              <p>{t("reliability.nItemsAvg")}: <strong>{rel.n_items}</strong></p>
+              <p>{t("reliability.nRespondents")}: <strong>{rel.n_respondents}</strong></p>
+            </div>
+          </div>
+        </div>
+      )}
+      {rel && rel.method === "classical" && (
         <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
           <h3 className="font-semibold text-text-primary mb-4">
             {t("reliability.title")}
@@ -442,21 +473,21 @@ function OverviewTab({
           <div className="flex items-center gap-6 flex-wrap">
             <div>
               <p className="text-sm text-text-secondary flex items-center">{t("reliability.cronbachAlpha")}<InfoTooltip text={t("tooltips.cronbachAlpha")} /></p>
-              <p className="text-3xl font-bold mt-1 text-text-primary">{rel.alpha.toFixed(3)}</p>
+              <p className="text-3xl font-bold mt-1 text-text-primary">{(rel.alpha ?? 0).toFixed(3)}</p>
               <span
                 className={clsx(
                   "inline-block mt-1 px-2 py-0.5 rounded text-xs font-medium",
-                  getAlphaInterpretation(rel.alpha).color
+                  getAlphaInterpretation(rel.alpha ?? 0).color
                 )}
               >
                 {t(
-                  `reliability.interpretation.${getAlphaInterpretation(rel.alpha).key}`
+                  `reliability.interpretation.${getAlphaInterpretation(rel.alpha ?? 0).key}`
                 )}
               </span>
             </div>
             <div className="text-sm space-y-1 text-text-secondary">
               <p>
-                <span className="inline-flex items-center">{t("reliability.sem")}<InfoTooltip text={t("tooltips.sem")} /></span>: <strong>{rel.sem.toFixed(3)}</strong>
+                <span className="inline-flex items-center">{t("reliability.sem")}<InfoTooltip text={t("tooltips.sem")} /></span>: <strong>{(rel.sem ?? 0).toFixed(3)}</strong>
               </p>
               <p>
                 {t("reliability.nItems")}: <strong>{rel.n_items}</strong>
@@ -466,6 +497,37 @@ function OverviewTab({
                 <strong>{rel.n_respondents}</strong>
               </p>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Distribuce kategorií (screening, cut-pointy) */}
+      {analytics.classification && analytics.classification.categories.length > 0 && (
+        <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
+          <h3 className="font-semibold text-text-primary mb-1">{t("classification.title")}</h3>
+          <p className="text-sm text-text-secondary mb-4">
+            {t("classification.subtitle", { n: analytics.classification.n_respondents })}
+          </p>
+          <div className="space-y-2">
+            {analytics.classification.categories.map((cat) => {
+              const total = analytics.classification!.n_respondents || 1;
+              return (
+                <div key={cat.index} className="flex items-center gap-3">
+                  <span className="text-sm text-text-secondary w-40 shrink-0 truncate" title={cat.label}>
+                    {cat.label}
+                  </span>
+                  <div className={clsx("flex-1 h-7 rounded-lg overflow-hidden relative", night ? "bg-white/10" : "bg-gray-100")}>
+                    <div
+                      className="h-full rounded-lg bg-indigo-400 transition-all"
+                      style={{ width: `${(cat.count / total) * 100}%` }}
+                    />
+                    <span className={clsx("absolute inset-0 flex items-center px-2 text-xs font-medium", night ? "text-zinc-100" : "text-gray-700")}>
+                      {cat.count} · {cat.pct}%
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -503,8 +565,8 @@ function OverviewTab({
         )}
       </div>
 
-      {/* Distributions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Distributions: θ histogram jen u adaptivního režimu */}
+      <div className={clsx("grid gap-6 grid-cols-1", analytics.theta_distribution.length > 0 && "md:grid-cols-2")}>
         <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
           <h3 className="font-semibold text-text-primary mb-4 flex items-center">
             {t("distribution.scoreTitle")}
@@ -512,13 +574,15 @@ function OverviewTab({
           </h3>
           <Histogram data={analytics.score_distribution} color={night ? "#818cf8" : "#6366f1"} night={night} />
         </div>
-        <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
-          <h3 className="font-semibold text-text-primary mb-4 flex items-center">
-            {t("distribution.thetaTitle")}
-            <InfoTooltip text={t("tooltips.thetaDistribution")} />
-          </h3>
-          <Histogram data={analytics.theta_distribution} color={night ? "#a78bfa" : "#8b5cf6"} night={night} />
-        </div>
+        {analytics.theta_distribution.length > 0 && (
+          <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
+            <h3 className="font-semibold text-text-primary mb-4 flex items-center">
+              {t("distribution.thetaTitle")}
+              <InfoTooltip text={t("tooltips.thetaDistribution")} />
+            </h3>
+            <Histogram data={analytics.theta_distribution} color={night ? "#a78bfa" : "#8b5cf6"} night={night} />
+          </div>
+        )}
       </div>
 
       {/* Theta progression */}
@@ -628,7 +692,7 @@ function ItemsTab({
                   )}
                 >
                   <td className="py-3 px-4 text-text-secondary">
-                    {item.order + 1}
+                    {item.order}
                   </td>
                   <td className="py-3 px-4 text-text-primary max-w-[200px] truncate" title={item.text}>
                     {item.text}
@@ -672,7 +736,7 @@ function ItemsTab({
             return (
               <div key={rp.question_id} className="flex items-center gap-3">
                 <span className="text-xs text-text-secondary w-6 text-right shrink-0">
-                  {rp.order + 1}
+                  {rp.order}
                 </span>
                 <div className="flex-1 min-w-0">
                   <div className={clsx("flex h-6 rounded-md overflow-hidden", night ? "bg-white/10" : "bg-gray-100")}>
@@ -853,7 +917,7 @@ function IRTTab({
                     : undefined
                 }
               >
-                Q{curve.order + 1}
+                Q{curve.order}
               </button>
             );
           })}
@@ -867,7 +931,7 @@ function IRTTab({
           const iccLabel =
             visibleCurves.length === 0
               ? `ICC křivky: 0 z ${irt.icc_curves.length} položek vybráno`
-              : `ICC křivky pro ${visibleCurves.length} z ${irt.icc_curves.length} položek (${visibleCurves.map((c) => `Q${c.order + 1}`).join(", ")})`;
+              : `ICC křivky pro ${visibleCurves.length} z ${irt.icc_curves.length} položek (${visibleCurves.map((c) => `Q${c.order}`).join(", ")})`;
           return (
         <svg
           role="img"
@@ -946,7 +1010,7 @@ function IRTTab({
                       className="inline-block w-3 h-3 rounded-full mr-1"
                       style={{ backgroundColor: ICC_COLORS[idx % ICC_COLORS.length] }}
                     />
-                    Q{curve.order + 1}
+                    Q{curve.order}
                   </td>
                   <td className="py-1 px-2">{curve.a.toFixed(2)}</td>
                   <td className="py-1 px-2">{curve.b.toFixed(2)}</td>
@@ -1078,7 +1142,7 @@ function SwipeTab({
       {/* Visual comparison bars */}
       <div className="bg-surface rounded-xl border border-border-card shadow-card p-5">
         <h3 className="font-semibold text-text-primary mb-4">
-          {t("swipe.avgCertainty")} — {t("swipe.byResponse")}
+          {t("swipe.avgCertainty")}: {t("swipe.byResponse")}
         </h3>
         <div className="space-y-3">
           {responses.map((r) => {
@@ -1327,7 +1391,7 @@ function SessionList({
                           ? t("sessionTable.inputSwipe")
                           : a.input_method === "button"
                           ? t("sessionTable.inputButton")
-                          : "—"}
+                          : "-"}
                       </td>
                       <td className="py-2 text-text-secondary">
                         {a.fuzzy_certainty != null

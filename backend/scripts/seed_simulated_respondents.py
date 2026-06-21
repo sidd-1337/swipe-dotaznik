@@ -15,7 +15,7 @@ Pracuje **přímo nad DB** (bez FastAPI vrstvy), protože:
 2. HTTP stack už pokrývá `test_input_method_routing.py` (button vs
    swipe vs legacy) a `test_irt.py` (end-to-end algoritmika). Tento
    skript není test, je to data generator.
-3. Algoritmický výstup je identický — voláme stejné service funkce,
+3. Algoritmický výstup je identický, protože voláme stejné service funkce,
    jen bez JSON kola.
 
 Use:
@@ -39,6 +39,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import numpy as np
 from sqlalchemy.orm import joinedload
 
+from app.config import settings
 from app.database import SessionLocal
 from app.models.answer import Answer
 from app.models.question import Question
@@ -47,9 +48,11 @@ from app.models.respondent_session import RespondentSession
 from app.services.fuzzy_service import compute_certainty
 from app.services.irt_service import (
     build_answer_dicts,
+    ci_classifies,
     estimate_theta,
     probability_3pl,
     select_next_question,
+    standard_error,
 )
 
 
@@ -61,6 +64,10 @@ PROFILES = [
     ("fast_clicker", 10,    0.0,     1.0,       0.20,      0.85,    0.05,    0.85,   0.05,   0.15),
     ("uncertain",    10,    0.0,     0.5,       0.70,      0.35,    0.08,    0.25,   0.08,   0.30),
 ]
+
+# Ability-test populace (MaRs-IB): jediný profil, θ ~ N(0,1) přes celou banku, nízké DK.
+# Aktivuje se --theta-normal. ponytail: stejný tvar tuplu jako PROFILES, liší se jen rozdělení θ.
+MARS_PROFILE = ("mars_normal", 100, 0.0, 1.0, 0.85, 0.55, 0.10, 0.45, 0.10, 0.05)
 
 DROPOUT_PROB = 0.10        # ~10 % respondents drop out mid-session
 DROPOUT_MIN_Q = 5          # earliest drop-out point (after Q5)
@@ -141,7 +148,7 @@ def get_active_questions(db, questionnaire_id):
 def submit_answer_db(db, session, question, response, swipe_distance, swipe_velocity,
                      input_method, is_adaptive):
     """Replicates app.api.v1.respondent.submit_answer side effects in-process."""
-    # Defenzivní invariant — same as backend:
+    # Defenzivní invariant, stejně jako backend:
     if input_method == "button":
         sd, sv = None, None
         fuzzy_cert = None
@@ -215,7 +222,7 @@ def simulate_one(rng, db, questionnaire, all_questions, profile):
         response = sample_response(
             rng, target_theta,
             next_q.irt_discrimination, next_q.irt_difficulty, next_q.irt_guessing,
-            dk_rate,
+            dk_rate if questionnaire.allow_dk else 0.0,  # věrně: bez DK volby žádné „nevím"
         )
         method = sample_input_method(rng, swipe_prob)
         if method == "swipe":
@@ -236,12 +243,22 @@ def simulate_one(rng, db, questionnaire, all_questions, profile):
         answered_ids.add(next_q.id)
         answered += 1
 
+        # Adaptivní zastavení zrcadlí get_next_question v API (jinak by simulace
+        # novou logiku neukázala): po aktualizaci θ a aspoň cat_min_items položkách
+        # ukonči na přesnost (SE<práh) NEBO klasifikací (interval θ neprotíná
+        # cut-point). max_q dál horní strop.
+        if questionnaire.is_adaptive and answered >= settings.cat_min_items:
+            answered_qs = [q for q in all_questions if q.id in answered_ids]
+            se = standard_error(answered_qs, session.current_theta)
+            if ci_classifies(session.current_theta, se, questionnaire.cut_points,
+                             questionnaire.ci_multiplier) or se < settings.cat_se_stop_threshold:
+                break
+
     if drops_at is not None and answered >= drops_at:
         completed = False
-    elif answered >= max_q:
-        completed = True
     else:
-        # Ran out of questions before max_q (shouldn't normally happen)
+        # Dokončeno: dosažen strop max_q, došly položky, nebo (adaptivní) SE(θ)
+        # klesl pod práh = předčasné ukončení na přesnost.
         completed = True
     if completed:
         from datetime import datetime, timezone
@@ -250,7 +267,7 @@ def simulate_one(rng, db, questionnaire, all_questions, profile):
 
     db.commit()
 
-    # is_evaluable property — Phase 1 logic
+    # is_evaluable property: Phase 1 logic
     n_meaningful = counts["yes"] + counts["no"]
     return {
         "label": label,
@@ -269,6 +286,8 @@ def main():
     parser.add_argument("--seed", type=int, default=42, help="RNG seed (default 42).")
     parser.add_argument("--questionnaire-title", default="Burnout", help="Title substring to find the questionnaire.")
     parser.add_argument("--cleanup-only", action="store_true", help="Just remove existing simulated sessions and exit.")
+    parser.add_argument("--theta-normal", action="store_true",
+                        help="Single theta~N(0,1) population (ability tests like MaRs-IB) instead of burnout archetypes.")
     args = parser.parse_args()
 
     db = SessionLocal()
@@ -288,9 +307,10 @@ def main():
         rng = np.random.default_rng(args.seed)
 
         # Scale profile counts proportionally for non-default n
+        base_profiles = [MARS_PROFILE] if args.theta_normal else PROFILES
         scale = args.n / 100.0
         scaled_profiles = []
-        for prof in PROFILES:
+        for prof in base_profiles:
             label, n_in, *rest = prof
             scaled_profiles.append((label, max(1, int(round(n_in * scale))), *rest))
         diff = args.n - sum(p[1] for p in scaled_profiles)

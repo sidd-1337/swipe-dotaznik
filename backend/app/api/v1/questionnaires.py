@@ -31,6 +31,10 @@ def _to_response(q: Questionnaire) -> QuestionnaireResponse:
         is_active=q.is_active,
         is_adaptive=q.is_adaptive,
         max_questions=q.max_questions,
+        allow_dk=q.allow_dk,
+        cut_points=q.cut_points,
+        category_labels=q.category_labels,
+        ci_multiplier=q.ci_multiplier,
         share_token=q.share_token,
         question_count=len(q.questions),
         session_count=len(q.sessions),
@@ -63,6 +67,10 @@ def create_questionnaire(
         description=data.description,
         is_adaptive=data.is_adaptive,
         max_questions=data.max_questions,
+        allow_dk=data.allow_dk,
+        cut_points=data.cut_points,
+        category_labels=data.category_labels,
+        ci_multiplier=data.ci_multiplier,
         share_token=secrets.token_urlsafe(16),
     )
     db.add(q)

@@ -2,8 +2,8 @@
 Test: Answer.input_method storage.
 
 Verifies that the new input_method column accepts 'swipe', 'button', and
-NULL via the AnswerSubmit schema and the Answer ORM model. DB-independent —
-exercises the model and schema layers directly. The actual write path
+NULL via the AnswerSubmit schema and the Answer ORM model. DB-independent;
+it exercises the model and schema layers directly. The actual write path
 through submit_answer is exercised by test_irt.py once the backend runs.
 """
 import sys

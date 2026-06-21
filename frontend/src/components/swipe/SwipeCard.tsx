@@ -53,6 +53,7 @@ interface SwipeCardProps {
     inputMethod: "swipe" | "button"
   ) => void;
   theme?: SwipeTheme;
+  allowDk?: boolean;
 }
 
 export default function SwipeCard({
@@ -61,6 +62,7 @@ export default function SwipeCard({
   totalQuestions,
   onSwipe,
   theme = "solid",
+  allowDk = true,
 }: SwipeCardProps) {
   const ct = CARD_THEMES[theme];
   const t = useTranslations("swipe");
@@ -108,8 +110,8 @@ export default function SwipeCard({
       1
     );
 
-    // Check swipe up first (unknown)
-    if (offset.y < SWIPE_UP_THRESHOLD && absY > absX) {
+    // Check swipe up first (unknown): jen když je DK povoleno
+    if (allowDk && offset.y < SWIPE_UP_THRESHOLD && absY > absX) {
       const normDist = Math.min(Math.abs(offset.y) / 300, 1);
       const normVel = Math.min(Math.abs(velocity.y) / 2000, 1);
       onSwipe("dk", normDist, normVel, "swipe");
@@ -169,12 +171,14 @@ export default function SwipeCard({
         </motion.div>
 
         {/* Unknown overlay */}
-        <motion.div
-          className="absolute top-6 left-1/2 -translate-x-1/2 px-4 py-2 border-4 border-blue-500 text-blue-500 rounded-xl font-bold text-xl"
-          style={{ opacity: unknownOpacity }}
-        >
-          {t("dk")}
-        </motion.div>
+        {allowDk && (
+          <motion.div
+            className="absolute top-6 left-1/2 -translate-x-1/2 px-4 py-2 border-4 border-blue-500 text-blue-500 rounded-xl font-bold text-xl"
+            style={{ opacity: unknownOpacity }}
+          >
+            {t("dk")}
+          </motion.div>
+        )}
 
         {/* Question number */}
         <div className="text-center mb-6 mt-8">
@@ -198,7 +202,7 @@ export default function SwipeCard({
           <p className={`text-xs ${ct.hint}`}>{t("hint")}</p>
           <div className="flex justify-center gap-6 mt-3 text-xs">
             <span className={ct.arrows?.no ?? "text-red-500"}>&larr; {t("no")}</span>
-            <span className={ct.arrows?.dk ?? "text-sky-500"}>&uarr; {t("dk")}</span>
+            {allowDk && <span className={ct.arrows?.dk ?? "text-sky-500"}>&uarr; {t("dk")}</span>}
             <span className={ct.arrows?.yes ?? "text-emerald-600"}>{t("yes")} &rarr;</span>
           </div>
         </div>

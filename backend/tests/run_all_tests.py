@@ -17,6 +17,7 @@ BACKEND_DIR = os.path.dirname(TESTS_DIR)
 
 test_files = [
     ("IRT 3PL & Fisher Information", "test_irt_functions.py"),
+    ("CAT SEM Stopping (variabilní délka)", "test_cat_stopping.py"),
     ("Fuzzy Certainty (Mamdani)", "test_fuzzy_certainty.py"),
     ("Score Computation", "test_score_computation.py"),
     ("Reliability (Cronbach α, r_pb)", "test_reliability.py"),
@@ -25,6 +26,7 @@ test_files = [
     ("Descriptive Stats & Aggregations", "test_statistics.py"),
     ("Input Method Storage", "test_input_method_storage.py"),
     ("Input Method Routing (HTTP)", "test_input_method_routing.py"),
+    ("Allow DK toggle (HTTP)", "test_allow_dk.py"),
     ("Session Evaluability", "test_evaluability.py"),
     ("DK Skip in IRT", "test_dk_skip_irt.py"),
     ("Analytics API Integration", "test_analytics_api.py"),
@@ -72,8 +74,8 @@ for name, filename in test_files:
     skipped = output.count("[SKIP]")
 
     # Determine status: CRASH > FAIL > SKIP > PASS > EMPTY
-    # CRASH: subprocess died (non-zero exit) without reporting any [FAIL] —
-    # the suite lied or aborted before reporting; this is worse than a regular FAIL.
+    # CRASH: subprocess died (non-zero exit) without reporting any [FAIL].
+    # The suite lied or aborted before reporting; this is worse than a regular FAIL.
     if result.returncode != 0 and fails == 0:
         status = "CRASH"
         total_crash += 1
@@ -84,7 +86,7 @@ for name, filename in test_files:
         status = "SKIP"
         total_skip += 1
     elif passes == 0 and fails == 0:
-        # Test ran clean but emitted no markers — treat as SKIP rather than PASS.
+        # Test ran clean but emitted no markers; treat as SKIP rather than PASS.
         status = "SKIP"
         total_skip += 1
     else:
@@ -99,10 +101,10 @@ print("\n" + "=" * 70)
 print("COMBINED TEST RESULTS")
 print("=" * 70)
 print(f"\n  {'Suite':45s}  {'Pass':>5}  {'Fail':>5}  {'Status':>7}")
-print(f"  {'—'*45}  {'—'*5}  {'—'*5}  {'—'*7}")
+print(f"  {'─'*45}  {'─'*5}  {'─'*5}  {'─'*7}")
 for name, p, f, s in results:
     print(f"  {name:45s}  {p:5d}  {f:5d}  {s:>7}")
-print(f"  {'—'*45}  {'—'*5}  {'—'*5}  {'—'*7}")
+print(f"  {'─'*45}  {'─'*5}  {'─'*5}  {'─'*7}")
 overall = "PASS" if (total_fail == 0 and total_crash == 0) else ("CRASH" if total_crash > 0 else "FAIL")
 print(f"  {'TOTAL':45s}  {total_pass:5d}  {total_fail:5d}  {overall:>7}")
 
@@ -113,7 +115,7 @@ verdict = (
 )
 print(verdict)
 if total_crash > 0:
-    print(f"{total_crash} SUITE(S) CRASHED — INVESTIGATE")
+    print(f"{total_crash} SUITE(S) CRASHED: INVESTIGATE")
 elif total_fail > 0:
     print(f"{total_fail} TESTS FAILED")
 else:
@@ -122,7 +124,7 @@ else:
 # Save combined report
 report_path = os.path.join(BACKEND_DIR, "..", "test_analytics_combined_results.txt")
 with open(report_path, "w", encoding="utf-8") as f:
-    f.write("Analytics Service — Combined Test Report\n")
+    f.write("Analytics Service: Combined Test Report\n")
     f.write(f"Date: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
     f.write(
         f"Total: {total_pass}/{total} passed, {total_fail} failed, "
@@ -130,10 +132,10 @@ with open(report_path, "w", encoding="utf-8") as f:
     )
 
     f.write(f"{'Suite':45s}  {'Pass':>5}  {'Fail':>5}  {'Status':>7}\n")
-    f.write(f"{'—'*45}  {'—'*5}  {'—'*5}  {'—'*7}\n")
+    f.write(f"{'─'*45}  {'─'*5}  {'─'*5}  {'─'*7}\n")
     for name, p, fl, s in results:
         f.write(f"{name:45s}  {p:5d}  {fl:5d}  {s:>7}\n")
-    f.write(f"{'—'*45}  {'—'*5}  {'—'*5}  {'—'*7}\n")
+    f.write(f"{'─'*45}  {'─'*5}  {'─'*5}  {'─'*7}\n")
     f.write(f"{'TOTAL':45s}  {total_pass:5d}  {total_fail:5d}  {overall:>7}\n")
 
     f.write("\n" + "=" * 70 + "\n")

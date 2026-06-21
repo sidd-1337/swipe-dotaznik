@@ -390,60 +390,85 @@ export default function QuestionsPage() {
                   </button>
 
                   {expandedIrt === q.id && (
-                    <div className={clsx("grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl", night ? "bg-white/5" : "bg-slate-50")}>
+                    <div className={clsx("space-y-3 p-4 rounded-xl", night ? "bg-white/5" : "bg-slate-50")}>
                       <div>
                         <label className="flex items-center text-xs text-text-secondary mb-1">
-                          {t("discrimination")}
-                          <InfoTooltip text={t("tooltips.discrimination")} size={12} />
+                          {t("irtModel")}
+                          <InfoTooltip text={t("tooltips.irtModel")} size={12} />
                         </label>
-                        <input
-                          type="number"
-                          value={q.irt_discrimination}
+                        <select
+                          value={q.irt_model}
                           onChange={(e) =>
                             updateQuestion(q.id, {
-                              irt_discrimination:
-                                parseFloat(e.target.value) || 1.0,
+                              irt_model: e.target.value as Question["irt_model"],
                             })
                           }
-                          step="0.1"
-                          className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
-                        />
+                          className={clsx("w-full sm:w-44 px-3 py-2 rounded-lg text-sm", fieldClass)}
+                        >
+                          <option value="1PL">1PL: {t("difficulty")}</option>
+                          <option value="2PL">2PL: {t("discrimination")} + {t("difficulty")}</option>
+                          <option value="3PL">3PL: a, b, c</option>
+                        </select>
                       </div>
-                      <div>
-                        <label className="flex items-center text-xs text-text-secondary mb-1">
-                          {t("difficulty")}
-                          <InfoTooltip text={t("tooltips.difficulty")} size={12} />
-                        </label>
-                        <input
-                          type="number"
-                          value={q.irt_difficulty}
-                          onChange={(e) =>
-                            updateQuestion(q.id, {
-                              irt_difficulty: parseFloat(e.target.value) || 0.0,
-                            })
-                          }
-                          step="0.1"
-                          className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
-                        />
-                      </div>
-                      <div>
-                        <label className="flex items-center text-xs text-text-secondary mb-1">
-                          {t("guessing")}
-                          <InfoTooltip text={t("tooltips.guessing")} size={12} />
-                        </label>
-                        <input
-                          type="number"
-                          value={q.irt_guessing}
-                          onChange={(e) =>
-                            updateQuestion(q.id, {
-                              irt_guessing: parseFloat(e.target.value) || 0.0,
-                            })
-                          }
-                          step="0.01"
-                          min="0"
-                          max="1"
-                          className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
-                        />
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {q.irt_model !== "1PL" && (
+                          <div>
+                            <label className="flex items-center text-xs text-text-secondary mb-1">
+                              {t("discrimination")}
+                              <InfoTooltip text={t("tooltips.discrimination")} size={12} />
+                            </label>
+                            <input
+                              type="number"
+                              value={q.irt_discrimination}
+                              onChange={(e) =>
+                                updateQuestion(q.id, {
+                                  irt_discrimination:
+                                    parseFloat(e.target.value) || 1.0,
+                                })
+                              }
+                              step="0.1"
+                              className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
+                            />
+                          </div>
+                        )}
+                        <div>
+                          <label className="flex items-center text-xs text-text-secondary mb-1">
+                            {t("difficulty")}
+                            <InfoTooltip text={t("tooltips.difficulty")} size={12} />
+                          </label>
+                          <input
+                            type="number"
+                            value={q.irt_difficulty}
+                            onChange={(e) =>
+                              updateQuestion(q.id, {
+                                irt_difficulty: parseFloat(e.target.value) || 0.0,
+                              })
+                            }
+                            step="0.1"
+                            className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
+                          />
+                        </div>
+                        {q.irt_model === "3PL" && (
+                          <div>
+                            <label className="flex items-center text-xs text-text-secondary mb-1">
+                              {t("guessing")}
+                              <InfoTooltip text={t("tooltips.guessing")} size={12} />
+                            </label>
+                            <input
+                              type="number"
+                              value={q.irt_guessing}
+                              onChange={(e) =>
+                                updateQuestion(q.id, {
+                                  irt_guessing: parseFloat(e.target.value) || 0.0,
+                                })
+                              }
+                              step="0.01"
+                              min="0"
+                              max="1"
+                              className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}

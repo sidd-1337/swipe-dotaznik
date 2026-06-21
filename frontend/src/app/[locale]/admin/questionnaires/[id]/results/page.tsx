@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import type { ResultsSummary, SessionResult } from "@/types";
+import type { Questionnaire, ResultsSummary, SessionResult } from "@/types";
 import { ArrowLeft, Download, ChevronDown, ChevronUp, TrendingUp, Inbox } from "lucide-react";
 import clsx from "clsx";
 import PageTransition from "@/components/ui/PageTransition";
@@ -27,6 +27,7 @@ export default function ResultsPage() {
 
   const [summary, setSummary] = useState<ResultsSummary | null>(null);
   const [sessions, setSessions] = useState<SessionResult[]>([]);
+  const [questionnaire, setQuestionnaire] = useState<Questionnaire | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedSession, setExpandedSession] = useState<string | null>(null);
@@ -37,21 +38,35 @@ export default function ResultsPage() {
 
   const loadData = async () => {
     try {
-      const [summaryData, resultsData] = await Promise.all([
+      const [summaryData, resultsData, questionnaireData] = await Promise.all([
         api.get<ResultsSummary>(
           `/questionnaires/${questionnaireId}/results/summary`
         ),
         api.get<{ sessions: SessionResult[] }>(
           `/questionnaires/${questionnaireId}/results`
         ),
+        api.get<Questionnaire>(`/questionnaires/${questionnaireId}`),
       ]);
       setSummary(summaryData);
       setSessions(resultsData.sessions);
+      setQuestionnaire(questionnaireData);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Nepodařilo se načíst výsledky.");
     } finally {
       setLoading(false);
     }
+  };
+
+  // Klasifikace dle cut-pointů (zrcadlí backend classify): index = počet cut-pointů ≤ θ.
+  // Verdikt vidí jen administrátor; respondentovi se nezobrazuje.
+  const cutPoints = questionnaire?.cut_points ?? null;
+  const categoryLabels = questionnaire?.category_labels ?? null;
+  const categoryFor = (theta: number): string | null => {
+    if (!cutPoints || cutPoints.length === 0) return null;
+    const idx = cutPoints.reduce((acc, cp) => acc + (theta >= cp ? 1 : 0), 0);
+    return categoryLabels && idx < categoryLabels.length
+      ? categoryLabels[idx]
+      : `${t("category")} ${idx + 1}`;
   };
 
   const handleExportCsv = async () => {
@@ -223,6 +238,16 @@ export default function ResultsPage() {
                   <span className="text-sm text-text-secondary">
                     {t("theta")}: {s.theta.toFixed(2)}
                   </span>
+                  {s.is_completed && categoryFor(s.theta) && (
+                    <span
+                      className={clsx(
+                        "px-2 py-0.5 rounded-full text-xs font-medium",
+                        night ? "bg-indigo-400/15 text-indigo-300" : "bg-indigo-100 text-indigo-700"
+                      )}
+                    >
+                      {t("category")}: {categoryFor(s.theta)}
+                    </span>
+                  )}
                 </div>
                 {expandedSession === s.session_id ? (
                   <ChevronUp className="w-4 h-4 text-text-secondary" />

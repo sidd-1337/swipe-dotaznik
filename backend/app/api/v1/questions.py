@@ -22,6 +22,17 @@ def _check_owner(q: Questionnaire, user: User):
         raise ForbiddenError()
 
 
+def _normalize_params(model: str, a: float, c: float) -> tuple[float, float]:
+    """Sladí IRT parametry s vybraným modelem: 1PL → a=1, c=0; 2PL → c=0;
+    3PL → beze změny. Engine počítá s uloženými a/b/c, tohle jen drží konzistenci
+    s volbou modelu (žádný guessing u 1PL/2PL, fixní diskriminace u 1PL)."""
+    if model == "1PL":
+        return 1.0, 0.0
+    if model == "2PL":
+        return a, 0.0
+    return a, c
+
+
 @router.get(
     "/questionnaires/{questionnaire_id}/questions",
     response_model=list[QuestionResponse],
@@ -68,6 +79,9 @@ def create_question(
         )
         data.order_index = (max_order[0] + 1) if max_order else 1
 
+    data.irt_discrimination, data.irt_guessing = _normalize_params(
+        data.irt_model, data.irt_discrimination, data.irt_guessing
+    )
     question = Question(questionnaire_id=questionnaire_id, **data.model_dump())
     db.add(question)
     db.commit()
@@ -89,6 +103,9 @@ def update_question(
     _check_owner(q, current_user)
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(question, field, value)
+    question.irt_discrimination, question.irt_guessing = _normalize_params(
+        question.irt_model, question.irt_discrimination, question.irt_guessing
+    )
     db.commit()
     db.refresh(question)
     return question

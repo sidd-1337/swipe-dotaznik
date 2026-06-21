@@ -48,6 +48,7 @@ class QuestionnairePublicInfo(BaseModel):
     title: str
     description: str | None
     form_fields: list[FormFieldResponse]
+    allow_dk: bool = True
 
 
 class NextQuestionResponse(BaseModel):

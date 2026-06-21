@@ -5,9 +5,9 @@ Ověřuje defenzivní invariant na backendu:
 - swipe vstup: fuzzy_certainty se počítá z reálných swipe hodnot;
 - button vstup: fuzzy_certainty, swipe_distance, swipe_velocity vždy NULL,
   i kdyby request obsahoval falešné swipe hodnoty;
-- legacy vstup (bez input_method): backward compat — fuzzy se počítá jako dřív.
+- legacy vstup (bez input_method): backward compat, fuzzy se počítá jako dřív.
 
-Integration test přes HTTP — vyžaduje běžící backend. Pokud server neběží,
+Integration test přes HTTP, vyžaduje běžící backend. Pokud server neběží,
 suite se gracefully skipne.
 """
 import requests
@@ -48,9 +48,17 @@ try:
         raise SystemExit(0)
     share_token = burnout["share_token"]
 
+    # Required form fields must be supplied or /start returns 400. Fetch them
+    # from the public info endpoint and fill each required one with a dummy value
+    # (server validates only non-empty, not option membership).
+    info = requests.get(f"{BASE}/respond/{share_token}", timeout=5).json()
+    required_fields = {f["id"]: "1" for f in info.get("form_fields", []) if f.get("is_required")}
+
     def fresh_session():
         """Start a new respondent session and return (session_token, first_question_id)."""
-        r = requests.post(f"{BASE}/respond/{share_token}/start", json={"fields": {}}, timeout=5)
+        r = requests.post(
+            f"{BASE}/respond/{share_token}/start", json={"fields": required_fields}, timeout=5
+        )
         st = r.json()["session_token"]
         nq = requests.get(
             f"{BASE}/respond/{share_token}/next",
@@ -60,7 +68,7 @@ try:
         return st, nq["question_id"]
 
     # ══════════════════════════════════════════════════════════════
-    T.section("TEST: swipe vstup — fuzzy_certainty se počítá")
+    T.section("TEST: swipe vstup, fuzzy_certainty se počítá")
     # ══════════════════════════════════════════════════════════════
 
     st, qid = fresh_session()
@@ -82,7 +90,7 @@ try:
 
 
     # ══════════════════════════════════════════════════════════════
-    T.section("TEST: button vstup — fuzzy a swipe NULL")
+    T.section("TEST: button vstup, fuzzy a swipe NULL")
     # ══════════════════════════════════════════════════════════════
 
     st, qid = fresh_session()
@@ -100,7 +108,7 @@ try:
 
 
     # ══════════════════════════════════════════════════════════════
-    T.section("TEST: button + falešné swipe hodnoty — invariant")
+    T.section("TEST: button + falešné swipe hodnoty, invariant")
     # ══════════════════════════════════════════════════════════════
 
     # Defenzivní: nesprávný klient pošle swipe hodnoty s input_method=button.
@@ -119,14 +127,14 @@ try:
 
 
     # ══════════════════════════════════════════════════════════════
-    T.section("TEST: legacy klient bez input_method — backward compat")
+    T.section("TEST: legacy klient bez input_method, backward compat")
     # ══════════════════════════════════════════════════════════════
 
     st, qid = fresh_session()
     r = post_answer(share_token, st, {
         "question_id": qid, "response": "yes",
         "swipe_distance": 0.7, "swipe_velocity": 0.5,
-        # input_method neuvedeno → None
+        # input_method neuvedeno, tedy None
     })
     T.check(r.status_code == 200, "POST 200 (legacy)", f"Got {r.status_code}: {r.text[:200]}")
     data = r.json()
@@ -140,10 +148,10 @@ try:
 
 
     # ══════════════════════════════════════════════════════════════
-    T.section("TEST: swipe input s NULL hodnotami — fuzzy default 0.5")
+    T.section("TEST: swipe input s NULL hodnotami, fuzzy default 0.5")
     # ══════════════════════════════════════════════════════════════
 
-    # Edge: input_method=swipe ale swipe_distance/velocity=null. compute_certainty
+    # Edge: input_method=swipe, ale swipe_distance/velocity=null. compute_certainty
     # vrátí default 0.5 (viz fuzzy_service.py).
     st, qid = fresh_session()
     r = post_answer(share_token, st, {
@@ -161,7 +169,7 @@ try:
     )
 
 except requests.exceptions.ConnectionError:
-    print("[SKIP] Backend server not running — skipping integration tests")
+    print("[SKIP] Backend server not running; skipping integration tests")
     print("  Start: cd backend && python -m uvicorn app.main:app --port 8000")
 
 except Exception as e:

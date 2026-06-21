@@ -2,7 +2,7 @@
 Test: RespondentSession evaluability properties.
 
 Verifies n_meaningful_responses, total_assigned, and is_evaluable on
-the session model. DB-independent — uses a stub session whose `answers`
+the session model. DB-independent: uses a stub session whose `answers`
 is a plain list of objects with a `response` attribute, mirroring the
 SQLAlchemy relationship contract.
 
@@ -83,7 +83,7 @@ T.check(s4.is_evaluable is False, "is_evaluable=False (4 < threshold=5)", "Shoul
 
 
 # ══════════════════════════════════════════════════════════════
-T.section("TEST: edge — all DK")
+T.section("TEST: edge case, all DK")
 # ══════════════════════════════════════════════════════════════
 
 s5 = make_session(["dk"] * 10)
@@ -92,7 +92,7 @@ T.check(s5.is_evaluable is False, "All-DK is non-evaluable", "All-DK must be non
 
 
 # ══════════════════════════════════════════════════════════════
-T.section("TEST: edge — minimal evaluable session (3 meaningful out of 3)")
+T.section("TEST: edge case, minimal evaluable session (3 meaningful out of 3)")
 # ══════════════════════════════════════════════════════════════
 
 s6 = make_session(["yes", "no", "yes"])
@@ -102,7 +102,7 @@ T.check(s6.is_evaluable is True, "is_evaluable=True at minimum", "Should be eval
 
 
 # ══════════════════════════════════════════════════════════════
-T.section("TEST: edge — large session, sparse meaningful (10 / 30)")
+T.section("TEST: edge case, large session, sparse meaningful (10 / 30)")
 # ══════════════════════════════════════════════════════════════
 
 s7 = make_session(["yes"] * 10 + ["dk"] * 20)

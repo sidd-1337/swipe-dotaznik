@@ -7,7 +7,7 @@ fixture (tests/fixtures/golden_tif_icc.json). Any unintended change
 in `_irt_analysis`, `probability_3pl`, or `fisher_information` will
 break this test on 4-decimal precision.
 
-DB-independent and deterministic — uses the pinned question params,
+DB-independent and deterministic; uses the pinned question params,
 not a live DB load. If the fixture needs to be regenerated (e.g. the
 burnout params change deliberately), run:
     python scripts/generate_tif_icc_fixture.py
@@ -33,7 +33,7 @@ T.section("TEST: GOLDEN FIXTURE LOADS")
 # ══════════════════════════════════════════════════════════════
 
 if not os.path.exists(FIXTURE_PATH):
-    T.log_fail(f"Golden fixture missing: {FIXTURE_PATH} — run scripts/generate_tif_icc_fixture.py")
+    T.log_fail(f"Golden fixture missing: {FIXTURE_PATH}. Run scripts/generate_tif_icc_fixture.py")
     T.summary()
     sys.exit(1)
 
@@ -44,7 +44,7 @@ T.log_ok(f"Loaded golden fixture: {os.path.basename(FIXTURE_PATH)} (n_items={gol
 T.check(
     golden["n_items"] == len(BURNOUT_QUESTIONS),
     f"Fixture n_items ({golden['n_items']}) matches BURNOUT_QUESTIONS ({len(BURNOUT_QUESTIONS)})",
-    f"Mismatch: fixture={golden['n_items']}, burnout={len(BURNOUT_QUESTIONS)} — regenerate fixture",
+    f"Mismatch: fixture={golden['n_items']}, burnout={len(BURNOUT_QUESTIONS)}; regenerate fixture",
 )
 
 

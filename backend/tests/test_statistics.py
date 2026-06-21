@@ -4,17 +4,17 @@ Test: analytics service against the chunked DB-streaming API.
 The service operates only on a real SQLAlchemy `Session`, so this test
 owns its own in-memory SQLite engine, registers a minimal subset of the
 project's tables (users, questionnaires, questions, respondent_sessions,
-answers — `RespondentFormField` is intentionally excluded because it
+answers; `RespondentFormField` is intentionally excluded because it
 uses `JSONB`, which SQLite cannot create), seeds deterministic data and
 exercises every analytic function end-to-end.
 
 Sections:
-  1. Descriptive statistics — base, engagement, theta arithmetic
+  1. Descriptive statistics: base, engagement, theta arithmetic
   2. Score distribution histogram
   3. Theta distribution and progression
   4. Swipe behaviour filter (input_method = 'swipe' only)
-  5. Engagement correlation (all-button → r == 1.0; with one low-cert
-     swipe session → r < 1.0)
+  5. Engagement correlation (all-button gives r == 1.0; with one low-cert
+     swipe session r < 1.0)
   6. Item exposure (counts and rates against seeded pattern)
   7. Evaluability filter (all-DK session excluded from descriptive,
      histograms, correlation; included in item exposure)
@@ -142,16 +142,16 @@ def _answer(sid: str, qid: str, response: str, *, certainty=None,
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Seed: scenario A — main population
+# Seed: scenario A (main population)
 #   Questionnaire QA, 5 questions (binary scoring 1/0/0), 7 sessions:
-#     SA1: 5 yes  swipe cert=1.0  → evaluable, base=5, eng=5
-#     SA2: 5 yes  swipe cert=0.5  → evaluable, base=5, eng=2.5
-#     SA3: 5 no   button null    → evaluable, base=0, eng=0
-#     SA4: 5 yes  button null    → evaluable, base=5, eng=5
-#     SA5: 5 dk   button null    → NOT evaluable (n_meaningful=0)
-#     SA6: 3 yes + 2 no swipe cert=0.8 → evaluable (3 ≥ 3), base=3, eng=2.4
-#     SA7: 2 yes incomplete swipe   → not completed (excluded from
-#                                      compute_analytics base population)
+#     SA1: 5 yes  swipe cert=1.0: evaluable, base=5, eng=5
+#     SA2: 5 yes  swipe cert=0.5: evaluable, base=5, eng=2.5
+#     SA3: 5 no   button null:    evaluable, base=0, eng=0
+#     SA4: 5 yes  button null:    evaluable, base=5, eng=5
+#     SA5: 5 dk   button null:    NOT evaluable (n_meaningful=0)
+#     SA6: 3 yes + 2 no swipe cert=0.8: evaluable (3 ≥ 3), base=3, eng=2.4
+#     SA7: 2 yes incomplete swipe:  not completed (excluded from
+#                                   compute_analytics base population)
 # ──────────────────────────────────────────────────────────────────────
 
 u = _user("uA")
@@ -272,7 +272,7 @@ prog = _theta_progression(db, "qa")
 T.check(len(prog) >= 5, f"Progression has ≥5 steps, got {len(prog)}",
         f"Expected ≥5 (one per item), got {len(prog)}")
 T.check(prog[-1]["mean_theta"] > prog[0]["mean_theta"],
-        f"Mean θ rises across steps ({prog[0]['mean_theta']:.3f} → {prog[-1]['mean_theta']:.3f}) — seeded theta_after is monotone increasing",
+        f"Mean θ rises across steps ({prog[0]['mean_theta']:.3f} to {prog[-1]['mean_theta']:.3f}); seeded theta_after is monotone increasing",
         "Mean theta did not increase as expected")
 
 
@@ -295,7 +295,7 @@ T.check(abs(swipe["overall"]["avg_distance"] - 0.8) < 0.01,
         f"swipe avg_distance ≈ 0.8 (constant per seed): got {swipe['overall']['avg_distance']}",
         f"Expected 0.8, got {swipe['overall']['avg_distance']}")
 
-# DK rows in scenario A all came from button input (sA5) — they must be excluded.
+# DK rows in scenario A all came from button input (sA5); they must be excluded.
 T.check(swipe["by_response"]["dk"]["count"] == 0,
         "swipe by-response DK count = 0 (sA5 was button)",
         f"DK swipe rows leaked into aggregation: {swipe['by_response']['dk']['count']}")
@@ -307,11 +307,11 @@ T.check(swipe["by_response"]["yes"]["count"] == 15,
 
 
 # ──────────────────────────────────────────────────────────────────────
-T.section("TEST: engagement correlation — all-button population")
+T.section("TEST: engagement correlation, all-button population")
 # ──────────────────────────────────────────────────────────────────────
 
 # Build a separate questionnaire (qB) where every answer is button
-# (fuzzy_certainty NULL → engagement_score == base_score for every session).
+# (fuzzy_certainty NULL, so engagement_score == base_score for every session).
 # Vary base across sessions so std > 0; r must be exactly 1.0.
 
 uB = _user("uB")
@@ -320,7 +320,7 @@ db.add_all([uB, qB])
 qb_questions = [_question(f"qb_q{i}", "qb", order=i) for i in range(1, 6)]
 db.add_all(qb_questions)
 
-# 5 sessions, each with a different yes/no mix → varying base
+# 5 sessions, each with a different yes/no mix, so base varies
 profiles = [
     ("sB1", [("yes", None, "button")] * 5),                                    # base=5
     ("sB2", [("yes", None, "button")] * 4 + [("no", None, "button")] * 1),    # base=4
@@ -351,7 +351,7 @@ T.check(ec_btn["n"] == 5, f"n = 5 (all evaluable), got {ec_btn['n']}",
 
 
 # ──────────────────────────────────────────────────────────────────────
-T.section("TEST: engagement correlation — one low-cert swipe drops r below 1.0")
+T.section("TEST: engagement correlation, one low-cert swipe drops r below 1.0")
 # ──────────────────────────────────────────────────────────────────────
 
 # Add a 6th session with an aggressive low-certainty swipe yes pattern;
@@ -400,7 +400,7 @@ T.check(all(abs(item["rate"] - 1.0) < 1e-9 for item in exposure),
 T.section("TEST: evaluability filter")
 # ──────────────────────────────────────────────────────────────────────
 
-# sA5 (all-DK) has n_meaningful = 0 → not evaluable. It must be:
+# sA5 (all-DK) has n_meaningful = 0, so it is not evaluable. It must be:
 #   - absent from descriptive.n
 #   - absent from score_distribution count sum
 #   - absent from theta_distribution count sum

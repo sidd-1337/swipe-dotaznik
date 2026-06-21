@@ -13,6 +13,7 @@ import {
   ClipboardList,
   Eye,
   Edit,
+  Settings,
   Trash2,
   Link as LinkIcon,
   BarChart3,
@@ -303,6 +304,14 @@ export default function QuestionnairesPage() {
                         {copiedId === q.id ? tc("copied") : t("copyLink")}
                       </span>
                     </div>
+                    <IconButton
+                      icon={Settings}
+                      label={t("editSettings")}
+                      theme={theme}
+                      onClick={() =>
+                        router.push(`/${locale}/admin/questionnaires/${q.id}/edit`)
+                      }
+                    />
                     <IconButton
                       icon={Edit}
                       label={t("editQuestions")}

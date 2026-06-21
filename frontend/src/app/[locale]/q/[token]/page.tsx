@@ -105,6 +105,7 @@ export default function RespondentInfoPage() {
         "total_questions",
         String(result.total_questions)
       );
+      sessionStorage.setItem("allow_dk", String(info?.allow_dk ?? true));
       router.push(`/${locale}/q/${token}/swipe`);
     } catch {
       setError("Chyba při zahájení dotazníku");

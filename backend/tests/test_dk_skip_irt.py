@@ -4,9 +4,9 @@ Test: DK responses are missing-at-random in IRT MLE.
 Verifies:
 - response_to_numeric returns None for 'dk' (filter signal);
 - build_answer_dicts excludes DK answers from the output;
-- estimate_theta is invariant under added DK answers — an equivalent yes/no
+- estimate_theta is invariant under added DK answers, i.e. an equivalent yes/no
   profile produces the same estimate regardless of how many DKs surround it;
-- estimate_theta([]) returns the prior (0.0) — an all-DK respondent stays at
+- estimate_theta([]) returns the prior (0.0); an all-DK respondent stays at
   the centre, which the `is_evaluable` flag later filters out at the
   analytics layer;
 - DK answers do not contribute to the likelihood; Answer ORM rows remain
@@ -137,7 +137,7 @@ T.section("TEST: all-DK respondent -> theta = prior 0.0")
 
 # build_answer_dicts vrátí [] -> estimate_theta([]) -> 0.0 (prior). Tím
 # je smysluplně odlišena „žádná informace o latentní vlastnosti" od
-# skutečně neutrální vlastnosti — to v analytice řeší is_evaluable flag.
+# skutečně neutrální vlastnosti; to v analytice řeší is_evaluable flag.
 all_dk = [_MockAnswer("dk") for _ in range(15)]
 theta_alldk = estimate_theta(build_answer_dicts(all_dk))
 T.check(theta_alldk == 0.0, f"All-DK -> theta=0.0 (prior): {theta_alldk}", f"Expected 0.0, got {theta_alldk}")

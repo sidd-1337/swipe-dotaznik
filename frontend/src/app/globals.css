@@ -19,7 +19,7 @@
   }
 
   .theme-admin {
-    /* Sjednoceno s respondentským flow — teplá amber identita */
+    /* Sjednoceno s respondentským flow, teplá amber identita */
     --color-primary: 217 119 6; /* amber-600 */
     --color-primary-hover: 180 83 9; /* amber-700 */
     --color-primary-light: 254 243 199; /* amber-100 */
@@ -29,12 +29,12 @@
     --color-border-card: 231 219 201; /* teplý okraj */
   }
 
-  /* Noční varianta adminu — překlápí sémantické tokeny do tmava. Třída
+  /* Noční varianta adminu překlápí sémantické tokeny do tmava. Třída
      .theme-night se přidává na obsahový kontejner night-ready stránek (uvnitř
      .theme-admin); custom properties se dědí na potomky. Zbytek hlubokých
      stránek tak může zůstat ve světlém ostrově. */
   .theme-night {
-    --color-primary: 245 158 11; /* amber-500 — svítivější na tmavém */
+    --color-primary: 245 158 11; /* amber-500, svítivější na tmavém */
     --color-primary-hover: 251 191 36; /* amber-400 */
     --color-primary-light: 69 26 3; /* tmavý amber tint */
 
@@ -57,7 +57,7 @@
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08), 0 2px 10px rgba(0, 0, 0, 0.04);
   }
 
-  /* Noční režim — tmavé pozadí s jemným violet glow; UI prvky
+  /* Noční režim: tmavé pozadí s jemným violet glow; UI prvky
      (progress bar, chip) drží amber identitu denního režimu. */
   .night-bg {
     background-color: #0b0b12;

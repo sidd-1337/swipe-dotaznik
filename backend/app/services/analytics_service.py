@@ -30,8 +30,14 @@ from sqlalchemy.orm import Session
 
 from app.models.answer import Answer
 from app.models.question import Question
+from app.models.questionnaire import Questionnaire
 from app.models.respondent_session import RespondentSession
-from app.services.irt_service import probability_3pl, fisher_information
+from app.services.irt_service import (
+    classify,
+    fisher_information,
+    probability_3pl,
+    standard_error,
+)
 
 # Number of sessions processed per chunk for operations that require full data
 _CHUNK_SIZE = 500
@@ -59,22 +65,47 @@ def compute_analytics(db: Session, questionnaire_id: str) -> dict:
         return _empty_analytics()
 
     question_map = {q.id: q for q in questions}
+    questionnaire = db.query(Questionnaire).filter(Questionnaire.id == questionnaire_id).first()
+
+    # Režim analytiky podle administrace. θ se odhaduje jen u adaptivního testu;
+    # IRT reliabilita dává smysl jen u adaptivního výběru striktní podmnožiny banky
+    # (jinak Cronbachovo α na společné fixní formě). Cut-point dotazník je vždy IRT.
+    is_adaptive = bool(questionnaire and questionnaire.is_adaptive)
+    cut_points = questionnaire.cut_points if questionnaire else None
+    n_active = len(questions)
+    use_irt = is_adaptive and (
+        bool(cut_points)
+        or (questionnaire.max_questions is not None and questionnaire.max_questions < n_active)
+    )
 
     irt_analysis = _irt_analysis(questions)
     irt_analysis["item_exposure"] = _item_exposure(db, questionnaire_id, questions)
 
+    descriptive = _descriptive_stats(db, questionnaire_id, question_map)
+    if descriptive and not is_adaptive:
+        descriptive["theta"] = None  # sekvenční režim θ neodhaduje (samé nuly)
+
+    reliability = (
+        _irt_reliability(db, questionnaire_id, question_map)
+        if use_irt
+        else _reliability(db, questionnaire_id, questions, question_map)
+    )
+
     return {
-        "descriptive": _descriptive_stats(db, questionnaire_id, question_map),
+        "descriptive": descriptive,
         "score_distribution": _score_distribution(db, questionnaire_id, question_map),
-        "theta_distribution": _theta_distribution(db, questionnaire_id),
+        "theta_distribution": _theta_distribution(db, questionnaire_id) if is_adaptive else [],
         "item_analysis": _item_analysis(db, questionnaire_id, questions, question_map),
-        "reliability": _reliability(db, questionnaire_id, questions, question_map),
+        "reliability": reliability,
         "irt_analysis": irt_analysis,
         "swipe_behavior": _swipe_behavior(db, questionnaire_id),
-        "theta_progression": _theta_progression(db, questionnaire_id),
+        "theta_progression": _theta_progression(db, questionnaire_id) if is_adaptive else [],
         "response_patterns": _response_patterns(db, questionnaire_id, questions),
         "completion_stats": _completion_stats(db, questionnaire_id),
         "engagement_correlation": _engagement_correlation(db, questionnaire_id, question_map),
+        "is_adaptive": is_adaptive,
+        "mode": "irt" if use_irt else "classical",
+        "classification": _classification(db, questionnaire_id, questionnaire) if cut_points else None,
     }
 
 
@@ -91,6 +122,9 @@ def _empty_analytics() -> dict:
         "response_patterns": [],
         "completion_stats": None,
         "engagement_correlation": None,
+        "is_adaptive": False,
+        "mode": "classical",
+        "classification": None,
     }
 
 
@@ -118,7 +152,7 @@ def _compute_base_score(answers: list[Answer], question_map: dict) -> float:
 def _compute_engagement_score(answers: list[Answer], question_map: dict) -> float:
     """Sum of base contributions weighted by gesture decisiveness for swipe yes/no.
 
-    For DK responses the weight is forced to 1.0 — DK contributes no
+    For DK responses the weight is forced to 1.0, because DK contributes no
     content (score_unknown is typically 0), so weighting is irrelevant.
     For button input fuzzy_certainty is NULL by invariant; weight defaults
     to 1.0 (unweighted contribution). For swipe yes/no with a non-NULL
@@ -168,7 +202,7 @@ def _iter_evaluable_session_chunks(db: Session, questionnaire_id: str):
 
     `is_evaluable` is a Python property derived from `n_meaningful_responses`
     and `total_assigned`, both of which depend on the loaded `answers`
-    relationship — it cannot be expressed in SQL without redefining the
+    relationship; it cannot be expressed in SQL without redefining the
     threshold rule on the SQL side and risking divergence. We chunk the
     completed sessions and filter in Python; the property remains the
     single source of truth.
@@ -211,7 +245,7 @@ def _evaluable_session_ids(db: Session, questionnaire_id: str) -> set[str]:
 def _descriptive_stats(db: Session, questionnaire_id: str, question_map: dict) -> dict | None:
     """Compute descriptive statistics for base score, engagement score, and theta.
 
-    Restricted to evaluable sessions — a respondent who answered DK to
+    Restricted to evaluable sessions. A respondent who answered DK to
     everything (or below the meaningful-response threshold) returns
     theta = 0 from the prior, and including such sessions in central
     tendency statistics misrepresents the population.
@@ -330,7 +364,7 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
     """
     evaluable_ids = _evaluable_session_ids(db, questionnaire_id)
     if not evaluable_ids:
-        return [_empty_item(q) for q in questions]
+        return []
 
     count_rows = (
         db.query(
@@ -349,7 +383,7 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
     for row in count_rows:
         qid, resp, cnt, avg_cert, cert_cnt = row.question_id, row.response, row.cnt, row.avg_certainty, row.cert_cnt
         q_counts[qid][resp] = cnt
-        # COUNT(fuzzy_certainty) počítá jen non-NULL řádky — button odpovědi mají NULL
+        # COUNT(fuzzy_certainty) počítá jen non-NULL řádky; button odpovědi mají NULL
         if avg_cert is not None and cert_cnt > 0:
             q_counts[qid]["certainty_sum"] += avg_cert * cert_cnt
             q_counts[qid]["certainty_n"] += cert_cnt
@@ -390,8 +424,7 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
         n = yes_count + no_count + unk_count
 
         if n == 0:
-            items.append(_empty_item(q))
-            continue
+            continue  # neadministrované položky (adaptivní výběr) nevypisujeme
 
         cert_n = counts.get("certainty_n", 0)
         mean_cert = counts["certainty_sum"] / cert_n if cert_n > 0 else 0.0
@@ -470,15 +503,27 @@ def _reliability(db: Session, questionnaire_id: str, questions: list, question_m
     """Cronbach's alpha and SEM computed from unweighted base scores across evaluable sessions.
 
     Item variances and total variance live in the same unweighted metric
-    space — fuzzy gesture decisiveness is intentionally excluded so that
+    space; fuzzy gesture decisiveness is intentionally excluded so that
     α reflects internal consistency of the item content, not the
     behavioural signal (Cortina 1993; Cronbach 1951).
     """
     if len(questions) < 2:
         return None
 
-    q_ids = [q.id for q in questions]
+    # Restrict to administered items (answered by ≥1 evaluable respondent). For a
+    # fixed-form test that is the common item set; unadministered bank items would
+    # otherwise enter as structural zeros and distort α and the item count.
+    answered_qids = {
+        row[0]
+        for row in db.query(Answer.question_id)
+        .filter(Answer.session_id.in_(_evaluable_session_ids(db, questionnaire_id)))
+        .distinct()
+        .all()
+    }
+    q_ids = [q.id for q in questions if q.id in answered_qids]
     n_items = len(q_ids)
+    if n_items < 2:
+        return None
 
     row_totals: list[float] = []
     item_sum = np.zeros(n_items)
@@ -515,7 +560,7 @@ def _reliability(db: Session, questionnaire_id: str, questions: list, question_m
     total_variance = float(np.var(total_scores_arr, ddof=1))
 
     if total_variance == 0:
-        return {"alpha": 0.0, "n_items": n_items, "n_respondents": n_rows, "sem": 0.0}
+        return {"method": "classical", "alpha": 0.0, "n_items": n_items, "n_respondents": n_rows, "sem": 0.0}
 
     alpha = (n_items / (n_items - 1)) * (1 - float(np.sum(item_variances)) / total_variance)
 
@@ -523,10 +568,101 @@ def _reliability(db: Session, questionnaire_id: str, questions: list, question_m
     sem = sd_total * np.sqrt(1 - alpha) if alpha > 0 else sd_total
 
     return {
+        "method": "classical",
         "alpha": round(float(alpha), 3),
         "n_items": n_items,
         "n_respondents": n_rows,
         "sem": round(float(sem), 3),
+    }
+
+
+def _irt_reliability(db: Session, questionnaire_id: str, question_map: dict) -> dict | None:
+    """IRT-based reliability for adaptive tests (where Cronbach's α over the bank
+    is invalid, because each respondent answers a different sparse subset).
+
+    From the live θ estimate and its SE over the administered items:
+      empirical reliability ρ = Var(θ̂) / (Var(θ̂) + mean(SE²))
+      marginal reliability   = 1 − mean(SE²)   (θ scaled to SD≈1)
+    SE is taken over all administered items at the final θ, the same convention as
+    the live SEM stop-rule (DK items add information to SE but not to θ).
+    """
+    thetas: list[float] = []
+    se_sq: list[float] = []
+    item_counts: list[int] = []
+
+    for chunk in _iter_evaluable_session_chunks(db, questionnaire_id):
+        session_ids = [s.id for s in chunk]
+        answers = _load_answers_for_sessions(db, session_ids)
+        answers_by_session: dict[str, list[Answer]] = defaultdict(list)
+        for a in answers:
+            answers_by_session[a.session_id].append(a)
+
+        for s in chunk:
+            items = [
+                question_map[a.question_id]
+                for a in answers_by_session.get(s.id, [])
+                if a.question_id in question_map
+            ]
+            if not items:
+                continue
+            se = standard_error(items, s.current_theta)
+            if se == float("inf"):
+                continue
+            thetas.append(s.current_theta)
+            se_sq.append(se * se)
+            item_counts.append(len(items))
+
+    if len(thetas) < 3:
+        return None
+
+    theta_arr = np.array(thetas)
+    mean_se2 = float(np.mean(se_sq))
+    var_theta = float(np.var(theta_arr, ddof=1)) if len(theta_arr) > 1 else 0.0
+    denom = var_theta + mean_se2
+    empirical = var_theta / denom if denom > 0 else 0.0
+    marginal = max(0.0, 1.0 - mean_se2)
+
+    return {
+        "method": "irt",
+        "reliability": round(empirical, 3),
+        "empirical_reliability": round(empirical, 3),
+        "marginal_reliability": round(marginal, 3),
+        "mean_se": round(mean_se2 ** 0.5, 3),
+        "alpha": None,
+        "sem": None,
+        "n_items": round(float(np.mean(item_counts))),
+        "n_respondents": len(thetas),
+    }
+
+
+def _classification(db: Session, questionnaire_id: str, questionnaire) -> dict | None:
+    """Distribuce respondentů do cut-point kategorií (screening). Zařazuje podle
+    finálního θ přes sdílený classify(); reportuje počty a podíly na kategorii."""
+    cut_points = questionnaire.cut_points if questionnaire else None
+    if not cut_points:
+        return None
+    labels = questionnaire.category_labels
+    n_cats = len(cut_points) + 1
+    counts = [0] * n_cats
+
+    for chunk in _iter_evaluable_session_chunks(db, questionnaire_id):
+        for s in chunk:
+            res = classify(s.current_theta, cut_points, labels)
+            if res is not None:
+                counts[res[0]] += 1
+
+    total = sum(counts)
+    return {
+        "n_respondents": total,
+        "categories": [
+            {
+                "index": i,
+                "label": (labels[i] if labels and i < len(labels) else f"Kategorie {i + 1}"),
+                "count": counts[i],
+                "pct": round(counts[i] / total * 100, 1) if total else 0.0,
+            }
+            for i in range(n_cats)
+        ],
     }
 
 
@@ -630,7 +766,7 @@ def _item_exposure(db: Session, questionnaire_id: str, questions: list) -> list[
 
     Counts every Answer row whose session is completed; gives a population-
     level view of which items the adaptive algorithm selected. Sessions
-    need not be evaluable here — exposure is about the algorithm's
+    need not be evaluable here; exposure is about the algorithm's
     selection behaviour, not whether the respondent's data is useful for
     psychometric statistics.
     """
@@ -800,7 +936,7 @@ def _theta_progression(db: Session, questionnaire_id: str) -> list[dict]:
 def _response_patterns(db: Session, questionnaire_id: str, questions: list) -> list[dict]:
     """Response distribution for each question using DB-level aggregation.
 
-    Not filtered by evaluability — patterns are about how items behave at
+    Not filtered by evaluability; patterns are about how items behave at
     the population level, including respondents who later turned out to
     be non-evaluable; that information is informative for item design.
     """

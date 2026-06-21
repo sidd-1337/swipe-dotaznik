@@ -47,12 +47,57 @@ def fisher_information(theta: float, a: float, b: float, c: float) -> float:
     return numerator / denominator
 
 
+def standard_error(answered_questions: list[Question], theta: float) -> float:
+    """Standard error of the theta estimate over the answered items.
+
+    SE(theta) = 1 / sqrt(sum of test information) where the test information
+    is the sum of item Fisher informations at the current theta (Lord 1980).
+    Information is additive, so SE depends only on which items were administered
+    (their a/b/c parameters) and the current theta, not on the responses.
+
+    Returns +inf when total information is non-positive (e.g. no items yet, or
+    all items uninformative at this theta), so a stopping rule never fires
+    prematurely on a degenerate value.
+    """
+    total = sum(
+        fisher_information(theta, q.irt_discrimination, q.irt_difficulty, q.irt_guessing)
+        for q in answered_questions
+    )
+    return float("inf") if total <= 0 else 1.0 / (total ** 0.5)
+
+
+def classify(theta: float, cut_points: list[float] | None, labels: list[str] | None = None):
+    """Zařadí θ do kategorie podle vzestupných cut-pointů (klasifikační screening).
+
+    Vrací (index, label), kde index = počet cut-pointů, které θ dosáhne nebo
+    překročí (0..len(cut_points)); label je odpovídající název nebo None.
+    Vrací None, když cut-pointy nejsou definované (klasifikace vypnutá).
+    """
+    if not cut_points:
+        return None
+    index = sum(1 for cp in cut_points if theta >= cp)
+    label = labels[index] if labels and index < len(labels) else None
+    return index, label
+
+
+def ci_classifies(theta: float, se: float, cut_points: list[float] | None,
+                  ci_multiplier: float) -> bool:
+    """Lze osobu spolehlivě zařadit? True, když interval θ ± ci_multiplier·SE
+    neprotíná žádný cut-point (leží celý uvnitř jedné kategorie). Tím se řídí
+    klasifikační ukončení adaptivního testu (CI přístup, Thompson 2009)."""
+    if not cut_points or se == float("inf"):
+        return False
+    lo = theta - ci_multiplier * se
+    hi = theta + ci_multiplier * se
+    return not any(lo < cp < hi for cp in cut_points)
+
+
 def estimate_theta(answers: list[dict]) -> float:
     """
     Estimate ability (theta) using Maximum Likelihood Estimation.
 
     Each answer dict has: {a, b, c, response} where response is 1.0 (yes)
-    or 0.0 (no). DK responses are NOT included — they are filtered upstream
+    or 0.0 (no). DK responses are NOT included; they are filtered upstream
     in build_answer_dicts (missing-at-random; Lord 1980; Mislevy & Wu 1996).
     For an empty answer list (e.g. respondent gave only DK answers) the
     estimate falls back to the prior mean (theta = 0.0).
@@ -98,7 +143,7 @@ def select_next_question(
 def response_to_numeric(response: str) -> float | None:
     """Convert string response to numeric value for IRT estimation.
 
-    DK ('don't know') returns None — DK responses are excluded from the 3PL
+    DK ('don't know') returns None; DK responses are excluded from the 3PL
     likelihood as missing-at-random (Lord 1980; Mislevy & Wu 1996). The
     dichotomous 3PL model cannot meaningfully represent partial credit, so a
     DK is treated as 'no information about latent trait', not 'half yes'.
@@ -114,7 +159,7 @@ def response_to_numeric(response: str) -> float | None:
 def build_answer_dicts(answers: list[Answer]) -> list[dict]:
     """Convert Answer ORM objects to dicts for theta estimation.
 
-    DK answers are excluded from the result — they have no information about
+    DK answers are excluded from the result; they have no information about
     the latent trait under the dichotomous 3PL model (see response_to_numeric).
     """
     result = []

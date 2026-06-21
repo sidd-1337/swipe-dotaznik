@@ -11,7 +11,7 @@ import ThemeToggle from "@/components/ui/ThemeToggle";
 import { useRespondentTheme } from "@/lib/useRespondentTheme";
 import { AnimatePresence } from "framer-motion";
 
-// Prostředí obrazovky podle režimu: solid = denní, night = noční
+// Prostředí obrazovky podle režimu: solid je denní, night je noční
 const ENV_THEMES: Record<
   SwipeTheme,
   {
@@ -72,10 +72,12 @@ export default function SwipePage() {
 
   const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
+  const [allowDk, setAllowDk] = useState(true);
 
   // Read session token after mount (sessionStorage is unavailable during SSR)
   useEffect(() => {
     setSessionToken(sessionStorage.getItem("session_token"));
+    setAllowDk(sessionStorage.getItem("allow_dk") !== "false");
     setSessionChecked(true);
   }, []);
 
@@ -118,6 +120,7 @@ export default function SwipePage() {
     inputMethod: "swipe" | "button"
   ) => {
     if (!currentQuestion || submitting) return;
+    if (!allowDk && direction === "dk") return; // DK u tohoto dotazníku vypnuto
     setSubmitting(true);
 
     try {
@@ -210,7 +213,7 @@ export default function SwipePage() {
     <div className={`h-[100svh] ${env.page} flex flex-col items-center justify-center p-4`}>
       <ThemeToggle theme={theme} onToggle={toggleTheme} />
 
-      {/* Perzistentní live region — oznámí čtečce text nové otázky.
+      {/* Perzistentní live region oznámí čtečce text nové otázky.
           Musí být mimo SwipeCard i AnimatePresence, jinak by se při výměně
           otázky odmountovala a oznámení by se nespustilo. */}
       <div className="sr-only" role="status" aria-live="polite">
@@ -220,7 +223,7 @@ export default function SwipePage() {
       {/* Swipe Tutorial Overlay */}
       <AnimatePresence>
         {showTutorial && (
-          <SwipeTutorial theme={theme} onDismiss={dismissTutorial} />
+          <SwipeTutorial theme={theme} onDismiss={dismissTutorial} allowDk={allowDk} />
         )}
       </AnimatePresence>
 
@@ -234,7 +237,7 @@ export default function SwipePage() {
         </div>
       </div>
 
-      {/* Swipe Card — výška: co se vejde do viewportu, max 512px (portrait 3:4 pro max-w-sm) */}
+      {/* Swipe Card, výška: co se vejde do viewportu, max 512px (portrait 3:4 pro max-w-sm) */}
       <div className="w-full max-w-sm h-[min(calc(100svh-8rem),512px)]">
         <AnimatePresence mode="wait">
           <SwipeCard
@@ -244,11 +247,12 @@ export default function SwipePage() {
             totalQuestions={currentQuestion.total_questions}
             onSwipe={handleSwipe}
             theme={theme}
+            allowDk={allowDk}
           />
         </AnimatePresence>
       </div>
 
-      {/* Fallback tlačítka — shrink-0, vždy viditelná */}
+      {/* Fallback tlačítka: shrink-0, vždy viditelná */}
       <div className="shrink-0 flex justify-center gap-4 mt-5">
         <button
           onClick={() => handleSwipe("no", null, null, "button")}
@@ -260,14 +264,16 @@ export default function SwipePage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
-        <button
-          onClick={() => handleSwipe("dk", null, null, "button")}
-          disabled={submitting}
-          aria-label={t("dk")}
-          className={`w-12 h-12 rounded-full ${env.btn} ${env.iconDk} flex items-center justify-center transition-colors self-center disabled:opacity-50`}
-        >
-          <span className="font-bold text-lg">?</span>
-        </button>
+        {allowDk && (
+          <button
+            onClick={() => handleSwipe("dk", null, null, "button")}
+            disabled={submitting}
+            aria-label={t("dk")}
+            className={`w-12 h-12 rounded-full ${env.btn} ${env.iconDk} flex items-center justify-center transition-colors self-center disabled:opacity-50`}
+          >
+            <span className="font-bold text-lg">?</span>
+          </button>
+        )}
         <button
           onClick={() => handleSwipe("yes", null, null, "button")}
           disabled={submitting}

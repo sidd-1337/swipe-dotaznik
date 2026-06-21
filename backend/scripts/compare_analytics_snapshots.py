@@ -36,9 +36,9 @@ def _delta(before, after, fmt="{:+.3f}"):
     if before is None:
         return _NEW
     if after is None:
-        return "—"
+        return "-"
     if isinstance(before, str) or isinstance(after, str):
-        return _MISSING if before != after else "—"
+        return _MISSING if before != after else "-"
     return fmt.format(after - before)
 
 

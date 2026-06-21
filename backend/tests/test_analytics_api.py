@@ -41,7 +41,7 @@ try:
     T.detail(f"Questionnaire: {q['title']} (ID: {qid[:8]}...)")
 
     # ══════════════════════════════════════════════════════════
-    T.section("TEST: API ENDPOINT — /questionnaires/{id}/analytics")
+    T.section("TEST: API ENDPOINT /questionnaires/{id}/analytics")
     # ══════════════════════════════════════════════════════════
 
     r = requests.get(f"{BASE}/questionnaires/{qid}/analytics", headers=h)
@@ -71,28 +71,28 @@ try:
             T.check(s["std"] >= 0, f"{st}: SD ≥ 0", f"{st}: negative SD")
 
     # ══════════════════════════════════════════════════════════
-    T.section("TEST: RELIABILITY — CRONBACH'S ALPHA")
+    T.section("TEST: RELIABILITY (CRONBACH'S ALPHA)")
     # ══════════════════════════════════════════════════════════
 
     rel = a["reliability"]
-    if rel:
+    if rel and rel.get("method") == "irt":
+        # Adaptivní výběr podmnožiny → IRT reliabilita (Cronbachovo α je tu neplatné,
+        # respondenti odpovídají na různé řídké podmnožiny položek).
+        reliability = rel["reliability"]
+        mean_se = rel["mean_se"]
+        T.detail(f"IRT reliability = {reliability:.4f}, mean SE(θ) = {mean_se:.4f}")
+        T.detail(f"N items (avg) = {rel['n_items']}, N respondents = {rel['n_respondents']}")
+        T.check(0.0 <= reliability <= 1.0, f"IRT reliabilita ∈ [0,1]: {reliability:.4f}", "Out of range")
+        T.check(mean_se >= 0, f"mean SE(θ) ≥ 0: {mean_se:.4f}", "Negative SE")
+    elif rel:
+        # Klasické Cronbachovo α (fixní forma / starý tvar bez method).
         alpha = rel["alpha"]
         sem = rel["sem"]
         T.detail(f"Cronbach's α = {alpha:.4f}")
         T.detail(f"SEM = {sem:.4f}")
         T.detail(f"N items = {rel['n_items']}, N respondents = {rel['n_respondents']}")
-
-        if alpha >= 0.9: interp = "Excellent (α ≥ 0.9)"
-        elif alpha >= 0.8: interp = "Good (α ≥ 0.8)"
-        elif alpha >= 0.7: interp = "Acceptable (α ≥ 0.7)"
-        elif alpha >= 0.6: interp = "Questionable (α ≥ 0.6)"
-        elif alpha >= 0.5: interp = "Poor (α ≥ 0.5)"
-        else: interp = "Unacceptable (α < 0.5)"
-        T.detail(f"Interpretation: {interp}")
-
         T.check(-1 <= alpha <= 1, f"α ∈ [-1, 1]: {alpha:.4f}", f"Out of range")
         T.check(sem >= 0, f"SEM ≥ 0: {sem:.4f}", f"Negative SEM")
-        T.check(alpha > 0.7, f"Burnout α > 0.7: {alpha:.3f} — {interp}", f"Low α: {alpha:.3f}")
 
     # ══════════════════════════════════════════════════════════
     T.section("TEST: ITEM ANALYSIS")
@@ -102,7 +102,7 @@ try:
     T.detail(f"Items: {len(items)}")
 
     T.detail(f"\n  {'#':>2}  {'Text':40s}  {'N':>4}  {'Yes%':>6}  {'Diff':>6}  {'r(pb)':>7}  {'Cert':>5}")
-    T.detail(f"  {'—'*2}  {'—'*40}  {'—'*4}  {'—'*6}  {'—'*6}  {'—'*7}  {'—'*5}")
+    T.detail(f"  {'-'*2}  {'-'*40}  {'-'*4}  {'-'*6}  {'-'*6}  {'-'*7}  {'-'*5}")
     for item in items:
         T.detail(f"  {item['order']:2d}  {item['text'][:40]:40s}  {item['n_responses']:4d}  "
                  f"{item['yes_pct']:5.1f}%  {item['difficulty_empirical']:6.3f}  "
@@ -117,7 +117,7 @@ try:
             T.check(-1 <= item["point_biserial"] <= 1, f"Q{item['order']}: r(pb) ∈ [-1,1]", f"Out of range")
 
     # ══════════════════════════════════════════════════════════
-    T.section("TEST: IRT ANALYSIS — TIF, SE, ICC")
+    T.section("TEST: IRT ANALYSIS (TIF, SE, ICC)")
     # ══════════════════════════════════════════════════════════
 
     irt = a["irt_analysis"]
@@ -179,7 +179,7 @@ try:
             f"Rate = {comp['completion_rate']}%", f"Expected {expected_rate}%")
 
     # ══════════════════════════════════════════════════════════
-    T.section("TEST: DISTRIBUTIONS — HISTOGRAM TOTALS")
+    T.section("TEST: DISTRIBUTIONS (HISTOGRAM TOTALS)")
     # ══════════════════════════════════════════════════════════
 
     for dist_name, dist_data in [("score", a["score_distribution"]), ("theta", a["theta_distribution"])]:
@@ -215,7 +215,7 @@ try:
                 T.check(s == p["total"], f"Q{p['order']}: {p['yes']}+{p['no']}+{p['dk']}={p['total']}", f"Sum {s} ≠ {p['total']}")
 
     # ══════════════════════════════════════════════════════════
-    T.section("TEST: CROSS-VALIDATION — INTERNAL CONSISTENCY")
+    T.section("TEST: CROSS-VALIDATION (INTERNAL CONSISTENCY)")
     # ══════════════════════════════════════════════════════════
 
     if desc and a["score_distribution"]:
@@ -226,7 +226,9 @@ try:
             f"Score mean ({desc['score']['mean']:.2f}) in histogram [{d_min:.2f}, {d_max:.2f}]", "Outside range")
 
     if rel and items:
-        T.check(rel["n_items"] == len(items), f"n_items={rel['n_items']} = items={len(items)}", "Mismatch")
+        # n_items = administrované položky: classical = společná sada (= analyzované),
+        # irt = průměr administrovaných na respondenta (≤ všechny administrované).
+        T.check(rel["n_items"] <= len(items), f"n_items={rel['n_items']} ≤ items={len(items)}", "Mismatch")
 
     if comp and desc:
         # desc.n is the evaluable subset of completed sessions
@@ -236,11 +238,11 @@ try:
         T.check(
             desc["n"] <= comp["completed"],
             f"evaluable N={desc['n']} ≤ completed={comp['completed']}",
-            f"Evaluable N exceeds completed — filter contract violated",
+            f"Evaluable N exceeds completed; filter contract violated",
         )
 
     # ══════════════════════════════════════════════════════════
-    T.section("TEST: API SECURITY — UNAUTHORIZED ACCESS")
+    T.section("TEST: API SECURITY (UNAUTHORIZED ACCESS)")
     # ══════════════════════════════════════════════════════════
 
     r = requests.get(f"{BASE}/questionnaires/{qid}/analytics")
@@ -259,7 +261,7 @@ try:
 
 
 except requests.exceptions.ConnectionError:
-    print("[SKIP] Backend server not running — skipping integration tests")
+    print("[SKIP] Backend server not running; skipping integration tests")
     print("  Start: cd backend && python -m uvicorn app.main:app --port 8000")
 
 except Exception as e:

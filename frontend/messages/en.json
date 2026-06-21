@@ -62,6 +62,7 @@
     "difficulty": "Difficulty (b)",
     "discrimination": "Discrimination (a)",
     "guessing": "Guessing (c)",
+    "irtModel": "Item model",
     "scoreYes": "Score Yes",
     "scoreNo": "Score No",
     "scoreUnknown": "Score Unknown",
@@ -80,13 +81,36 @@
     "fieldChoices": "Choices (for {type})",
     "addChoice": "Add choice",
     "choicePlaceholder": "Choice {n}",
+    "editQuestionnaire": "Edit questionnaire",
+    "editSettings": "Questionnaire settings",
+    "maxQuestionsHint": "Maximum number of questions a respondent receives.",
+    "maxQuestionsAdaptiveHint": "The adaptive test picks the most relevant ones (by IRT).",
+    "currentLabel": "Current: {value}",
+    "noLimit": "no limit",
+    "allowDk": "Offer the \"Don't know\" answer",
+    "changeWarningTitle": "Questionnaire already has {count} responses",
+    "changeWarning": "Changing the length, mode or cut-points affects the comparability of data already collected. Completed responses were measured under the original setup, and mixing distorts the analytics. Save only if you understand this change.",
+    "changeConfirm": "I understand, save anyway",
+    "classificationSection": "Classification / screening (cut-points)",
+    "enableClassification": "Classify respondents into categories by θ",
+    "cutPoints": "Cut-points on the θ scale",
+    "cutPointsHint": "Comma-separated, ascending (e.g. \"0\" or \"-1, 1\"). The adaptive test stops once the θ ± CI interval no longer crosses any cut-point.",
+    "categoryLabels": "Category labels",
+    "categoryLabelsHint": "One more than the cut-points, comma-separated (e.g. \"No risk, At risk\").",
+    "ciMultiplier": "Confidence interval multiplier (CI)",
+    "ciMultiplierHint": "1.65 = 90% confidence interval.",
     "tooltips": {
+      "irtModel": "The model determines which parameters you enter: 1PL only difficulty (b), 2PL also discrimination (a), 3PL also guessing (c). The engine always uses the stored a/b/c.",
+      "allowDk": "When off, respondents see only Yes/No (no swipe-up or 'Don't know' button). Suitable for instruments with a fixed yes/no form (e.g. dichotomous CES-D). Does not change scoring, because with DK off no 'don't know' answers are created.",
+      "enableClassification": "Enables classification (screening) termination: after a minimum number of items, the test stops as soon as the respondent can be reliably placed into a category by θ. Useful for screening (at-risk vs. not) instead of precise θ measurement.",
+      "cutPoints": "Thresholds on the latent-trait scale θ that separate categories. One threshold = 2 categories, two = 3, etc. The test stops once the θ ± CI·SE interval no longer crosses any threshold, so the respondent can be reliably classified.",
+      "ciMultiplier": "Width of the confidence interval around θ used for the classification decision (θ ± k·SE). 1.65 ≈ 90%, 1.96 ≈ 95%. Higher = stricter classification (longer test, but more confident).",
       "scoreYes": "Points credited for a Yes answer. Summed across items into the raw score.",
       "scoreNo": "Points for a No answer. Usually 0; a negative value reverses the item.",
-      "scoreUnknown": "Points for a Don't know answer (swipe up). Typically 0 — counts as neither agreement nor disagreement.",
+      "scoreUnknown": "Points for a Don't know answer (swipe up). Typically 0, counting as neither agreement nor disagreement.",
       "discrimination": "Parameter a (discrimination): how sharply the item separates respondents around its difficulty. Higher a = more sensitive item.",
       "difficulty": "Parameter b (difficulty): the trait level (theta) at which the probability of agreement is 50%. Higher b = harder item.",
-      "guessing": "Parameter c (guessing): the lower asymptote of the agreement probability (0–1) — the chance of agreement even at very low theta. Usually 0 for attitudinal items."
+      "guessing": "Parameter c (guessing): the lower asymptote of the agreement probability (0 to 1), i.e. the chance of agreement even at very low theta. Usually 0 for attitudinal items."
     }
   },
   "swipe": {
@@ -136,7 +160,8 @@
     "completionRate": "Completion Rate",
     "response": "Response",
     "certainty": "Certainty",
-    "detail": "Detail"
+    "detail": "Detail",
+    "category": "Category"
   },
   "analytics": {
     "title": "Analysis & Reports",
@@ -150,7 +175,7 @@
     "descriptive": {
       "title": "Descriptive Statistics",
       "respondents": "Evaluable",
-      "evaluabilityNote": "Statistics are computed from {evaluable} evaluable responses (out of {completed} completed). Responses lacking enough Yes/No answers are excluded — see the Responses tab.",
+      "evaluabilityNote": "Statistics are computed from {evaluable} evaluable responses (out of {completed} completed). Responses lacking enough Yes/No answers are excluded; see the Responses tab.",
       "mean": "Mean",
       "median": "Median",
       "std": "Standard Deviation",
@@ -168,7 +193,7 @@
       "title": "Raw vs. Engagement Score",
       "caption": "Pearson r = {r} (n = {n})",
       "captionInsufficient": "Needs at least 5 completed responses to compute.",
-      "captionZeroVariance": "One of the scores has zero variance — correlation undefined.",
+      "captionZeroVariance": "One of the scores has zero variance, so the correlation is undefined.",
       "axisBase": "Raw Score",
       "axisEngagement": "Engagement Score"
     },
@@ -216,6 +241,11 @@
       "sem": "Standard Error of Measurement (SEM)",
       "nItems": "Number of Items",
       "nRespondents": "Number of Respondents",
+      "irtTitle": "Reliability (IRT)",
+      "irtReliability": "Empirical reliability",
+      "marginalReliability": "Marginal reliability",
+      "meanSe": "Mean SE(θ)",
+      "nItemsAvg": "Avg items per respondent",
       "interpretation": {
         "excellent": "Excellent (α ≥ 0.9)",
         "good": "Good (0.8 ≤ α < 0.9)",
@@ -223,7 +253,22 @@
         "questionable": "Questionable (0.6 ≤ α < 0.7)",
         "poor": "Poor (0.5 ≤ α < 0.6)",
         "unacceptable": "Unacceptable (α < 0.5)"
+      },
+      "interpretationIrt": {
+        "excellent": "Excellent (rel ≥ 0.9)",
+        "good": "Good (0.8 ≤ rel < 0.9)",
+        "acceptable": "Acceptable (0.7 ≤ rel < 0.8)",
+        "questionable": "Questionable (0.6 ≤ rel < 0.7)",
+        "poor": "Poor (0.5 ≤ rel < 0.6)",
+        "unacceptable": "Unacceptable (rel < 0.5)"
       }
+    },
+    "classification": {
+      "title": "Category distribution (screening)",
+      "subtitle": "Classified by final θ and cut-points ({n} respondents)",
+      "category": "Category",
+      "count": "Count",
+      "pct": "Share"
     },
     "irt": {
       "tifTitle": "Test Information Function (TIF)",
@@ -269,14 +314,16 @@
       "engagementCorrelation": "Each point is one evaluable respondent: the horizontal axis is the raw score (unweighted point sum), the vertical axis the engagement score (the same score weighted by swipe-gesture certainty). Points near the diagonal mean the two scores agree; larger deviations suggest gesture decisiveness reorders respondents. Pearson r summarizes the strength of the relationship.",
       "cronbachAlpha": "A measure of internal consistency of the test. Values above 0.7 are considered acceptable, above 0.9 excellent.",
       "sem": "Standard Error of Measurement indicates the precision of the score. Lower value = more precise measurement.",
+      "irtReliability": "Reliability of an adaptive test derived from the variance of θ estimates and their measurement errors (SE). Cronbach's α does not apply here, because each respondent answers a different subset of items.",
+      "meanSe": "Average standard error of the θ estimate across respondents. Lower = more precise measurement.",
       "tif": "Shows how much information the test provides at different theta levels. Higher value = more precise measurement at that level.",
-      "se": "Inverse of TIF. Shows the uncertainty of theta estimation — lower value means more precise measurement.",
+      "se": "Inverse of TIF. Shows the uncertainty of theta estimation; a lower value means more precise measurement.",
       "icc": "Shows the probability of a positive response depending on theta. Each curve corresponds to one question.",
       "pointBiserial": "Correlation between item score and total score (corrected). Values above 0.3 indicate good item discrimination.",
       "difficultyEmpirical": "Proportion of respondents who answered Yes. Values close to 0.5 mean optimal difficulty.",
       "meanCertainty": "Average certainty of responses to this question, derived from fuzzy inference from swipe gesture (distance and velocity).",
       "scoreContent": "Unweighted sum of item points (Yes = 1, No = 0, Don't know = 0). The raw score feeds Cronbach's α and the item analysis.",
-      "scoreEngagement": "Raw score weighted by fuzzy certainty derived from the swipe gesture (distance and velocity). A behavioural overlay on the content score — used to diagnose respondent engagement.",
+      "scoreEngagement": "Raw score weighted by fuzzy certainty derived from the swipe gesture (distance and velocity). A behavioural overlay on the content score, used to diagnose respondent engagement.",
       "scoreDistribution": "Histogram of raw scores across completed responses (unweighted item-sum). The raw score feeds Cronbach's α and the item analysis.",
       "thetaDistribution": "Histogram of theta estimates (latent trait) of all completed respondents.",
       "thetaProgression": "Average theta estimate development during answering. Gray lines show min/max range.",

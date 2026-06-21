@@ -8,6 +8,7 @@ import type { SwipeTheme } from "@/components/swipe/SwipeCard";
 interface SwipeTutorialProps {
   onDismiss: () => void;
   theme?: SwipeTheme;
+  allowDk?: boolean;
 }
 
 // Vzhled tutorialu podle režimu: solid = denní, night = noční
@@ -73,26 +74,30 @@ const TUTORIAL_THEMES: Record<
 export default function SwipeTutorial({
   onDismiss,
   theme = "solid",
+  allowDk = true,
 }: SwipeTutorialProps) {
   const t = useTranslations("swipe");
   const tt = TUTORIAL_THEMES[theme];
   const [step, setStep] = useState(0);
 
-  // Auto-advance through animation steps
-  useEffect(() => {
-    if (step >= 3) return;
-    const timer = setTimeout(() => setStep((s) => s + 1), 1800);
-    return () => clearTimeout(timer);
-  }, [step]);
-
-  // Direction configs for each step
+  // Direction configs for each step; DK (swipe nahoru) krok jen když je povoleno
   const directions = [
     { x: 120, y: 0, label: t("yes"), color: "#10b981", arrow: "right" },
     { x: -120, y: 0, label: t("no"), color: "#ef4444", arrow: "left" },
-    { x: 0, y: -100, label: t("dk"), color: "#0ea5e9", arrow: "up" },
+    ...(allowDk
+      ? [{ x: 0, y: -100, label: t("dk"), color: "#0ea5e9", arrow: "up" }]
+      : []),
   ];
+  const numSteps = directions.length;
 
-  const current = step < 3 ? directions[step] : null;
+  // Auto-advance through animation steps
+  useEffect(() => {
+    if (step >= numSteps) return;
+    const timer = setTimeout(() => setStep((s) => s + 1), 1800);
+    return () => clearTimeout(timer);
+  }, [step, numSteps]);
+
+  const current = step < numSteps ? directions[step] : null;
 
   return (
     <motion.div
@@ -190,19 +195,21 @@ export default function SwipeTutorial({
                   <path d="M19 12H5m4-4l-4 4 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
-              {/* Up arrow */}
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
-                <span className={`text-xs font-semibold ${tt.labelDk}`}>{t("dk")}</span>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={tt.arrowDk}>
-                  <path d="M12 19V5m-4 4l4-4 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
+              {/* Up arrow: jen když je DK povoleno */}
+              {allowDk && (
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
+                  <span className={`text-xs font-semibold ${tt.labelDk}`}>{t("dk")}</span>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={tt.arrowDk}>
+                    <path d="M12 19V5m-4 4l4-4 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Step indicators */}
           <div className="flex justify-center gap-2 mb-4">
-            {[0, 1, 2].map((i) => (
+            {Array.from({ length: numSteps }, (_, i) => i).map((i) => (
               <div
                 key={i}
                 className={`w-2 h-2 rounded-full transition-all duration-300 ${
@@ -221,8 +228,8 @@ export default function SwipeTutorial({
             <p className={`text-sm leading-relaxed ${tt.text}`}>
               {step === 0 && t("tutorial.swipeRight")}
               {step === 1 && t("tutorial.swipeLeft")}
-              {step === 2 && t("tutorial.swipeUp")}
-              {step >= 3 && t("tutorial.ready")}
+              {allowDk && step === 2 && t("tutorial.swipeUp")}
+              {step >= numSteps && t("tutorial.ready")}
             </p>
           </div>
 

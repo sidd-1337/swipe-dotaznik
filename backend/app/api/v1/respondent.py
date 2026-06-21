@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.database import get_db
 from app.models.answer import Answer
@@ -26,8 +27,10 @@ from app.schemas.respondent import (
 from app.services.fuzzy_service import compute_certainty
 from app.services.irt_service import (
     build_answer_dicts,
+    ci_classifies,
     estimate_theta,
     select_next_question,
+    standard_error,
 )
 
 router = APIRouter(prefix="/respond", tags=["respondent"])
@@ -57,6 +60,7 @@ def get_questionnaire_info(token: str, db: Session = Depends(get_db)):
         title=q.title,
         description=q.description,
         form_fields=[FormFieldResponse.model_validate(f) for f in fields],
+        allow_dk=q.allow_dk,
     )
 
 
@@ -69,7 +73,7 @@ def start_session(
     """Submit respondent info and start a new session."""
     q = _get_questionnaire_by_token(token, db)
 
-    # Validace formulářových polí na serveru — před vytvořením session,
+    # Validace formulářových polí na serveru, tedy před vytvořením session,
     # aby nevalidní vstup nezanechal osiřelou session.
     form_fields = (
         db.query(RespondentFormField)
@@ -172,6 +176,22 @@ def get_next_question(
         db.commit()
         return {"completed": True}
 
+    # Adaptivní zastavení po dosažení cat_min_items položek (max_questions výše
+    # zůstává tvrdým stropem). θ se aktualizuje v submit_answer, takže
+    # session.current_theta je aktuální. Dvě kombinovaná pravidla:
+    #   (a) přesnost: SE(θ) < práh (měření θ s danou reliabilitou);
+    #   (b) klasifikace (screening): interval θ ± ci_multiplier·SE neprotíná žádný
+    #       cut-point, takže osobu lze spolehlivě zařadit do kategorie.
+    if q.is_adaptive and len(answered_ids) >= settings.cat_min_items:
+        answered_qs = db.query(Question).filter(Question.id.in_(answered_ids)).all()
+        se = standard_error(answered_qs, session.current_theta)
+        classified = ci_classifies(session.current_theta, se, q.cut_points, q.ci_multiplier)
+        if classified or se < settings.cat_se_stop_threshold:
+            session.is_completed = True
+            session.completed_at = datetime.now(timezone.utc)
+            db.commit()
+            return {"completed": True}
+
     # Select next question
     if q.is_adaptive and len(answered_ids) > 0:
         next_q = select_next_question(session.current_theta, available)
@@ -211,7 +231,7 @@ def submit_answer(
         raise NotFoundError("Session not found")
 
     # Idempotence: duplicitní odeslání (double-tap na mobilu, network retry)
-    # vrátí existující odpověď beze změny — theta ani completion se nepřepočítá.
+    # vrátí existující odpověď beze změny; theta ani completion se nepřepočítá.
     # Kontrola běží před validací otázky, aby retry vrátil uloženou odpověď
     # i v případě, že otázka byla mezitím deaktivována.
     existing = db.query(Answer).filter(
@@ -229,10 +249,15 @@ def submit_answer(
     if not question:
         raise NotFoundError("Question not found in this questionnaire")
 
+    # Respektovat vypnutou DK volbu: server odmítne „nevím", i kdyby ji klient
+    # poslal (přepínač allow_dk je primárně v UI, tohle je obrana proti obejití).
+    if not q.allow_dk and data.response == "dk":
+        raise BadRequestError("This questionnaire does not allow 'don't know' answers")
+
     # Defenzivní invariant: pro tlačítkový vstup neukládáme swipe metriky ani
     # fuzzy_certainty bez ohledu na to, co frontend pošle. fuzzy_certainty má
     # smysl jen u kontinuálního swipe gesta (gesture decisiveness). Legacy
-    # klienti bez input_method zachovávají původní chování (None → else větev).
+    # klienti bez input_method zachovávají původní chování (None vede do else větve).
     if data.input_method == "button":
         swipe_dist = None
         swipe_vel = None
@@ -253,7 +278,7 @@ def submit_answer(
         input_method=data.input_method,
     )
     # Souběžný duplikát (race mezi kontrolou výše a insertem) zachytí
-    # unikátní constraint uq_session_question — vrátíme existující záznam.
+    # unikátní constraint uq_session_question, takže vrátíme existující záznam.
     try:
         db.add(answer)
         db.flush()
@@ -280,7 +305,7 @@ def submit_answer(
         session.current_theta = new_theta
         answer.theta_after = new_theta
 
-    # Check if this was the last question — mark session completed
+    # Check if this was the last question, then mark session completed
     answered_ids = [
         a.question_id
         for a in db.query(Answer.question_id).filter(Answer.session_id == session.id).all()

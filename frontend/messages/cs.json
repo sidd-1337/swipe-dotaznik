@@ -62,6 +62,7 @@
     "difficulty": "Obtížnost (b)",
     "discrimination": "Rozlišovací schopnost (a)",
     "guessing": "Hádání (c)",
+    "irtModel": "Model položky",
     "scoreYes": "Skóre Ano",
     "scoreNo": "Skóre Ne",
     "scoreUnknown": "Skóre Nevím",
@@ -80,13 +81,36 @@
     "fieldChoices": "Nabídka voleb (pro {type})",
     "addChoice": "Přidat volbu",
     "choicePlaceholder": "Volba {n}",
+    "editQuestionnaire": "Upravit dotazník",
+    "editSettings": "Nastavení dotazníku",
+    "maxQuestionsHint": "Maximální počet otázek, které respondent dostane.",
+    "maxQuestionsAdaptiveHint": "Adaptivní test z nich vybere nejrelevantnější (dle IRT).",
+    "currentLabel": "Aktuálně: {value}",
+    "noLimit": "bez limitu",
+    "allowDk": "Nabízet odpověď „Nevím\"",
+    "changeWarningTitle": "Dotazník už má {count} odpovědí",
+    "changeWarning": "Změna délky, režimu nebo cut-pointů ovlivní srovnatelnost už sebraných dat. Dokončené odpovědi byly měřené na původní nastavení a smíchání zkresluje analytiku. Uložte jen, pokud této změně rozumíte.",
+    "changeConfirm": "Rozumím, přesto uložit",
+    "classificationSection": "Klasifikace / screening (cut-pointy)",
+    "enableClassification": "Zařazovat respondenty do kategorií podle θ",
+    "cutPoints": "Hranice na škále θ",
+    "cutPointsHint": "Oddělte čárkou, vzestupně (např. „0\" nebo „-1, 1\"). Adaptivní test se ukončí, jakmile interval θ ± CI neprotíná žádnou hranici.",
+    "categoryLabels": "Názvy kategorií",
+    "categoryLabelsHint": "O jednu více než hranic, oddělte čárkou (např. „Bez rizika, Riziko\").",
+    "ciMultiplier": "Násobitel intervalu spolehlivosti (CI)",
+    "ciMultiplierHint": "1,65 = 90% interval spolehlivosti.",
     "tooltips": {
+      "irtModel": "Model určuje, které parametry se zadávají: 1PL jen obtížnost (b), 2PL navíc diskriminaci (a), 3PL i hádání (c). Engine vždy počítá s uloženými a/b/c.",
+      "allowDk": "Když je vypnuto, respondent vidí jen Ano/Ne (žádný swipe nahoru ani tlačítko Nevím). Vhodné u nástrojů s pevně danou ano/ne formou (např. dichotomická CES-D). Nemění skórování, protože bez DK žádné „Nevím\" odpovědi nevzniknou.",
+      "enableClassification": "Zapne klasifikační (screeningové) ukončení: po dosažení minimálního počtu položek se test ukončí, jakmile lze respondenta spolehlivě zařadit do kategorie podle θ. Vhodné pro screening (rizikové × bez rizika) místo přesného měření θ.",
+      "cutPoints": "Hranice na škále latentního rysu θ oddělující kategorie. Jedna hranice = 2 kategorie, dvě = 3 atd. Test se ukončí, jakmile interval θ ± CI·SE neprotíná žádnou hranici, takže respondenta lze spolehlivě zařadit.",
+      "ciMultiplier": "Šířka intervalu spolehlivosti kolem θ pro rozhodnutí o zařazení (θ ± k·SE). 1,65 ≈ 90 %, 1,96 ≈ 95 %. Vyšší hodnota = přísnější zařazení (test trvá déle, ale je jistější).",
       "scoreYes": "Počet bodů, který se respondentovi připíše za odpověď Ano. Body se sčítají přes položky do hrubého skóre.",
       "scoreNo": "Počet bodů za odpověď Ne. Obvykle 0; záporná hodnota položku obrací (reverzní položka).",
-      "scoreUnknown": "Počet bodů za odpověď Nevím (swipe nahoru). Typicky 0 — nezapočítává se jako souhlas ani nesouhlas.",
+      "scoreUnknown": "Počet bodů za odpověď Nevím (swipe nahoru). Typicky 0, nezapočítává se jako souhlas ani nesouhlas.",
       "discrimination": "Parametr a (diskriminace): jak ostře položka rozlišuje respondenty kolem své obtížnosti. Vyšší a = citlivější položka.",
       "difficulty": "Parametr b (obtížnost): úroveň vlastnosti (theta), při níž je pravděpodobnost souhlasu 50 %. Vyšší b = obtížnější položka.",
-      "guessing": "Parametr c (hádání): dolní asymptota pravděpodobnosti souhlasu (0–1) — šance na souhlas i při velmi nízké theta. U postojových položek bývá 0."
+      "guessing": "Parametr c (hádání): dolní asymptota pravděpodobnosti souhlasu (0 až 1), tedy šance na souhlas i při velmi nízké theta. U postojových položek bývá 0."
     }
   },
   "swipe": {
@@ -136,7 +160,8 @@
     "completionRate": "Míra dokončení",
     "response": "Odpověď",
     "certainty": "Jistota",
-    "detail": "Detail"
+    "detail": "Detail",
+    "category": "Kategorie"
   },
   "analytics": {
     "title": "Analýza a reporty",
@@ -168,7 +193,7 @@
       "title": "Vztah hrubého a engagement skóre",
       "caption": "Pearson r = {r} (n = {n})",
       "captionInsufficient": "Pro výpočet je potřeba alespoň 5 dokončených odpovědí.",
-      "captionZeroVariance": "Jedno ze skóre nemá rozptyl — korelaci nelze spočítat.",
+      "captionZeroVariance": "Jedno ze skóre nemá rozptyl, korelaci proto nelze spočítat.",
       "axisBase": "Hrubé skóre",
       "axisEngagement": "Engagement skóre"
     },
@@ -216,6 +241,11 @@
       "sem": "Standardní chyba měření (SEM)",
       "nItems": "Počet položek",
       "nRespondents": "Počet respondentů",
+      "irtTitle": "Reliabilita (IRT)",
+      "irtReliability": "Empirická reliabilita",
+      "marginalReliability": "Marginální reliabilita",
+      "meanSe": "Průměrná SE(θ)",
+      "nItemsAvg": "Ø položek na respondenta",
       "interpretation": {
         "excellent": "Vynikající (α ≥ 0.9)",
         "good": "Dobrá (0.8 ≤ α < 0.9)",
@@ -223,7 +253,22 @@
         "questionable": "Diskutabilní (0.6 ≤ α < 0.7)",
         "poor": "Slabá (0.5 ≤ α < 0.6)",
         "unacceptable": "Nepřijatelná (α < 0.5)"
+      },
+      "interpretationIrt": {
+        "excellent": "Vynikající (rel ≥ 0.9)",
+        "good": "Dobrá (0.8 ≤ rel < 0.9)",
+        "acceptable": "Přijatelná (0.7 ≤ rel < 0.8)",
+        "questionable": "Diskutabilní (0.6 ≤ rel < 0.7)",
+        "poor": "Slabá (0.5 ≤ rel < 0.6)",
+        "unacceptable": "Nepřijatelná (rel < 0.5)"
       }
+    },
+    "classification": {
+      "title": "Distribuce kategorií (screening)",
+      "subtitle": "Zařazení podle finálního θ a cut-pointů ({n} respondentů)",
+      "category": "Kategorie",
+      "count": "Počet",
+      "pct": "Podíl"
     },
     "irt": {
       "tifTitle": "Test Information Function (TIF)",
@@ -269,14 +314,16 @@
       "engagementCorrelation": "Každý bod je jeden vyhodnotitelný respondent: vodorovná osa je hrubé skóre (nevážený součet bodů), svislá osa engagement skóre (totéž skóre vážené jistotou swipe gesta). Body blízko diagonály znamenají shodu obou skóre; větší odchylky naznačují, že rozhodnost gesta mění pořadí respondentů. Pearsonovo r shrnuje sílu vztahu.",
       "cronbachAlpha": "Míra vnitřní konzistence testu. Hodnoty nad 0.7 se považují za přijatelné, nad 0.9 za vynikající.",
       "sem": "Standardní chyba měření udává přesnost skóre. Menší hodnota = přesnější měření.",
+      "irtReliability": "Reliabilita adaptivního testu odvozená z rozptylu odhadů θ a jejich chyb měření (SE). Cronbachovo α zde neplatí, protože každý respondent odpovídá na jinou podmnožinu položek.",
+      "meanSe": "Průměrná standardní chyba odhadu θ napříč respondenty. Nižší = přesnější měření.",
       "tif": "Ukazuje, kolik informace test poskytuje na různých úrovních theta. Čím vyšší hodnota, tím přesněji test měří na dané úrovni.",
-      "se": "Inverzní hodnota TIF. Ukazuje nejistotu odhadu theta — nižší hodnota znamená přesnější měření.",
+      "se": "Inverzní hodnota TIF. Ukazuje nejistotu odhadu theta; nižší hodnota znamená přesnější měření.",
       "icc": "Zobrazuje pravděpodobnost kladné odpovědi v závislosti na theta. Každá křivka odpovídá jedné otázce.",
       "pointBiserial": "Korelace mezi skóre položky a celkovým skóre (korigovaná). Hodnoty nad 0.3 naznačují dobrou diskriminační schopnost položky.",
       "difficultyEmpirical": "Podíl respondentů, kteří odpověděli Ano. Hodnoty blízko 0.5 znamenají optimální obtížnost.",
       "meanCertainty": "Průměrná jistota odpovědí na tuto otázku, odvozená z fuzzy inference ze swipe gesta (vzdálenost a rychlost).",
       "scoreContent": "Nevážený součet bodů za jednotlivé položky (Ano = 1, Ne = 0, Nevím = 0). Hrubé skóre vstupuje do Cronbachova α a item analýzy.",
-      "scoreEngagement": "Hrubé skóre vážené fuzzy jistotou swipe gesta (vzdálenost a rychlost). Behaviorální overlay nad obsahovým skóre — slouží jako diagnostika míry zapojení respondenta.",
+      "scoreEngagement": "Hrubé skóre vážené fuzzy jistotou swipe gesta (vzdálenost a rychlost). Behaviorální overlay nad obsahovým skóre, slouží jako diagnostika míry zapojení respondenta.",
       "scoreDistribution": "Histogram hrubého skóre dokončených odpovědí (nevážený součet bodů za jednotlivé položky). Hrubé skóre vstupuje do Cronbachova α a item analýzy.",
       "thetaDistribution": "Histogram odhadů theta (latentní vlastnosti) všech dokončených respondentů.",
       "thetaProgression": "Průměrný vývoj odhadu theta v průběhu odpovídání. Šedé čáry ukazují min/max rozpětí.",

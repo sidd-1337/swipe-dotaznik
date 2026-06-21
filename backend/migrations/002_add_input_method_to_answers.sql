@@ -1,5 +1,5 @@
 -- Add input_method column to answers (swipe | button | NULL).
--- Existing rows remain NULL — historical data cannot be reliably classified
+-- Existing rows remain NULL, because historical data cannot be reliably classified
 -- (button entries used hardcoded swipe_distance=0.7, swipe_velocity=0.5,
 -- so a heuristic match would be brittle). Analytics that depend on
 -- input_method should filter NULL rows out (e.g. _swipe_behavior).

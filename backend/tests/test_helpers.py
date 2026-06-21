@@ -1,5 +1,5 @@
 """
-Shared test infrastructure — logging, assertions, and report generation.
+Shared test infrastructure: logging, assertions, and report generation.
 
 All test files import from here to ensure consistent output format
 and automatic logging to test_*_results.txt files.
@@ -80,7 +80,7 @@ class TestRunner:
         log_dir = os.path.join(os.path.dirname(__file__), "..", "..")
         log_path = os.path.join(log_dir, f"test_{self.name}_results.txt")
         with open(log_path, "w", encoding="utf-8") as f:
-            f.write(f"{self.name.upper()} — Test Report\n")
+            f.write(f"{self.name.upper()}: Test Report\n")
             f.write(f"Date: {__import__('datetime').datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
             f.write(f"Total: {self.PASS}/{total} passed, {self.FAIL} failed\n")
             f.write("\n".join(self.LOG))

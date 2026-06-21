@@ -23,6 +23,10 @@ export interface Questionnaire {
   is_active: boolean;
   is_adaptive: boolean;
   max_questions: number | null;
+  allow_dk: boolean;
+  cut_points: number[] | null;
+  category_labels: string[] | null;
+  ci_multiplier: number;
   share_token: string | null;
   question_count: number;
   session_count: number;
@@ -39,6 +43,7 @@ export interface Question {
   score_yes: number;
   score_no: number;
   score_unknown: number;
+  irt_model: "1PL" | "2PL" | "3PL";
   irt_difficulty: number;
   irt_discrimination: number;
   irt_guessing: number;
@@ -63,6 +68,7 @@ export interface QuestionnairePublicInfo {
   title: string;
   description: string | null;
   form_fields: FormField[];
+  allow_dk: boolean;
 }
 
 export interface StartSessionResponse {
@@ -142,7 +148,7 @@ export interface DescriptiveStats {
   n: number;
   score: SummaryStats;
   engagement_score: SummaryStats;
-  theta: SummaryStats;
+  theta: SummaryStats | null;
 }
 
 export interface ItemAnalysis {
@@ -161,10 +167,29 @@ export interface ItemAnalysis {
 }
 
 export interface Reliability {
-  alpha: number;
+  method: "classical" | "irt";
   n_items: number;
   n_respondents: number;
-  sem: number;
+  // classical (sekvenční / fixní forma)
+  alpha: number | null;
+  sem: number | null;
+  // irt (adaptivní / cut-point)
+  reliability?: number;
+  empirical_reliability?: number;
+  marginal_reliability?: number;
+  mean_se?: number;
+}
+
+export interface ClassificationCategory {
+  index: number;
+  label: string;
+  count: number;
+  pct: number;
+}
+
+export interface Classification {
+  n_respondents: number;
+  categories: ClassificationCategory[];
 }
 
 export interface ICCCurve {
@@ -257,4 +282,7 @@ export interface Analytics {
   response_patterns: ResponsePattern[];
   completion_stats: CompletionStats | null;
   engagement_correlation: EngagementCorrelation | null;
+  is_adaptive: boolean;
+  mode: "irt" | "classical";
+  classification: Classification | null;
 }
