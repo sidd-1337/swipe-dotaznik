@@ -183,7 +183,21 @@ def get_next_question(
     #   (b) klasifikace (screening): interval θ ± ci_multiplier·SE neprotíná žádný
     #       cut-point, takže osobu lze spolehlivě zařadit do kategorie.
     if q.is_adaptive and len(answered_ids) >= settings.cat_min_items:
-        answered_qs = db.query(Question).filter(Question.id.in_(answered_ids)).all()
+        # SE(θ) jen z položek s informativní (ne-DK) odpovědí. DK je v odhadu θ
+        # vyloučeno jako missing-at-random (Lord 1980), takže nesmí přispívat ani
+        # do testové informace, jinak by SE(θ) bylo podhodnocené a test by se
+        # ukončil dřív, než je θ skutečně změřeno s danou přesností.
+        informative_ids = [
+            a.question_id
+            for a in db.query(Answer.question_id).filter(
+                Answer.session_id == session.id, Answer.response != "dk"
+            ).all()
+        ]
+        answered_qs = (
+            db.query(Question).filter(Question.id.in_(informative_ids)).all()
+            if informative_ids
+            else []
+        )
         se = standard_error(answered_qs, session.current_theta)
         classified = ci_classifies(session.current_theta, se, q.cut_points, q.ci_multiplier)
         if classified or se < settings.cat_se_stop_threshold:

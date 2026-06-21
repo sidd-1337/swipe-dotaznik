@@ -200,6 +200,7 @@ def simulate_one(rng, db, questionnaire, all_questions, profile):
 
     max_q = questionnaire.max_questions or len(all_questions)
     answered_ids = set()
+    informative_ids = set()  # ne-DK položky pro SE(θ), zrcadlí get_next_question
     counts = {"yes": 0, "no": 0, "dk": 0, "swipe": 0, "button": 0}
     answered = 0
     final_theta = 0.0
@@ -241,6 +242,8 @@ def simulate_one(rng, db, questionnaire, all_questions, profile):
         counts[response] += 1
         counts[method] += 1
         answered_ids.add(next_q.id)
+        if response != "dk":
+            informative_ids.add(next_q.id)
         answered += 1
 
         # Adaptivní zastavení zrcadlí get_next_question v API (jinak by simulace
@@ -248,7 +251,7 @@ def simulate_one(rng, db, questionnaire, all_questions, profile):
         # ukonči na přesnost (SE<práh) NEBO klasifikací (interval θ neprotíná
         # cut-point). max_q dál horní strop.
         if questionnaire.is_adaptive and answered >= settings.cat_min_items:
-            answered_qs = [q for q in all_questions if q.id in answered_ids]
+            answered_qs = [q for q in all_questions if q.id in informative_ids]
             se = standard_error(answered_qs, session.current_theta)
             if ci_classifies(session.current_theta, se, questionnaire.cut_points,
                              questionnaire.ci_multiplier) or se < settings.cat_se_stop_threshold:

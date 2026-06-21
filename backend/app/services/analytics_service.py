@@ -601,7 +601,7 @@ def _irt_reliability(db: Session, questionnaire_id: str, question_map: dict) -> 
             items = [
                 question_map[a.question_id]
                 for a in answers_by_session.get(s.id, [])
-                if a.question_id in question_map
+                if a.question_id in question_map and a.response != "dk"
             ]
             if not items:
                 continue
