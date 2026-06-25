@@ -20,6 +20,10 @@ class Questionnaire(Base):
     # Nabízet respondentovi odpověď „Nevím" (DK / swipe nahoru). Default True =
     # stávající chování. Vypnuto u nástrojů s pevně ano/ne formou (např. CES-D).
     allow_dk: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Skórování odpovědi „Nevím": 'credit' (default) = DK přispívá score_unknown do
+    # hrubého skóre; 'missing' = DK jako nezodpovězeno (mimo skóre, α, point-biserial).
+    # Nezávislé na allow_dk (zda se „Nevím" vůbec nabízí).
+    dk_scoring: Mapped[str] = mapped_column(String(10), default="credit")
 
     # Screening klasifikace (volitelná, po vzoru CATO): hranice na škále θ a názvy
     # kategorií. Adaptivní test se ukončí, jakmile interval θ ± ci_multiplier·SE

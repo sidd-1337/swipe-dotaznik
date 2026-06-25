@@ -25,6 +25,7 @@ export default function NewQuestionnairePage() {
   const [isAdaptive, setIsAdaptive] = useState(true);
   const [maxQuestions, setMaxQuestions] = useState<number | "">("");
   const [allowDk, setAllowDk] = useState(true);
+  const [dkScoring, setDkScoring] = useState<"credit" | "missing">("credit");
   const [enableClass, setEnableClass] = useState(false);
   const [cutPointsStr, setCutPointsStr] = useState("");
   const [labelsStr, setLabelsStr] = useState("");
@@ -56,6 +57,7 @@ export default function NewQuestionnairePage() {
         is_adaptive: isAdaptive,
         max_questions: maxQuestions || null,
         allow_dk: allowDk,
+        dk_scoring: allowDk ? dkScoring : "credit",
         cut_points: useClass ? parseCutPoints(cutPointsStr) : null,
         category_labels: useClass ? parseLabels(labelsStr) : null,
         ci_multiplier: useClass && ciMult ? ciMult : 1.65,
@@ -182,6 +184,23 @@ export default function NewQuestionnairePage() {
           </label>
           <InfoTooltip text={t("tooltips.allowDk")} size={13} />
         </div>
+
+        {allowDk && (
+          <div>
+            <label className="flex items-center gap-2 mb-1">
+              <span className="text-sm font-medium text-text-primary">{t("dkScoring")}</span>
+              <InfoTooltip text={t("tooltips.dkScoring")} size={13} />
+            </label>
+            <select
+              value={dkScoring}
+              onChange={(e) => setDkScoring(e.target.value as "credit" | "missing")}
+              className={clsx("w-full px-4 py-3 rounded-xl", fieldClass)}
+            >
+              <option value="credit">{t("dkScoringCredit")}</option>
+              <option value="missing">{t("dkScoringMissing")}</option>
+            </select>
+          </div>
+        )}
 
         {isAdaptive && (
           <CutPointFields

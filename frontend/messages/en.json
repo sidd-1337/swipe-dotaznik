@@ -88,6 +88,9 @@
     "currentLabel": "Current: {value}",
     "noLimit": "no limit",
     "allowDk": "Offer the \"Don't know\" answer",
+    "dkScoring": "Scoring of the \"Don't know\" answer",
+    "dkScoringCredit": "Credit (partial score)",
+    "dkScoringMissing": "Missing (excluded from score)",
     "changeWarningTitle": "Questionnaire already has {count} responses",
     "changeWarning": "Changing the length, mode or cut-points affects the comparability of data already collected. Completed responses were measured under the original setup, and mixing distorts the analytics. Save only if you understand this change.",
     "changeConfirm": "I understand, save anyway",
@@ -102,6 +105,7 @@
     "tooltips": {
       "irtModel": "The model determines which parameters you enter: 1PL only difficulty (b), 2PL also discrimination (a), 3PL also guessing (c). The engine always uses the stored a/b/c.",
       "allowDk": "When off, respondents see only Yes/No (no swipe-up or 'Don't know' button). Suitable for instruments with a fixed yes/no form (e.g. dichotomous CES-D). Does not change scoring, because with DK off no 'don't know' answers are created.",
+      "dkScoring": "How \"Don't know\" counts towards the score. Credit: contributes its configured score to the raw score. Missing: treated as not answered and excluded from the raw score, Cronbach's alpha and point-biserial; a respondent with more than 50 % \"Don't know\" answers is also dropped from reliability and descriptive statistics. Independent of whether \"Don't know\" is offered at all.",
       "enableClassification": "Enables classification (screening) termination: after a minimum number of items, the test stops as soon as the respondent can be reliably placed into a category by θ. Useful for screening (at-risk vs. not) instead of precise θ measurement.",
       "cutPoints": "Thresholds on the latent-trait scale θ that separate categories. One threshold = 2 categories, two = 3, etc. The test stops once the θ ± CI·SE interval no longer crosses any threshold, so the respondent can be reliably classified.",
       "ciMultiplier": "Width of the confidence interval around θ used for the classification decision (θ ± k·SE). 1.65 ≈ 90%, 1.96 ≈ 95%. Higher = stricter classification (longer test, but more confident).",

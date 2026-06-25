@@ -24,6 +24,7 @@ export interface Questionnaire {
   is_adaptive: boolean;
   max_questions: number | null;
   allow_dk: boolean;
+  dk_scoring: "credit" | "missing";
   cut_points: number[] | null;
   category_labels: string[] | null;
   ci_multiplier: number;

@@ -29,6 +29,7 @@ test_files = [
     ("Allow DK toggle (HTTP)", "test_allow_dk.py"),
     ("Session Evaluability", "test_evaluability.py"),
     ("DK Skip in IRT", "test_dk_skip_irt.py"),
+    ("DK Scoring (credit/missing)", "test_dk_scoring.py"),
     ("Analytics API Integration", "test_analytics_api.py"),
 ]
 

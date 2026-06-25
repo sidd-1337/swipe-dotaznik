@@ -88,6 +88,9 @@
     "currentLabel": "Aktuálně: {value}",
     "noLimit": "bez limitu",
     "allowDk": "Nabízet odpověď „Nevím\"",
+    "dkScoring": "Skórování odpovědi „Nevím\"",
+    "dkScoringCredit": "Kredit (částečné skóre)",
+    "dkScoringMissing": "Chybějící (mimo skóre)",
     "changeWarningTitle": "Dotazník už má {count} odpovědí",
     "changeWarning": "Změna délky, režimu nebo cut-pointů ovlivní srovnatelnost už sebraných dat. Dokončené odpovědi byly měřené na původní nastavení a smíchání zkresluje analytiku. Uložte jen, pokud této změně rozumíte.",
     "changeConfirm": "Rozumím, přesto uložit",
@@ -102,6 +105,7 @@
     "tooltips": {
       "irtModel": "Model určuje, které parametry se zadávají: 1PL jen obtížnost (b), 2PL navíc diskriminaci (a), 3PL i hádání (c). Engine vždy počítá s uloženými a/b/c.",
       "allowDk": "Když je vypnuto, respondent vidí jen Ano/Ne (žádný swipe nahoru ani tlačítko Nevím). Vhodné u nástrojů s pevně danou ano/ne formou (např. dichotomická CES-D). Nemění skórování, protože bez DK žádné „Nevím\" odpovědi nevzniknou.",
+      "dkScoring": "Jak se „Nevím\" počítá do skóre. Kredit: přispívá nastaveným skóre do hrubého skóre. Chybějící: bere se jako nezodpovězeno a vyřadí se z hrubého skóre, Cronbachovy alfy i point-biserial korelace; respondent s více než 50 % odpovědí „Nevím\" se navíc vynechá z reliability a deskriptivní statistiky. Nezávislé na tom, zda se „Nevím\" vůbec nabízí.",
       "enableClassification": "Zapne klasifikační (screeningové) ukončení: po dosažení minimálního počtu položek se test ukončí, jakmile lze respondenta spolehlivě zařadit do kategorie podle θ. Vhodné pro screening (rizikové × bez rizika) místo přesného měření θ.",
       "cutPoints": "Hranice na škále latentního rysu θ oddělující kategorie. Jedna hranice = 2 kategorie, dvě = 3 atd. Test se ukončí, jakmile interval θ ± CI·SE neprotíná žádnou hranici, takže respondenta lze spolehlivě zařadit.",
       "ciMultiplier": "Šířka intervalu spolehlivosti kolem θ pro rozhodnutí o zařazení (θ ± k·SE). 1,65 ≈ 90 %, 1,96 ≈ 95 %. Vyšší hodnota = přísnější zařazení (test trvá déle, ale je jistější).",

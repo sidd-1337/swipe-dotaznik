@@ -18,7 +18,8 @@ q = requests.post(f"{BASE}/questionnaires", json={
     "title": "Screening syndromu vyhoření (Burnout)",
     "description": "Krátký screeningový dotazník zaměřený na identifikaci příznaků syndromu vyhoření. Dotazník vychází z konceptu Maslach Burnout Inventory a hodnotí tři klíčové dimenze: emocionální vyčerpání, depersonalizaci a sníženou osobní výkonnost. Adaptivní algoritmus (IRT) vybírá nejrelevantnější otázky na základě dosavadních odpovědí.",
     "is_adaptive": True,
-    "max_questions": 15
+    "max_questions": 15,
+    "dk_scoring": "missing"
 }, headers=h)
 qid = q.json()["id"]
 print(f"Questionnaire created: {qid}")
@@ -37,35 +38,35 @@ for f in fields:
 # 4. Create questions
 questions = [
     # === EMOCIONÁLNÍ VYČERPÁNÍ ===
-    {"text": "Cítíte se na konci pracovního dne zcela vyčerpaný/á?", "order_index": 1, "score_yes": 3, "score_no": 0, "score_unknown": 1, "irt_difficulty": -0.5, "irt_discrimination": 1.5, "irt_guessing": 0.05},
-    {"text": "Máte pocit, že práce z vás vysává veškerou energii?", "order_index": 2, "score_yes": 3, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.0, "irt_discrimination": 1.8, "irt_guessing": 0.05},
-    {"text": "Probouzíte se ráno s pocitem únavy a neochoty jít do práce?", "order_index": 3, "score_yes": 3, "score_no": 0, "score_unknown": 1.5, "irt_difficulty": 0.3, "irt_discrimination": 1.6, "irt_guessing": 0.05},
-    {"text": "Cítíte se frustrovaný/á ze své práce?", "order_index": 4, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": -0.2, "irt_discrimination": 1.4, "irt_guessing": 0.05},
-    {"text": "Máte pocit, že pracujete příliš tvrdě a už nemáte sílu pokračovat?", "order_index": 5, "score_yes": 3, "score_no": 0, "score_unknown": 1.5, "irt_difficulty": 0.5, "irt_discrimination": 1.7, "irt_guessing": 0.05},
-    {"text": "Cítíte se emočně vyprahlý/á?", "order_index": 6, "score_yes": 3, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.8, "irt_discrimination": 2.0, "irt_guessing": 0.05},
-    {"text": "Zažíváte pocity bezmoci v souvislosti s prací?", "order_index": 7, "score_yes": 3, "score_no": 0, "score_unknown": 1.5, "irt_difficulty": 1.0, "irt_discrimination": 1.9, "irt_guessing": 0.05},
+    {"text": "Cítíte se na konci pracovního dne zcela vyčerpaný/á?", "order_index": 1, "score_yes": 3, "score_no": 0, "score_unknown": 1, "irt_difficulty": -0.5, "irt_discrimination": 1.5, "irt_model": "2PL"},
+    {"text": "Máte pocit, že práce z vás vysává veškerou energii?", "order_index": 2, "score_yes": 3, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.0, "irt_discrimination": 1.8, "irt_model": "2PL"},
+    {"text": "Probouzíte se ráno s pocitem únavy a neochoty jít do práce?", "order_index": 3, "score_yes": 3, "score_no": 0, "score_unknown": 1.5, "irt_difficulty": 0.3, "irt_discrimination": 1.6, "irt_model": "2PL"},
+    {"text": "Cítíte se frustrovaný/á ze své práce?", "order_index": 4, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": -0.2, "irt_discrimination": 1.4, "irt_model": "2PL"},
+    {"text": "Máte pocit, že pracujete příliš tvrdě a už nemáte sílu pokračovat?", "order_index": 5, "score_yes": 3, "score_no": 0, "score_unknown": 1.5, "irt_difficulty": 0.5, "irt_discrimination": 1.7, "irt_model": "2PL"},
+    {"text": "Cítíte se emočně vyprahlý/á?", "order_index": 6, "score_yes": 3, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.8, "irt_discrimination": 2.0, "irt_model": "2PL"},
+    {"text": "Zažíváte pocity bezmoci v souvislosti s prací?", "order_index": 7, "score_yes": 3, "score_no": 0, "score_unknown": 1.5, "irt_difficulty": 1.0, "irt_discrimination": 1.9, "irt_model": "2PL"},
     # === DEPERSONALIZACE ===
-    {"text": "Přistihli jste se, že jednáte s kolegy nebo klienty neosobně?", "order_index": 8, "score_yes": 3, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.4, "irt_discrimination": 1.6, "irt_guessing": 0.05},
-    {"text": "Máte pocit, že vás práce s lidmi stále více zatěžuje?", "order_index": 9, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.1, "irt_discrimination": 1.5, "irt_guessing": 0.05},
-    {"text": "Pochybujete o smysluplnosti své práce?", "order_index": 10, "score_yes": 3, "score_no": 0, "score_unknown": 1.5, "irt_difficulty": 0.6, "irt_discrimination": 1.8, "irt_guessing": 0.05},
-    {"text": "Pociťujete cynismus nebo lhostejnost vůči problémům druhých?", "order_index": 11, "score_yes": 3, "score_no": 0, "score_unknown": 1, "irt_difficulty": 1.2, "irt_discrimination": 2.0, "irt_guessing": 0.05},
-    {"text": "Máte tendenci se v práci izolovat od ostatních?", "order_index": 12, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.7, "irt_discrimination": 1.5, "irt_guessing": 0.05},
-    {"text": "Je pro vás stále těžší projevit empatii v práci?", "order_index": 13, "score_yes": 3, "score_no": 0, "score_unknown": 1.5, "irt_difficulty": 1.0, "irt_discrimination": 1.9, "irt_guessing": 0.05},
+    {"text": "Přistihli jste se, že jednáte s kolegy nebo klienty neosobně?", "order_index": 8, "score_yes": 3, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.4, "irt_discrimination": 1.6, "irt_model": "2PL"},
+    {"text": "Máte pocit, že vás práce s lidmi stále více zatěžuje?", "order_index": 9, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.1, "irt_discrimination": 1.5, "irt_model": "2PL"},
+    {"text": "Pochybujete o smysluplnosti své práce?", "order_index": 10, "score_yes": 3, "score_no": 0, "score_unknown": 1.5, "irt_difficulty": 0.6, "irt_discrimination": 1.8, "irt_model": "2PL"},
+    {"text": "Pociťujete cynismus nebo lhostejnost vůči problémům druhých?", "order_index": 11, "score_yes": 3, "score_no": 0, "score_unknown": 1, "irt_difficulty": 1.2, "irt_discrimination": 2.0, "irt_model": "2PL"},
+    {"text": "Máte tendenci se v práci izolovat od ostatních?", "order_index": 12, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.7, "irt_discrimination": 1.5, "irt_model": "2PL"},
+    {"text": "Je pro vás stále těžší projevit empatii v práci?", "order_index": 13, "score_yes": 3, "score_no": 0, "score_unknown": 1.5, "irt_difficulty": 1.0, "irt_discrimination": 1.9, "irt_model": "2PL"},
     # === SNÍŽENÁ OSOBNÍ VÝKONNOST ===
-    {"text": "Máte pocit, že ve své práci dosahujete méně než dříve?", "order_index": 14, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.0, "irt_discrimination": 1.4, "irt_guessing": 0.05},
-    {"text": "Ztrácíte schopnost soustředit se na pracovní úkoly?", "order_index": 15, "score_yes": 3, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.3, "irt_discrimination": 1.6, "irt_guessing": 0.05},
-    {"text": "Pochybujete o svých profesních schopnostech?", "order_index": 16, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.5, "irt_discrimination": 1.5, "irt_guessing": 0.05},
-    {"text": "Máte pocit, že vaše práce nemá pozitivní dopad?", "order_index": 17, "score_yes": 3, "score_no": 0, "score_unknown": 1.5, "irt_difficulty": 0.9, "irt_discrimination": 1.8, "irt_guessing": 0.05},
-    {"text": "Přestáváte mít radost z pracovních úspěchů?", "order_index": 18, "score_yes": 3, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.7, "irt_discrimination": 1.7, "irt_guessing": 0.05},
-    {"text": "Máte problém s dokončováním úkolů, které jste dříve zvládali snadno?", "order_index": 19, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.6, "irt_discrimination": 1.5, "irt_guessing": 0.05},
+    {"text": "Máte pocit, že ve své práci dosahujete méně než dříve?", "order_index": 14, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.0, "irt_discrimination": 1.4, "irt_model": "2PL"},
+    {"text": "Ztrácíte schopnost soustředit se na pracovní úkoly?", "order_index": 15, "score_yes": 3, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.3, "irt_discrimination": 1.6, "irt_model": "2PL"},
+    {"text": "Pochybujete o svých profesních schopnostech?", "order_index": 16, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.5, "irt_discrimination": 1.5, "irt_model": "2PL"},
+    {"text": "Máte pocit, že vaše práce nemá pozitivní dopad?", "order_index": 17, "score_yes": 3, "score_no": 0, "score_unknown": 1.5, "irt_difficulty": 0.9, "irt_discrimination": 1.8, "irt_model": "2PL"},
+    {"text": "Přestáváte mít radost z pracovních úspěchů?", "order_index": 18, "score_yes": 3, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.7, "irt_discrimination": 1.7, "irt_model": "2PL"},
+    {"text": "Máte problém s dokončováním úkolů, které jste dříve zvládali snadno?", "order_index": 19, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.6, "irt_discrimination": 1.5, "irt_model": "2PL"},
     # === FYZICKÉ PŘÍZNAKY ===
-    {"text": "Trpíte častými bolestmi hlavy nebo napětím v těle?", "order_index": 20, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": -0.3, "irt_discrimination": 1.3, "irt_guessing": 0.05},
-    {"text": "Máte problémy se spánkem (nespavost, časté buzení)?", "order_index": 21, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": -0.1, "irt_discrimination": 1.4, "irt_guessing": 0.05},
-    {"text": "Změnil se váš vztah k jídlu (přejídání nebo nechutenství)?", "order_index": 22, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.2, "irt_discrimination": 1.3, "irt_guessing": 0.05},
-    {"text": "Cítíte fyzickou únavu i po odpočinku?", "order_index": 23, "score_yes": 3, "score_no": 0, "score_unknown": 1.5, "irt_difficulty": 0.4, "irt_discrimination": 1.6, "irt_guessing": 0.05},
+    {"text": "Trpíte častými bolestmi hlavy nebo napětím v těle?", "order_index": 20, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": -0.3, "irt_discrimination": 1.3, "irt_model": "2PL"},
+    {"text": "Máte problémy se spánkem (nespavost, časté buzení)?", "order_index": 21, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": -0.1, "irt_discrimination": 1.4, "irt_model": "2PL"},
+    {"text": "Změnil se váš vztah k jídlu (přejídání nebo nechutenství)?", "order_index": 22, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.2, "irt_discrimination": 1.3, "irt_model": "2PL"},
+    {"text": "Cítíte fyzickou únavu i po odpočinku?", "order_index": 23, "score_yes": 3, "score_no": 0, "score_unknown": 1.5, "irt_difficulty": 0.4, "irt_discrimination": 1.6, "irt_model": "2PL"},
     # === SOCIÁLNÍ DOPADY ===
-    {"text": "Má vaše pracovní vytížení negativní dopad na osobní vztahy?", "order_index": 24, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.3, "irt_discrimination": 1.5, "irt_guessing": 0.05},
-    {"text": "Vyhýbáte se sociálním aktivitám kvůli únavě z práce?", "order_index": 25, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.5, "irt_discrimination": 1.5, "irt_guessing": 0.05},
+    {"text": "Má vaše pracovní vytížení negativní dopad na osobní vztahy?", "order_index": 24, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.3, "irt_discrimination": 1.5, "irt_model": "2PL"},
+    {"text": "Vyhýbáte se sociálním aktivitám kvůli únavě z práce?", "order_index": 25, "score_yes": 2, "score_no": 0, "score_unknown": 1, "irt_difficulty": 0.5, "irt_discrimination": 1.5, "irt_model": "2PL"},
 ]
 
 for q_data in questions:

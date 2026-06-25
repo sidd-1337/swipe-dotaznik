@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, model_validator
 
@@ -22,6 +23,7 @@ class QuestionnaireCreate(BaseModel):
     is_adaptive: bool = True
     max_questions: int | None = None
     allow_dk: bool = True
+    dk_scoring: Literal["credit", "missing"] = "credit"
     cut_points: list[float] | None = None
     category_labels: list[str] | None = None
     ci_multiplier: float = 1.65
@@ -39,6 +41,7 @@ class QuestionnaireUpdate(BaseModel):
     is_adaptive: bool | None = None
     max_questions: int | None = None
     allow_dk: bool | None = None
+    dk_scoring: Literal["credit", "missing"] | None = None
     cut_points: list[float] | None = None
     category_labels: list[str] | None = None
     ci_multiplier: float | None = None
@@ -58,6 +61,7 @@ class QuestionnaireResponse(BaseModel):
     is_adaptive: bool
     max_questions: int | None
     allow_dk: bool = True
+    dk_scoring: str = "credit"
     cut_points: list[float] | None = None
     category_labels: list[str] | None = None
     ci_multiplier: float = 1.65

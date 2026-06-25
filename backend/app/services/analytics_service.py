@@ -77,32 +77,35 @@ def compute_analytics(db: Session, questionnaire_id: str) -> dict:
         bool(cut_points)
         or (questionnaire.max_questions is not None and questionnaire.max_questions < n_active)
     )
+    # dk_scoring=missing → „Nevím" mimo obsahové skóre (α, point-biserial, base
+    # score); behaviorální agregace DK počítají dál.
+    exclude_dk = bool(questionnaire and questionnaire.dk_scoring == "missing")
 
     irt_analysis = _irt_analysis(questions)
     irt_analysis["item_exposure"] = _item_exposure(db, questionnaire_id, questions)
 
-    descriptive = _descriptive_stats(db, questionnaire_id, question_map)
+    descriptive = _descriptive_stats(db, questionnaire_id, question_map, exclude_dk)
     if descriptive and not is_adaptive:
         descriptive["theta"] = None  # sekvenční režim θ neodhaduje (samé nuly)
 
     reliability = (
-        _irt_reliability(db, questionnaire_id, question_map)
+        _irt_reliability(db, questionnaire_id, question_map, exclude_dk)
         if use_irt
-        else _reliability(db, questionnaire_id, questions, question_map)
+        else _reliability(db, questionnaire_id, questions, question_map, exclude_dk)
     )
 
     return {
         "descriptive": descriptive,
-        "score_distribution": _score_distribution(db, questionnaire_id, question_map),
+        "score_distribution": _score_distribution(db, questionnaire_id, question_map, exclude_dk),
         "theta_distribution": _theta_distribution(db, questionnaire_id) if is_adaptive else [],
-        "item_analysis": _item_analysis(db, questionnaire_id, questions, question_map),
+        "item_analysis": _item_analysis(db, questionnaire_id, questions, question_map, exclude_dk),
         "reliability": reliability,
         "irt_analysis": irt_analysis,
         "swipe_behavior": _swipe_behavior(db, questionnaire_id),
         "theta_progression": _theta_progression(db, questionnaire_id) if is_adaptive else [],
         "response_patterns": _response_patterns(db, questionnaire_id, questions),
         "completion_stats": _completion_stats(db, questionnaire_id),
-        "engagement_correlation": _engagement_correlation(db, questionnaire_id, question_map),
+        "engagement_correlation": _engagement_correlation(db, questionnaire_id, question_map, exclude_dk),
         "is_adaptive": is_adaptive,
         "mode": "irt" if use_irt else "classical",
         "classification": _classification(db, questionnaire_id, questionnaire) if (cut_points and is_adaptive) else None,
@@ -130,7 +133,20 @@ def _empty_analytics() -> dict:
 
 # --- Score primitives ---
 
-def _compute_base_score(answers: list[Answer], question_map: dict) -> float:
+def _is_dk_dominated(answers: list[Answer]) -> bool:
+    """True když „Nevím" tvoří víc než polovinu odpovědí sezení.
+
+    Při dk_scoring=missing nese takové sezení příliš málo obsahu pro skórování
+    (vyloučí se z reliability a deskriptivní statistiky, stejně jako
+    neevaluovatelné sezení). Behaviorální agregace DK počítají dál.
+    """
+    if not answers:
+        return False
+    dk = sum(1 for a in answers if a.response == "dk")
+    return dk > len(answers) / 2
+
+
+def _compute_base_score(answers: list[Answer], question_map: dict, exclude_dk: bool = False) -> float:
     """Sum of unweighted item contributions (yes/no/dk → score_yes/score_no/score_unknown).
 
     This is the psychometric content score: it enters Cronbach's alpha,
@@ -139,7 +155,13 @@ def _compute_base_score(answers: list[Answer], question_map: dict) -> float:
     variance to live in the same metric space; weighting by a respondent-
     level behavioural signal violates that assumption (Cortina 1993;
     Cronbach 1951).
+
+    With ``exclude_dk`` (dk_scoring=missing) DK answers are treated as not
+    answered and dropped before scoring, so the variable-length sparse logic
+    handles them exactly like unadministered items.
     """
+    if exclude_dk:
+        answers = [a for a in answers if a.response != "dk"]
     total = 0.0
     for a in answers:
         q = question_map.get(a.question_id)
@@ -149,7 +171,7 @@ def _compute_base_score(answers: list[Answer], question_map: dict) -> float:
     return total
 
 
-def _compute_engagement_score(answers: list[Answer], question_map: dict) -> float:
+def _compute_engagement_score(answers: list[Answer], question_map: dict, exclude_dk: bool = False) -> float:
     """Sum of base contributions weighted by gesture decisiveness for swipe yes/no.
 
     For DK responses the weight is forced to 1.0, because DK contributes no
@@ -157,7 +179,12 @@ def _compute_engagement_score(answers: list[Answer], question_map: dict) -> floa
     For button input fuzzy_certainty is NULL by invariant; weight defaults
     to 1.0 (unweighted contribution). For swipe yes/no with a non-NULL
     fuzzy_certainty the weight is the certainty value in [0, 1].
+
+    With ``exclude_dk`` (dk_scoring=missing) DK answers are dropped before
+    weighting, consistent with the base score.
     """
+    if exclude_dk:
+        answers = [a for a in answers if a.response != "dk"]
     total = 0.0
     for a in answers:
         q = question_map.get(a.question_id)
@@ -242,7 +269,7 @@ def _evaluable_session_ids(db: Session, questionnaire_id: str) -> set[str]:
 
 # --- Descriptive Statistics ---
 
-def _descriptive_stats(db: Session, questionnaire_id: str, question_map: dict) -> dict | None:
+def _descriptive_stats(db: Session, questionnaire_id: str, question_map: dict, exclude_dk: bool = False) -> dict | None:
     """Compute descriptive statistics for base score, engagement score, and theta.
 
     Restricted to evaluable sessions. A respondent who answered DK to
@@ -267,8 +294,10 @@ def _descriptive_stats(db: Session, questionnaire_id: str, question_map: dict) -
 
         for s in chunk:
             ans = answers_by_session.get(s.id, [])
-            base_scores.append(_compute_base_score(ans, question_map))
-            engagement_scores.append(_compute_engagement_score(ans, question_map))
+            if exclude_dk and _is_dk_dominated(ans):
+                continue
+            base_scores.append(_compute_base_score(ans, question_map, exclude_dk))
+            engagement_scores.append(_compute_engagement_score(ans, question_map, exclude_dk))
             thetas.append(s.current_theta)
 
     if not base_scores:
@@ -297,7 +326,7 @@ def _summary_stats(values: list[float]) -> dict:
 
 # --- Score Distribution (Histogram) ---
 
-def _score_distribution(db: Session, questionnaire_id: str, question_map: dict) -> list[dict]:
+def _score_distribution(db: Session, questionnaire_id: str, question_map: dict, exclude_dk: bool = False) -> list[dict]:
     """Build base-score histogram across evaluable sessions."""
     scores: list[float] = []
 
@@ -310,7 +339,10 @@ def _score_distribution(db: Session, questionnaire_id: str, question_map: dict) 
             answers_by_session[a.session_id].append(a)
 
         for s in chunk:
-            scores.append(_compute_base_score(answers_by_session.get(s.id, []), question_map))
+            ans = answers_by_session.get(s.id, [])
+            if exclude_dk and _is_dk_dominated(ans):
+                continue
+            scores.append(_compute_base_score(ans, question_map, exclude_dk))
 
     if not scores:
         return []
@@ -356,11 +388,15 @@ def _theta_distribution(db: Session, questionnaire_id: str) -> list[dict]:
 
 # --- Item Analysis ---
 
-def _item_analysis(db: Session, questionnaire_id: str, questions: list, question_map: dict) -> list[dict]:
+def _item_analysis(db: Session, questionnaire_id: str, questions: list, question_map: dict, exclude_dk: bool = False) -> list[dict]:
     """Per-item statistics restricted to evaluable sessions.
 
     Counts and certainty averages join evaluable sessions only;
     point-biserial uses the unweighted base score (Cortina 1993).
+
+    With ``exclude_dk`` (dk_scoring=missing) DK answers leave the content
+    score, point-biserial and the empirical difficulty denominator; the raw
+    yes/no/dk counts (incl. ``dk_pct``) stay informative.
     """
     evaluable_ids = _evaluable_session_ids(db, questionnaire_id)
     if not evaluable_ids:
@@ -399,7 +435,7 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
             answers_by_session[a.session_id].append(a)
 
         for s in chunk:
-            session_scores[s.id] = _compute_base_score(answers_by_session.get(s.id, []), question_map)
+            session_scores[s.id] = _compute_base_score(answers_by_session.get(s.id, []), question_map, exclude_dk)
 
     pb_rows = (
         db.query(
@@ -428,9 +464,11 @@ def _item_analysis(db: Session, questionnaire_id: str, questions: list, question
 
         cert_n = counts.get("certainty_n", 0)
         mean_cert = counts["certainty_sum"] / cert_n if cert_n > 0 else 0.0
-        difficulty_emp = yes_count / n
+        # dk_scoring=missing: empirická obtížnost = yes / (yes+no), bez DK ve jmenovateli
+        diff_denom = (yes_count + no_count) if exclude_dk else n
+        difficulty_emp = yes_count / diff_denom if diff_denom else 0.0
 
-        pb_corr = _point_biserial(q, answers_by_question.get(q.id, []), session_scores)
+        pb_corr = _point_biserial(q, answers_by_question.get(q.id, []), session_scores, exclude_dk)
 
         items.append({
             "question_id": q.id,
@@ -465,13 +503,18 @@ def _empty_item(q: Question) -> dict:
     }
 
 
-def _point_biserial(question, q_answer_rows, session_scores: dict) -> float:
+def _point_biserial(question, q_answer_rows, session_scores: dict, exclude_dk: bool = False) -> float:
     """Point-biserial correlation between unweighted item score and base total.
 
     Item score is the unweighted yes/no/dk → score_yes/score_no/score_unknown
     contribution; total is the base score (no fuzzy weighting). Total is
     corrected for the item itself to avoid part-whole contamination.
+
+    With ``exclude_dk`` (dk_scoring=missing) DK rows are dropped, so the
+    correlation runs only over informative yes/no responses.
     """
+    if exclude_dk:
+        q_answer_rows = [r for r in q_answer_rows if r.response != "dk"]
     item_scores = []
     total_scores = []
 
@@ -499,13 +542,20 @@ def _point_biserial(question, q_answer_rows, session_scores: dict) -> float:
 
 # --- Reliability (Cronbach's Alpha) ---
 
-def _reliability(db: Session, questionnaire_id: str, questions: list, question_map: dict) -> dict | None:
+def _reliability(db: Session, questionnaire_id: str, questions: list, question_map: dict, exclude_dk: bool = False) -> dict | None:
     """Cronbach's alpha and SEM computed from unweighted base scores across evaluable sessions.
 
     Item variances and total variance live in the same unweighted metric
     space; fuzzy gesture decisiveness is intentionally excluded so that
     α reflects internal consistency of the item content, not the
     behavioural signal (Cortina 1993; Cronbach 1951).
+
+    With ``exclude_dk`` (dk_scoring=missing) DK cells are treated as missing
+    (available-case): each item's variance uses only its answered non-DK
+    cells, the row total sums the respondent's answered non-DK items, and
+    DK-dominated sessions (>50 % DK) are dropped. For the default ``credit``
+    every cell is present, so item counts equal the respondent count and the
+    formula reduces exactly to the standard complete-data α.
     """
     if len(questions) < 2:
         return None
@@ -528,6 +578,7 @@ def _reliability(db: Session, questionnaire_id: str, questions: list, question_m
     row_totals: list[float] = []
     item_sum = np.zeros(n_items)
     item_sum_sq = np.zeros(n_items)
+    item_n = np.zeros(n_items)  # platné buňky na položku (ne-DK při exclude_dk)
     n_rows = 0
 
     for chunk in _iter_evaluable_session_chunks(db, questionnaire_id):
@@ -539,22 +590,39 @@ def _reliability(db: Session, questionnaire_id: str, questions: list, question_m
             answers_by_session[a.session_id].append(a)
 
         for s in chunk:
-            ans_map = {a.question_id: a for a in answers_by_session.get(s.id, [])}
-            row = np.zeros(n_items)
+            ans_list = answers_by_session.get(s.id, [])
+            if exclude_dk and _is_dk_dominated(ans_list):
+                continue
+            ans_map = {a.question_id: a for a in ans_list}
+            total = 0.0
             for j, qid in enumerate(q_ids):
                 a = ans_map.get(qid)
-                if a:
-                    q = question_map[qid]
-                    row[j] = {"yes": q.score_yes, "no": q.score_no, "dk": q.score_unknown}.get(a.response, 0.0)
-            item_sum += row
-            item_sum_sq += row ** 2
-            row_totals.append(float(np.sum(row)))
+                if a is None or (exclude_dk and a.response == "dk"):
+                    # credit: chybějící buňka pevné formy = strukturální 0 (počítá se do n).
+                    # missing: „Nevím"/neadministrované přeskoč (available-case).
+                    if not exclude_dk:
+                        item_n[j] += 1
+                    continue
+                q = question_map[qid]
+                v = {"yes": q.score_yes, "no": q.score_no, "dk": q.score_unknown}.get(a.response, 0.0)
+                item_sum[j] += v
+                item_sum_sq[j] += v * v
+                item_n[j] += 1
+                total += v
+            row_totals.append(total)
             n_rows += 1
 
     if n_rows < 3:
         return None
 
-    item_variances = (item_sum_sq - (item_sum ** 2) / n_rows) / (n_rows - 1)
+    # rozptyl po položkách z dostupných buněk; pro credit item_n == n_rows, takže
+    # se vzorec redukuje přesně na klasické α. Položka s <2 platnými buňkami → 0.
+    denom = np.where(item_n > 0, item_n, 1.0)
+    item_variances = np.where(
+        item_n > 1,
+        (item_sum_sq - (item_sum ** 2) / denom) / np.where(item_n > 1, item_n - 1, 1.0),
+        0.0,
+    )
 
     total_scores_arr = np.array(row_totals)
     total_variance = float(np.var(total_scores_arr, ddof=1))
@@ -576,7 +644,7 @@ def _reliability(db: Session, questionnaire_id: str, questions: list, question_m
     }
 
 
-def _irt_reliability(db: Session, questionnaire_id: str, question_map: dict) -> dict | None:
+def _irt_reliability(db: Session, questionnaire_id: str, question_map: dict, exclude_dk: bool = False) -> dict | None:
     """IRT-based reliability for adaptive tests (where Cronbach's α over the bank
     is invalid, because each respondent answers a different sparse subset).
 
@@ -598,9 +666,12 @@ def _irt_reliability(db: Session, questionnaire_id: str, question_map: dict) -> 
             answers_by_session[a.session_id].append(a)
 
         for s in chunk:
+            ans = answers_by_session.get(s.id, [])
+            if exclude_dk and _is_dk_dominated(ans):
+                continue
             items = [
                 question_map[a.question_id]
-                for a in answers_by_session.get(s.id, [])
+                for a in ans
                 if a.question_id in question_map and a.response != "dk"
             ]
             if not items:
@@ -668,7 +739,7 @@ def _classification(db: Session, questionnaire_id: str, questionnaire) -> dict |
 
 # --- Engagement correlation ---
 
-def _engagement_correlation(db: Session, questionnaire_id: str, question_map: dict) -> dict | None:
+def _engagement_correlation(db: Session, questionnaire_id: str, question_map: dict, exclude_dk: bool = False) -> dict | None:
     """Pearson r between base_score and engagement_score across evaluable sessions.
 
     The two scores answer different questions. Their correlation across the
@@ -698,8 +769,10 @@ def _engagement_correlation(db: Session, questionnaire_id: str, question_map: di
 
         for s in chunk:
             ans = answers_by_session.get(s.id, [])
-            base.append(_compute_base_score(ans, question_map))
-            eng.append(_compute_engagement_score(ans, question_map))
+            if exclude_dk and _is_dk_dominated(ans):
+                continue
+            base.append(_compute_base_score(ans, question_map, exclude_dk))
+            eng.append(_compute_engagement_score(ans, question_map, exclude_dk))
 
     if len(base) < 5:
         return None
