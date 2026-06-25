@@ -97,18 +97,18 @@ def compute_analytics(db: Session, questionnaire_id: str) -> dict:
     return {
         "descriptive": descriptive,
         "score_distribution": _score_distribution(db, questionnaire_id, question_map, exclude_dk),
-        "theta_distribution": _theta_distribution(db, questionnaire_id) if is_adaptive else [],
+        "theta_distribution": _theta_distribution(db, questionnaire_id, exclude_dk) if is_adaptive else [],
         "item_analysis": _item_analysis(db, questionnaire_id, questions, question_map, exclude_dk),
         "reliability": reliability,
         "irt_analysis": irt_analysis,
         "swipe_behavior": _swipe_behavior(db, questionnaire_id),
-        "theta_progression": _theta_progression(db, questionnaire_id) if is_adaptive else [],
+        "theta_progression": _theta_progression(db, questionnaire_id, exclude_dk) if is_adaptive else [],
         "response_patterns": _response_patterns(db, questionnaire_id, questions),
         "completion_stats": _completion_stats(db, questionnaire_id),
         "engagement_correlation": _engagement_correlation(db, questionnaire_id, question_map, exclude_dk),
         "is_adaptive": is_adaptive,
         "mode": "irt" if use_irt else "classical",
-        "classification": _classification(db, questionnaire_id, questionnaire) if (cut_points and is_adaptive) else None,
+        "classification": _classification(db, questionnaire_id, questionnaire, exclude_dk) if (cut_points and is_adaptive) else None,
     }
 
 
@@ -267,6 +267,24 @@ def _evaluable_session_ids(db: Session, questionnaire_id: str) -> set[str]:
     return ids
 
 
+def _dk_dominated_ids(db: Session, questionnaire_id: str) -> set[str]:
+    """Evaluable respondents whose answers are >50 % DK. Under dk_scoring=missing
+    they are dropped from every evaluable-population view (descriptive, score and
+    theta distributions, theta progression, reliability, classification) so the
+    whole analytics population stays consistent."""
+    dominated: set[str] = set()
+    for chunk in _iter_evaluable_session_chunks(db, questionnaire_id):
+        session_ids = [s.id for s in chunk]
+        answers = _load_answers_for_sessions(db, session_ids)
+        answers_by_session: dict[str, list[Answer]] = defaultdict(list)
+        for a in answers:
+            answers_by_session[a.session_id].append(a)
+        for s in chunk:
+            if _is_dk_dominated(answers_by_session.get(s.id, [])):
+                dominated.add(s.id)
+    return dominated
+
+
 # --- Descriptive Statistics ---
 
 def _descriptive_stats(db: Session, questionnaire_id: str, question_map: dict, exclude_dk: bool = False) -> dict | None:
@@ -363,11 +381,13 @@ def _score_distribution(db: Session, questionnaire_id: str, question_map: dict, 
 
 # --- Theta Distribution (Histogram) ---
 
-def _theta_distribution(db: Session, questionnaire_id: str) -> list[dict]:
-    """Build theta histogram across evaluable sessions."""
+def _theta_distribution(db: Session, questionnaire_id: str, exclude_dk: bool = False) -> list[dict]:
+    """Build theta histogram across evaluable sessions (drops >50 % DK respondents
+    under dk_scoring=missing, to match the descriptive population)."""
+    dominated = _dk_dominated_ids(db, questionnaire_id) if exclude_dk else set()
     thetas: list[float] = []
     for chunk in _iter_evaluable_session_chunks(db, questionnaire_id):
-        thetas.extend(s.current_theta for s in chunk)
+        thetas.extend(s.current_theta for s in chunk if s.id not in dominated)
 
     if not thetas:
         return []
@@ -706,18 +726,22 @@ def _irt_reliability(db: Session, questionnaire_id: str, question_map: dict, exc
     }
 
 
-def _classification(db: Session, questionnaire_id: str, questionnaire) -> dict | None:
+def _classification(db: Session, questionnaire_id: str, questionnaire, exclude_dk: bool = False) -> dict | None:
     """Distribuce respondentů do cut-point kategorií (screening). Zařazuje podle
-    finálního θ přes sdílený classify(); reportuje počty a podíly na kategorii."""
+    finálního θ přes sdílený classify(); reportuje počty a podíly na kategorii.
+    Pod dk_scoring=missing vynechá respondenty s >50 % DK (konzistentní populace)."""
     cut_points = questionnaire.cut_points if questionnaire else None
     if not cut_points:
         return None
     labels = questionnaire.category_labels
     n_cats = len(cut_points) + 1
     counts = [0] * n_cats
+    dominated = _dk_dominated_ids(db, questionnaire_id) if exclude_dk else set()
 
     for chunk in _iter_evaluable_session_chunks(db, questionnaire_id):
         for s in chunk:
+            if s.id in dominated:
+                continue
             res = classify(s.current_theta, cut_points, labels)
             if res is not None:
                 counts[res[0]] += 1
@@ -966,12 +990,16 @@ def _swipe_behavior(db: Session, questionnaire_id: str) -> dict:
 
 # --- Theta Progression ---
 
-def _theta_progression(db: Session, questionnaire_id: str) -> list[dict]:
-    """Average theta value after each item across evaluable sessions."""
+def _theta_progression(db: Session, questionnaire_id: str, exclude_dk: bool = False) -> list[dict]:
+    """Average theta value after each item across evaluable sessions (drops >50 % DK
+    respondents under dk_scoring=missing, to match the descriptive population)."""
+    dominated = _dk_dominated_ids(db, questionnaire_id) if exclude_dk else set()
     step_thetas: dict[int, list[float]] = defaultdict(list)
 
     for chunk in _iter_evaluable_session_chunks(db, questionnaire_id):
-        session_ids = [s.id for s in chunk]
+        session_ids = [s.id for s in chunk if s.id not in dominated]
+        if not session_ids:
+            continue
         answer_rows = (
             db.query(Answer.session_id, Answer.theta_after, Answer.answered_at)
             .filter(Answer.session_id.in_(session_ids))
