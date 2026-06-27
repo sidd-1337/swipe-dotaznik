@@ -270,7 +270,7 @@ def simulate_one(rng, db, questionnaire, all_questions, profile):
 
     db.commit()
 
-    # is_evaluable property: Phase 1 logic
+    # zrcadlí is_evaluable property (počet smysluplných odpovědí yes/no)
     n_meaningful = counts["yes"] + counts["no"]
     return {
         "label": label,

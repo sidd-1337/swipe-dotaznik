@@ -2,7 +2,7 @@
 
 384 publikovaných 3PL parametrů z github.com/ndawlab/mars-irt (MIT, Zorowitz et al. 2023),
 soubor tutorials/stats.csv. Položky jsou jen placeholdery ("MaRs-IB #NNN"), bez obrázků a obsahu:
-CAT engine i populační simulace čtou výhradně a/b/c, ne text (viz claudecode/dotaznik-rozhodnuti-seed-plan §3b).
+CAT engine i populační simulace čtou výhradně a/b/c, ne text.
 
 Vytvoří DVA dotazníky se stejnými 384 položkami:
   - adaptivní  (is_adaptive=True)   pro CAT,

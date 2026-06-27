@@ -671,8 +671,9 @@ def _irt_reliability(db: Session, questionnaire_id: str, question_map: dict, exc
     From the live θ estimate and its SE over the administered items:
       empirical reliability ρ = Var(θ̂) / (Var(θ̂) + mean(SE²))
       marginal reliability   = 1 − mean(SE²)   (θ scaled to SD≈1)
-    SE is taken over all administered items at the final θ, the same convention as
-    the live SEM stop-rule (DK items add information to SE but not to θ).
+    SE is taken over the informative (non-DK) administered items at the final θ,
+    the same convention as the live SEM stop-rule: DK is missing-at-random and
+    contributes neither to θ nor to its SE.
     """
     thetas: list[float] = []
     se_sq: list[float] = []
