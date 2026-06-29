@@ -1,0 +1,50 @@
+# Produkční compose pro Coolify. Veřejný je jen frontend (Coolify mu přiřadí
+# doménu a TLS); backend i Postgres zůstávají interní (single-origin: frontend
+# si /api/* proxuje na backend přes API_URL, viz next.config.ts).
+#
+# Tajné hodnoty (POSTGRES_PASSWORD, JWT_PRIVATE_KEY, JWT_PUBLIC_KEY,
+# FIRST_ADMIN_*) se nastavují jako Environment Variables v Coolify, NE zde.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: swipe_dotaznik
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d swipe_dotaznik"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/swipe_dotaznik
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+      FIRST_ADMIN_EMAIL: ${FIRST_ADMIN_EMAIL}
+      FIRST_ADMIN_PASSWORD: ${FIRST_ADMIN_PASSWORD}
+      CORS_ORIGINS: '["https://swipe.sidd1337.dev"]'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        API_URL: http://backend:8000
+    restart: unless-stopped
+    environment:
+      API_URL: http://backend:8000
+      PORT: "3000"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
