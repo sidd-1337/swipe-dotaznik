@@ -22,11 +22,16 @@ export function useAdminThemeState() {
 
     const apply = () => {
       const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored === "solid" || stored === "night") {
-        setTheme(stored);
-      } else {
-        setTheme(media.matches ? "night" : "solid");
-      }
+      const next: AdminTheme =
+        stored === "solid" || stored === "night"
+          ? stored
+          : media.matches
+            ? "night"
+            : "solid";
+      setTheme(next);
+      // Drž .night-preload na <html> v souladu s aktuálním režimem (kvůli FOUC
+      // pozadí při navigaci); inline skript ji nastavil už před vykreslením.
+      document.documentElement.classList.toggle("night-preload", next === "night");
     };
 
     apply();
@@ -40,6 +45,7 @@ export function useAdminThemeState() {
       try {
         localStorage.setItem(STORAGE_KEY, next);
       } catch {}
+      document.documentElement.classList.toggle("night-preload", next === "night");
       return next;
     });
   }, []);

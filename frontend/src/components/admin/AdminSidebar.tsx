@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import clsx from "clsx";
 import type { AdminTheme } from "@/lib/adminTheme";
+import LanguageSwitch from "@/components/ui/LanguageSwitch";
 
 const navItems = [
   { key: "questionnaires", icon: ClipboardList, href: "/admin/questionnaires" },
@@ -29,6 +30,7 @@ interface Props {
   onMobileClose?: () => void;
   theme: AdminTheme;
   onThemeToggle: () => void;
+  role?: string | null;
 }
 
 export default function AdminSidebar({
@@ -38,6 +40,7 @@ export default function AdminSidebar({
   onMobileClose,
   theme,
   onThemeToggle,
+  role,
 }: Props) {
   const t = useTranslations("admin");
   const tt = useTranslations("theme");
@@ -169,7 +172,11 @@ export default function AdminSidebar({
 
       {/* Navigation */}
       <nav className="flex-1 p-3 space-y-1">
-        {navItems.map((item) => {
+        {/* Položky jen pro adminy (Uživatelé) se psychologovi nezobrazují;
+           dokud není role potvrzená, raději skryto, ať se „Uživatelé" neprobleskne. */}
+        {navItems
+          .filter((item) => !item.adminOnly || role === "admin")
+          .map((item) => {
           const isActive = pathname.includes(item.href);
           return (
             <button
@@ -219,6 +226,11 @@ export default function AdminSidebar({
           night ? "border-white/10" : "border-border-card"
         )}
       >
+        {showLabels && (
+          <div className="flex justify-center pb-2">
+            <LanguageSwitch night={night} />
+          </div>
+        )}
         <button
           onClick={onThemeToggle}
           title={!showLabels ? (night ? tt("switchToLight") : tt("switchToNight")) : undefined}

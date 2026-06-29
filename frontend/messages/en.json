@@ -52,6 +52,7 @@
     "preview": "Preview",
     "results": "Results",
     "exportCsv": "Export CSV",
+    "exportResponses": "Answers only (CSV)",
     "adaptive": "Adaptive",
     "sequential": "Sequential",
     "maxQuestions": "Max Questions",

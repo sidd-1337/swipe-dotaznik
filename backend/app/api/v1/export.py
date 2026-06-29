@@ -16,7 +16,7 @@ from app.services.analytics_service import (
     _compute_engagement_score,
     compute_analytics,
 )
-from app.services.export_service import generate_csv
+from app.services.export_service import generate_csv, generate_simple_csv
 
 router = APIRouter(tags=["export"])
 
@@ -170,6 +170,7 @@ def get_analytics(
 @router.get("/questionnaires/{questionnaire_id}/export/csv")
 def export_csv(
     questionnaire_id: str,
+    simple: bool = Query(default=False, description="Only item answers, no behavioural/metadata columns"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -179,11 +180,16 @@ def export_csv(
     if current_user.role != "admin" and q.owner_id != current_user.id:
         raise ForbiddenError()
 
-    csv_content = generate_csv(db, questionnaire_id)
+    if simple:
+        csv_content = generate_simple_csv(db, questionnaire_id)
+        filename = f"responses_{questionnaire_id}.csv"
+    else:
+        csv_content = generate_csv(db, questionnaire_id)
+        filename = f"results_{questionnaire_id}.csv"
     # UTF-8 BOM (utf-8-sig) + charset, aby Excel (CZ/Windows) četl diakritiku správně.
     csv_bytes = csv_content.encode("utf-8-sig")
     return StreamingResponse(
         iter([csv_bytes]),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f"attachment; filename=results_{questionnaire_id}.csv"},
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
     )

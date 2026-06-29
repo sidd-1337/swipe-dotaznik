@@ -155,6 +155,55 @@ def generate_csv(db: Session, questionnaire_id: str) -> str:
     return output.getvalue()
 
 
+def generate_simple_csv(db: Session, questionnaire_id: str) -> str:
+    """Stripped-down CSV: only the respondents' item answers.
+
+    One row per respondent, one column per question (the raw yes/no/dk
+    response, blank if the item was not administered), keyed by session_id.
+    No fuzzy certainty, behavioural, scoring or form-field columns, so the
+    output is a plain item-by-respondent response matrix.
+    """
+    questions = (
+        db.query(Question)
+        .filter(Question.questionnaire_id == questionnaire_id)
+        .order_by(Question.order_index)
+        .all()
+    )
+
+    output = io.StringIO()
+    writer = csv.writer(output, delimiter=";")
+
+    writer.writerow(["session_id"] + [f"q{q.order_index}" for q in questions])
+
+    offset = 0
+    while True:
+        batch = (
+            db.query(RespondentSession)
+            .filter(RespondentSession.questionnaire_id == questionnaire_id)
+            .options(selectinload(RespondentSession.answers))
+            .order_by(RespondentSession.started_at)
+            .limit(_BATCH_SIZE)
+            .offset(offset)
+            .all()
+        )
+        if not batch:
+            break
+
+        for session in batch:
+            answers_map = {a.question_id: a for a in session.answers}
+            row = [session.id]
+            for q in questions:
+                ans = answers_map.get(q.id)
+                row.append(ans.response if ans else "")
+            writer.writerow(row)
+
+        if len(batch) < _BATCH_SIZE:
+            break
+        offset += _BATCH_SIZE
+
+    return output.getvalue()
+
+
 def _get_base_contribution(question: Question, answer: Answer) -> float:
     """Unweighted base contribution: yes/no/dk → score_yes/score_no/score_unknown."""
     return {

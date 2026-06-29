@@ -5,6 +5,7 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import { Menu, ClipboardList } from "lucide-react";
 import clsx from "clsx";
 import { api } from "@/lib/api";
+import type { User } from "@/types";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import { AdminThemeProvider, useAdminThemeState } from "@/lib/adminTheme";
 
@@ -20,6 +21,7 @@ export default function AdminLayout({
   const pathname = usePathname();
   const locale = params.locale as string;
   const [ready, setReady] = useState(false);
+  const [role, setRole] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { theme, toggleTheme } = useAdminThemeState();
@@ -33,6 +35,7 @@ export default function AdminLayout({
     pathname.endsWith("/results") ||
     pathname.endsWith("/questions") ||
     pathname.endsWith("/new") ||
+    pathname.endsWith("/edit") ||
     pathname.endsWith("/admin/users") ||
     pathname.endsWith("/form-fields");
   const contentLight = night && !isNightReady;
@@ -43,12 +46,22 @@ export default function AdminLayout({
       router.push(`/${locale}/login`);
     } else {
       setReady(true);
+      // Role řídí viditelnost položky „Uživatelé" a přístup na /admin/users.
+      api.get<User>("/auth/me").then((u) => setRole(u.role)).catch(() => {});
     }
     try {
       const stored = localStorage.getItem(SIDEBAR_KEY);
       if (stored === "1") setCollapsed(true);
     } catch {}
   }, [router, locale]);
+
+  // Psycholog nemá na správu uživatelů přístup; odkaz je skrytý, navíc hlídáme
+  // i přímý vstup na /admin/users a přesměrujeme zpět na dotazníky.
+  useEffect(() => {
+    if (role && role !== "admin" && pathname.endsWith("/admin/users")) {
+      router.replace(`/${locale}/admin/questionnaires`);
+    }
+  }, [role, pathname, locale, router]);
 
   // Lock body scroll while mobile drawer is open.
   useEffect(() => {
@@ -103,6 +116,7 @@ export default function AdminLayout({
         onMobileClose={() => setMobileOpen(false)}
         theme={theme}
         onThemeToggle={toggleTheme}
+        role={role}
       />
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Mobilní horní lišta */}

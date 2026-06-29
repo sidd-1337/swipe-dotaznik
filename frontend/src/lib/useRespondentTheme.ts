@@ -14,9 +14,11 @@ export function useRespondentTheme() {
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored === "solid" || stored === "night") {
-      setTheme(stored);
-    }
+    const next: SwipeTheme = stored === "night" ? "night" : "solid";
+    setTheme(next);
+    // Drž .night-preload na <html> v souladu s režimem (kvůli FOUC pozadí při
+    // navigaci); respondentský průchod je výchozí denní, jen vědomá volba = noc.
+    document.documentElement.classList.toggle("night-preload", next === "night");
   }, []);
 
   const toggleTheme = useCallback(() => {
@@ -25,6 +27,7 @@ export function useRespondentTheme() {
       try {
         localStorage.setItem(STORAGE_KEY, next);
       } catch {}
+      document.documentElement.classList.toggle("night-preload", next === "night");
       return next;
     });
   }, []);

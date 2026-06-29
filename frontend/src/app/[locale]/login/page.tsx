@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import type { TokenResponse } from "@/types";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import LanguageSwitch from "@/components/ui/LanguageSwitch";
 import { useAdminThemeState } from "@/lib/adminTheme";
 
 export default function LoginPage() {
@@ -51,6 +52,7 @@ export default function LoginPage() {
       }`}
     >
       <ThemeToggle theme={theme} onToggle={toggleTheme} />
+      <LanguageSwitch night={night} className="fixed top-4 left-4 z-40" />
 
       <div className="w-full max-w-md">
         <div

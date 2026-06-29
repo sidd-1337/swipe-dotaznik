@@ -69,11 +69,12 @@ export default function ResultsPage() {
       : `${t("category")} ${idx + 1}`;
   };
 
-  const handleExportCsv = async () => {
+  // simple = jen položkové odpovědi (yes/no/dk po otázkách); jinak plný export.
+  const handleExportCsv = async (simple = false) => {
     try {
       const token = api.getToken();
       const res = await fetch(
-        `/api/v1/questionnaires/${questionnaireId}/export/csv`,
+        `/api/v1/questionnaires/${questionnaireId}/export/csv${simple ? "?simple=true" : ""}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (!res.ok) throw new Error(`Export selhal (${res.status})`);
@@ -81,7 +82,7 @@ export default function ResultsPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `results_${questionnaireId}.csv`;
+      a.download = `${simple ? "responses" : "results"}_${questionnaireId}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -156,7 +157,20 @@ export default function ResultsPage() {
           </button>
           <button
             type="button"
-            onClick={handleExportCsv}
+            onClick={() => handleExportCsv(true)}
+            className={clsx(
+              "flex items-center gap-2 px-5 py-3 font-semibold rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+              night
+                ? "bg-white/10 border-white/15 text-zinc-100 hover:bg-white/20 focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]"
+                : "bg-white border-amber-900/15 text-zinc-800 hover:bg-amber-50 focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]"
+            )}
+          >
+            <Download className="w-4 h-4" />
+            {ta("exportResponses")}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleExportCsv(false)}
             className={clsx(
               "flex items-center gap-2 px-5 py-3 btn-warm text-white font-semibold rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2",
               night ? "focus-visible:ring-offset-[#0b0b12]" : "focus-visible:ring-offset-[#f6f1e9]"

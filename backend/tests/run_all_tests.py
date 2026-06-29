@@ -30,6 +30,7 @@ test_files = [
     ("Session Evaluability", "test_evaluability.py"),
     ("DK Skip in IRT", "test_dk_skip_irt.py"),
     ("DK Scoring (credit/missing)", "test_dk_scoring.py"),
+    ("Simple CSV Export (item answers)", "test_simple_export.py"),
     ("Analytics API Integration", "test_analytics_api.py"),
 ]
 

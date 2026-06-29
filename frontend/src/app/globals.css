@@ -50,6 +50,22 @@
     @apply bg-background text-text-primary antialiased;
     overscroll-behavior-x: none;
   }
+
+  /* Bez bliknutí (FOUC): inline skript v <head> nastaví .night-preload na <html>
+     dle uloženého režimu ještě před prvním vykreslením, takže tmavé pozadí drží
+     hned při načtení i navigaci, než se připojí React. */
+  html.night-preload,
+  html.night-preload body {
+    background-color: #0b0b12;
+  }
+
+  /* Noční režim: nativní rozbalovací nabídka <select> musí mít tmavé položky,
+     jinak se popup vykreslí bíle a je nečitelný (platí pro night-ready stránky,
+     kde je .theme-night na obsahovém kontejneru). */
+  .theme-night option {
+    background-color: #16151f;
+    color: #f4f4f5;
+  }
 }
 
 @layer utilities {

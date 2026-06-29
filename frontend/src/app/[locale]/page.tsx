@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import LanguageSwitch from "@/components/ui/LanguageSwitch";
 import { useRespondentTheme } from "@/lib/useRespondentTheme";
 
 export default function HomePage() {
@@ -20,6 +21,7 @@ export default function HomePage() {
       }`}
     >
       <ThemeToggle theme={theme} onToggle={toggleTheme} />
+      <LanguageSwitch night={night} className="fixed top-4 left-4 z-40" />
 
       <div className="text-center space-y-6">
         <div className="w-20 h-20 btn-warm rounded-2xl flex items-center justify-center mx-auto shadow-lg">

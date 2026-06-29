@@ -52,6 +52,7 @@
     "preview": "Náhled",
     "results": "Výsledky",
     "exportCsv": "Exportovat CSV",
+    "exportResponses": "Jen odpovědi (CSV)",
     "adaptive": "Adaptivní",
     "sequential": "Sekvenční",
     "maxQuestions": "Max. otázek",
