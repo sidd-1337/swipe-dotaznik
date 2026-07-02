@@ -105,7 +105,12 @@ def update_questionnaire(
     if not q:
         raise NotFoundError("Questionnaire not found")
     _check_owner(q, current_user)
+    # Jen tato pole smí být nastavena na null; u ostatních (NOT NULL sloupce)
+    # by explicitní null v PATCH těle shodil commit na 500, proto se přeskakuje.
+    nullable = {"description", "max_questions", "cut_points", "category_labels"}
     for field, value in data.model_dump(exclude_unset=True).items():
+        if value is None and field not in nullable:
+            continue
         setattr(q, field, value)
     db.commit()
     db.refresh(q)

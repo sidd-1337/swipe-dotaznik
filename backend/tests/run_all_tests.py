@@ -31,6 +31,7 @@ test_files = [
     ("DK Skip in IRT", "test_dk_skip_irt.py"),
     ("DK Scoring (credit/missing)", "test_dk_scoring.py"),
     ("Simple CSV Export (item answers)", "test_simple_export.py"),
+    ("Validation Guards (HTTP)", "test_validation_guards.py"),
     ("Analytics API Integration", "test_analytics_api.py"),
 ]
 

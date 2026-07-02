@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
-from app.core.exceptions import BadRequestError, ForbiddenError, NotFoundError
+from app.core.exceptions import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from app.database import get_db
+from app.models.answer import Answer
 from app.models.question import Question
 from app.models.questionnaire import Questionnaire
 from app.models.user import User
@@ -102,8 +103,11 @@ def update_question(
     q = db.query(Questionnaire).filter(Questionnaire.id == question.questionnaire_id).first()
     _check_owner(q, current_user)
     for field, value in data.model_dump(exclude_unset=True).items():
+        # Všechny sloupce Question jsou NOT NULL; explicitní null v PATCH těle
+        # přeskočíme, jinak by přepsal sloupec a shodil commit na 500.
+        if value is None:
+            continue
         setattr(question, field, value)
-    # Explicitní null v PATCH těle by přepsal NOT NULL sloupec a shodil commit na 500.
     if question.irt_model not in ("1PL", "2PL", "3PL"):
         raise BadRequestError("irt_model musí být 1PL, 2PL nebo 3PL")
     question.irt_discrimination, question.irt_guessing = _normalize_params(
@@ -117,6 +121,7 @@ def update_question(
 @router.delete("/questions/{question_id}", status_code=204)
 def delete_question(
     question_id: str,
+    force: bool = False,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -125,6 +130,13 @@ def delete_question(
         raise NotFoundError("Question not found")
     q = db.query(Questionnaire).filter(Questionnaire.id == question.questionnaire_id).first()
     _check_owner(q, current_user)
+    # Smazání kaskádově odstraní i nasbírané odpovědi respondentů (FK ondelete
+    # CASCADE) a retroaktivně změní skóre dokončených odpovědí. Bez force proto
+    # vracíme 409 a klient si vyžádá explicitní potvrzení.
+    if not force:
+        answer_count = db.query(Answer).filter(Answer.question_id == question_id).count()
+        if answer_count > 0:
+            raise ConflictError(f"Question has {answer_count} collected answers")
     db.delete(question)
     db.commit()
 

@@ -72,7 +72,12 @@ def update_form_field(
         raise NotFoundError("Form field not found")
     q = db.query(Questionnaire).filter(Questionnaire.id == field.questionnaire_id).first()
     _check_owner(q, current_user)
+    # Jen placeholder a options jsou nullable; explicitní null u ostatních polí
+    # (NOT NULL sloupce) by shodil commit na 500, proto se přeskakuje.
+    nullable = {"placeholder", "options"}
     for key, value in data.model_dump(exclude_unset=True).items():
+        if value is None and key not in nullable:
+            continue
         setattr(field, key, value)
     db.commit()
     db.refresh(field)

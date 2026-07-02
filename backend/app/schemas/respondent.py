@@ -1,11 +1,15 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel
+
+# Musí odpovídat nativnímu DB enumu field_type_enum (models/respondent_field.py).
+FieldType = Literal["text", "textarea", "number", "email", "date", "dropdown", "radio", "checkbox"]
 
 
 class FormFieldCreate(BaseModel):
     field_label: str
-    field_type: str = "text"
+    field_type: FieldType = "text"
     placeholder: str | None = None
     is_required: bool = False
     options: dict | None = None
@@ -14,7 +18,7 @@ class FormFieldCreate(BaseModel):
 
 class FormFieldUpdate(BaseModel):
     field_label: str | None = None
-    field_type: str | None = None
+    field_type: FieldType | None = None
     placeholder: str | None = None
     is_required: bool | None = None
     options: dict | None = None

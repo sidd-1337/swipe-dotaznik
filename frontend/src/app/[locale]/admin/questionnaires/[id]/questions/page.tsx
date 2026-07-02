@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import type { Question, Questionnaire } from "@/types";
 import {
   Plus,
@@ -43,6 +43,9 @@ export default function QuestionsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [deleteTarget, setDeleteTarget] = useState<Question | null>(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  // Otázky, jejichž smazání backend odmítl 409 (mají nasbírané odpovědi);
+  // maže se až po druhém, explicitním potvrzení přes ?force=true.
+  const [forceDeleteIds, setForceDeleteIds] = useState<string[]>([]);
 
   // Vstupní pole musí mít explicitní noční styl, jinak nativní prvky zůstanou
   // bílé a nečitelné. Geometrie (padding, rounded) se přidává u konkrétního pole.
@@ -97,20 +100,28 @@ export default function QuestionsPage() {
     }
   };
 
+  const removeFromState = (ids: string[]) => {
+    setQuestions((prev) => prev.filter((q) => !ids.includes(q.id)));
+    setSelected((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => next.delete(id));
+      return next;
+    });
+  };
+
   const confirmDeleteSingle = async () => {
     if (!deleteTarget) return;
     const id = deleteTarget.id;
     setDeleteTarget(null);
     try {
       await api.delete(`/questions/${id}`);
-      setQuestions((prev) => prev.filter((q) => q.id !== id));
-      setSelected((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
+      removeFromState([id]);
       toast.success("Otázka smazána");
     } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        setForceDeleteIds([id]);
+        return;
+      }
       toast.error(err instanceof Error ? err.message : "Smazání otázky se nezdařilo.");
     }
   };
@@ -118,13 +129,42 @@ export default function QuestionsPage() {
   const confirmDeleteBulk = async () => {
     const ids = Array.from(selected);
     setBulkDeleteOpen(false);
+    const results = await Promise.all(
+      ids.map(async (id) => {
+        try {
+          await api.delete(`/questions/${id}`);
+          return { id, status: "deleted" as const };
+        } catch (err) {
+          return {
+            id,
+            status:
+              err instanceof ApiError && err.status === 409
+                ? ("conflict" as const)
+                : ("failed" as const),
+          };
+        }
+      })
+    );
+    const deleted = results.filter((r) => r.status === "deleted").map((r) => r.id);
+    const conflicts = results.filter((r) => r.status === "conflict").map((r) => r.id);
+    const failed = results.filter((r) => r.status === "failed").length;
+    if (deleted.length > 0) {
+      removeFromState(deleted);
+      toast.success(`Smazáno ${deleted.length} otázek`);
+    }
+    if (failed > 0) toast.error("Některé otázky se nepodařilo smazat.");
+    if (conflicts.length > 0) setForceDeleteIds(conflicts);
+  };
+
+  const confirmForceDelete = async () => {
+    const ids = forceDeleteIds;
+    setForceDeleteIds([]);
     try {
-      await Promise.all(ids.map((id) => api.delete(`/questions/${id}`)));
-      setQuestions((prev) => prev.filter((q) => !selected.has(q.id)));
-      setSelected(new Set());
-      toast.success(`Smazáno ${ids.length} otázek`);
+      await Promise.all(ids.map((id) => api.delete(`/questions/${id}?force=true`)));
+      removeFromState(ids);
+      toast.success(ids.length === 1 ? "Otázka smazána" : `Smazáno ${ids.length} otázek`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Hromadné smazání se nezdařilo.");
+      toast.error(err instanceof Error ? err.message : "Smazání otázky se nezdařilo.");
     }
   };
 
@@ -524,6 +564,21 @@ export default function QuestionsPage() {
         variant="danger"
         onConfirm={confirmDeleteBulk}
         onCancel={() => setBulkDeleteOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={forceDeleteIds.length > 0}
+        theme={theme}
+        title="Otázka má nasbírané odpovědi"
+        message={
+          forceDeleteIds.length === 1
+            ? "Tato otázka už má nasbírané odpovědi respondentů. Smazáním otázky nenávratně smažete i všechny tyto odpovědi a změní se spočítané výsledky. Opravdu pokračovat?"
+            : `${forceDeleteIds.length} vybraných otázek už má nasbírané odpovědi respondentů. Smazáním nenávratně smažete i všechny tyto odpovědi a změní se spočítané výsledky. Opravdu pokračovat?`
+        }
+        confirmLabel="Smazat včetně odpovědí"
+        variant="danger"
+        onConfirm={confirmForceDelete}
+        onCancel={() => setForceDeleteIds([])}
       />
     </PageTransition>
   );

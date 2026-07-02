@@ -93,12 +93,10 @@ export default function SwipePage() {
         return;
       }
       setCurrentQuestion(data);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Nepodařilo se načíst otázku. Zkuste obnovit stránku."
-      );
+    } catch {
+      // Respondentovi vždy česká hláška; err.message nese anglický backend
+      // detail (např. "Session not found"), který sem nepatří.
+      setError("Nepodařilo se načíst otázku. Zkuste obnovit stránku.");
     } finally {
       setLoading(false);
     }
@@ -142,12 +140,9 @@ export default function SwipePage() {
       } else {
         await loadNextQuestion();
       }
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Nepodařilo se odeslat odpověď. Zkuste to znovu."
-      );
+    } catch {
+      // Respondentovi vždy česká hláška, ne anglický backend detail.
+      setError("Nepodařilo se odeslat odpověď. Zkuste to znovu.");
     } finally {
       setSubmitting(false);
     }

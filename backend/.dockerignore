@@ -6,3 +6,7 @@ __pycache__/
 .idea/
 *.egg-info/
 tests/
+# JWT klíče se do image nepečou; produkce je bere z env (JWT_PRIVATE_KEY/JWT_PUBLIC_KEY),
+# dev compose mountuje ./backend jako volume.
+keys/
+*.pem

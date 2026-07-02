@@ -1,5 +1,15 @@
 const API_BASE = "/api/v1";
 
+// Error s HTTP status kódem, aby volající uměl rozlišit např. 409 (konflikt)
+// od obecné chyby; message zůstává backend detail jako dosud.
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 class ApiClient {
   private accessToken: string | null = null;
 
@@ -59,7 +69,7 @@ class ApiClient {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({ detail: "Request failed" }));
-      throw new Error(error.detail || "Request failed");
+      throw new ApiError(error.detail || "Request failed", res.status);
     }
 
     return res.json();
