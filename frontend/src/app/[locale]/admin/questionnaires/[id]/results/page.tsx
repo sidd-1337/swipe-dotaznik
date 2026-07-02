@@ -6,13 +6,15 @@ import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import type { Questionnaire, ResultsSummary, SessionResult } from "@/types";
-import { ArrowLeft, Download, ChevronDown, ChevronUp, TrendingUp, Inbox } from "lucide-react";
+import { ArrowLeft, Download, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, TrendingUp, Inbox } from "lucide-react";
 import clsx from "clsx";
 import PageTransition from "@/components/ui/PageTransition";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import EmptyState from "@/components/ui/EmptyState";
 import { CardSkeleton, StatCardSkeleton } from "@/components/ui/Skeleton";
 import { useAdminTheme } from "@/lib/adminTheme";
+
+const PAGE_SIZE = 100;
 
 export default function ResultsPage() {
   const t = useTranslations("results");
@@ -31,10 +33,12 @@ export default function ResultsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedSession, setExpandedSession] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [totalCount, setTotalCount] = useState(0);
 
   useEffect(() => {
     loadData();
-  }, [questionnaireId]);
+  }, [questionnaireId, page]);
 
   const loadData = async () => {
     try {
@@ -42,13 +46,14 @@ export default function ResultsPage() {
         api.get<ResultsSummary>(
           `/questionnaires/${questionnaireId}/results/summary`
         ),
-        api.get<{ sessions: SessionResult[] }>(
-          `/questionnaires/${questionnaireId}/results`
+        api.get<{ sessions: SessionResult[]; total_count: number }>(
+          `/questionnaires/${questionnaireId}/results?limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`
         ),
         api.get<Questionnaire>(`/questionnaires/${questionnaireId}`),
       ]);
       setSummary(summaryData);
       setSessions(resultsData.sessions);
+      setTotalCount(resultsData.total_count);
       setQuestionnaire(questionnaireData);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Nepodařilo se načíst výsledky.");
@@ -95,7 +100,7 @@ export default function ResultsPage() {
       <div className="max-w-5xl mx-auto">
         <div className={clsx("h-4 w-64 rounded-md animate-pulse mb-6", night ? "bg-white/10" : "bg-slate-200/80")} />
         <div className={clsx("h-7 w-48 rounded-md animate-pulse mb-6", night ? "bg-white/10" : "bg-slate-200/80")} />
-        <div className="grid grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
           <StatCardSkeleton theme={theme} />
           <StatCardSkeleton theme={theme} />
           <StatCardSkeleton theme={theme} />
@@ -137,9 +142,9 @@ export default function ResultsPage() {
         {tc("back")}
       </button>
 
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-text-primary">{t("title")}</h1>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={() =>
@@ -184,7 +189,7 @@ export default function ResultsPage() {
 
       {/* Summary */}
       {summary && (
-        <div className="grid grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
           <div className="bg-surface rounded-xl p-5 border border-border-card shadow-card">
             <p className="text-text-secondary text-sm">{t("totalSessions")}</p>
             <p className="text-3xl font-bold mt-1">{summary.total_sessions}</p>
@@ -230,7 +235,7 @@ export default function ResultsPage() {
                 }
                 className="w-full p-5 flex items-center justify-between text-left"
               >
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   <span
                     className={clsx(
                       "px-2 py-0.5 rounded-full text-xs font-medium",
@@ -241,6 +246,16 @@ export default function ResultsPage() {
                   >
                     {s.is_completed ? t("completed") : t("inProgress")}
                   </span>
+                  {s.is_simulated === true && (
+                    <span
+                      className={clsx(
+                        "px-2 py-0.5 rounded-full text-xs font-medium",
+                        night ? "bg-violet-400/15 text-violet-300" : "bg-violet-100 text-violet-700"
+                      )}
+                    >
+                      {t("simulated")}
+                    </span>
+                  )}
                   <span className="text-sm text-text-secondary">
                     {s.started_at
                       ? new Date(s.started_at).toLocaleString("cs-CZ")
@@ -324,6 +339,46 @@ export default function ResultsPage() {
               )}
             </div>
           ))}
+
+          {totalCount > PAGE_SIZE && (
+            <div className="flex items-center justify-between pt-3">
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={page === 0}
+                className={clsx(
+                  "flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-40 disabled:pointer-events-none",
+                  night
+                    ? "bg-white/10 border-white/15 text-zinc-100 hover:bg-white/20 focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]"
+                    : "bg-white border-amber-900/15 text-zinc-800 hover:bg-amber-50 focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]"
+                )}
+              >
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                {t("pagination.previous")}
+              </button>
+              <span className="text-sm text-text-secondary">
+                {t("pagination.pageInfo", {
+                  from: page * PAGE_SIZE + 1,
+                  to: Math.min((page + 1) * PAGE_SIZE, totalCount),
+                  total: totalCount,
+                })}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPage((p) => p + 1)}
+                disabled={(page + 1) * PAGE_SIZE >= totalCount}
+                className={clsx(
+                  "flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-40 disabled:pointer-events-none",
+                  night
+                    ? "bg-white/10 border-white/15 text-zinc-100 hover:bg-white/20 focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]"
+                    : "bg-white border-amber-900/15 text-zinc-800 hover:bg-amber-50 focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]"
+                )}
+              >
+                {t("pagination.next")}
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -106,6 +106,7 @@ export interface SessionResult {
   base_score: number;
   engagement_score: number;
   is_evaluable: boolean;
+  is_simulated: boolean;
   n_meaningful_responses: number;
   total_assigned: number;
   answers_count: number;

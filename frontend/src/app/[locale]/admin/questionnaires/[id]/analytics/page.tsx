@@ -87,14 +87,26 @@ export default function AnalyticsPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const [analyticsData, resultsData] = await Promise.all([
-        api.get<Analytics>(`/questionnaires/${questionnaireId}/analytics`),
-        api.get<{ sessions: SessionResult[] }>(
-          `/questionnaires/${questionnaireId}/results`
-        ),
-      ]);
+      const analyticsData = await api.get<Analytics>(
+        `/questionnaires/${questionnaireId}/analytics`
+      );
+      // Výsledky se stránkují (limit max 1000), proto se načítají všechny stránky.
+      const limit = 1000;
+      const allSessions: SessionResult[] = [];
+      let totalCount = 0;
+      do {
+        const resultsData = await api.get<{
+          sessions: SessionResult[];
+          total_count: number;
+        }>(
+          `/questionnaires/${questionnaireId}/results?limit=${limit}&offset=${allSessions.length}`
+        );
+        totalCount = resultsData.total_count;
+        if (resultsData.sessions.length === 0) break;
+        allSessions.push(...resultsData.sessions);
+      } while (allSessions.length < totalCount);
       setAnalytics(analyticsData);
-      setSessions(resultsData.sessions);
+      setSessions(allSessions);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Nepodařilo se načíst analytiku.");
     } finally {
@@ -106,11 +118,12 @@ export default function AnalyticsPage() {
     loadData();
   }, [loadData]);
 
-  const handleExportCsv = async () => {
+  // simple = jen položkové odpovědi (yes/no/dk po otázkách); jinak plný export.
+  const handleExportCsv = async (simple = false) => {
     try {
       const token = api.getToken();
       const res = await fetch(
-        `/api/v1/questionnaires/${questionnaireId}/export/csv`,
+        `/api/v1/questionnaires/${questionnaireId}/export/csv${simple ? "?simple=true" : ""}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (!res.ok) throw new Error(`Export selhal (${res.status})`);
@@ -118,7 +131,7 @@ export default function AnalyticsPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `results_${questionnaireId}.csv`;
+      a.download = `${simple ? "responses" : "results"}_${questionnaireId}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -214,17 +227,32 @@ export default function AnalyticsPage() {
 
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-text-primary">{t("title")}</h1>
-        <button
-          type="button"
-          onClick={handleExportCsv}
-          className={clsx(
-            "flex items-center gap-2 px-5 py-3 btn-warm text-white font-semibold rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2",
-            night ? "focus-visible:ring-offset-[#0b0b12]" : "focus-visible:ring-offset-[#f6f1e9]"
-          )}
-        >
-          <Download className="w-4 h-4" />
-          {ta("exportCsv")}
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => handleExportCsv(true)}
+            className={clsx(
+              "flex items-center gap-2 px-5 py-3 font-semibold rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+              night
+                ? "bg-white/10 border-white/15 text-zinc-100 hover:bg-white/20 focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]"
+                : "bg-white border-amber-900/15 text-zinc-800 hover:bg-amber-50 focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]"
+            )}
+          >
+            <Download className="w-4 h-4" />
+            {ta("exportResponses")}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleExportCsv(false)}
+            className={clsx(
+              "flex items-center gap-2 px-5 py-3 btn-warm text-white font-semibold rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2",
+              night ? "focus-visible:ring-offset-[#0b0b12]" : "focus-visible:ring-offset-[#f6f1e9]"
+            )}
+          >
+            <Download className="w-4 h-4" />
+            {ta("exportCsv")}
+          </button>
+        </div>
       </div>
 
       {/* Tabs */}
@@ -1070,7 +1098,7 @@ function SwipeTab({
         <StatCard
           label={t("swipe.avgVelocity")}
           value={swipe.overall.avg_velocity.toFixed(3)}
-          tooltip={t("tooltips.swipVelocity")}
+          tooltip={t("tooltips.swipeVelocity")}
         />
         <StatCard
           label={t("swipe.avgCertainty")}
@@ -1311,6 +1339,16 @@ function SessionList({
               >
                 {s.is_completed ? tr("completed") : tr("inProgress")}
               </span>
+              {s.is_simulated === true && (
+                <span
+                  className={clsx(
+                    "px-2 py-0.5 rounded-full text-xs font-medium",
+                    night ? "bg-violet-400/15 text-violet-300" : "bg-violet-100 text-violet-700"
+                  )}
+                >
+                  {tr("simulated")}
+                </span>
+              )}
               <span className="text-sm text-text-secondary">
                 {s.started_at
                   ? new Date(s.started_at).toLocaleString("cs-CZ")

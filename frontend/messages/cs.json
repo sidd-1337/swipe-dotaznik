@@ -152,7 +152,6 @@
   },
   "results": {
     "title": "Výsledky",
-    "sessionId": "ID sezení",
     "startedAt": "Zahájeno",
     "completedAt": "Dokončeno",
     "completed": "Dokončeno",
@@ -166,7 +165,13 @@
     "response": "Odpověď",
     "certainty": "Jistota",
     "detail": "Detail",
-    "category": "Kategorie"
+    "category": "Kategorie",
+    "simulated": "simulovaná",
+    "pagination": {
+      "previous": "Předchozí",
+      "next": "Další",
+      "pageInfo": "{from} až {to} z {total} odpovědí"
+    }
   },
   "analytics": {
     "title": "Analýza a reporty",
@@ -333,7 +338,7 @@
       "thetaDistribution": "Histogram odhadů theta (latentní vlastnosti) všech dokončených respondentů.",
       "thetaProgression": "Průměrný vývoj odhadu theta v průběhu odpovídání. Šedé čáry ukazují min/max rozpětí.",
       "swipeDistance": "Normalizovaná vzdálenost swipe gesta (0–1). Větší vzdálenost = větší jistota odpovědi.",
-      "swipVelocity": "Normalizovaná rychlost swipe gesta (0–1). Vyšší rychlost = spontánnější odpověď.",
+      "swipeVelocity": "Normalizovaná rychlost swipe gesta (0–1). Vyšší rychlost = spontánnější odpověď.",
       "fuzzyCertainty": "Míra jistoty vypočtená fuzzy logikou ze vzdálenosti a rychlosti gesta. Ovlivňuje váhu odpovědi ve skóre."
     }
   }

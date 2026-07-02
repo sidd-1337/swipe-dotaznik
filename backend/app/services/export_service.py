@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.models.answer import Answer
 from app.models.question import Question
+from app.models.questionnaire import Questionnaire
 from app.models.respondent_data import RespondentFieldData
 from app.models.respondent_field import RespondentFormField
 from app.models.respondent_session import RespondentSession
@@ -32,6 +33,13 @@ def _csv_safe(value: str) -> str:
 
 def generate_csv(db: Session, questionnaire_id: str) -> str:
     """Generate CSV string with all results for a questionnaire."""
+    questionnaire = (
+        db.query(Questionnaire).filter(Questionnaire.id == questionnaire_id).first()
+    )
+    # Stejná politika DK jako v analytics: dk_scoring="missing" nechává
+    # kontribuce DK prázdné (jako neadministrovanou položku) a nepočítá je
+    # do součtů ani průměrů; surová odpověď "dk" ve sloupci response zůstává.
+    exclude_dk = questionnaire is not None and questionnaire.dk_scoring == "missing"
     questions = (
         db.query(Question)
         .filter(Question.questionnaire_id == questionnaire_id)
@@ -117,19 +125,24 @@ def generate_csv(db: Session, questionnaire_id: str) -> str:
             total_base = 0.0
             total_engagement = 0.0
             answered_count = 0
+            scored_count = 0
             swipe_count = 0
             for q in questions:
                 ans = answers_map.get(q.id)
                 if ans:
-                    base = _get_base_contribution(q, ans)
-                    engagement = _get_engagement_contribution(q, ans)
                     row.append(ans.response)
                     row.append(f"{ans.fuzzy_certainty:.3f}" if ans.fuzzy_certainty is not None else "")
                     row.append(ans.input_method or "")
-                    row.append(f"{base:.3f}")
-                    row.append(f"{engagement:.3f}")
-                    total_base += base
-                    total_engagement += engagement
+                    if exclude_dk and ans.response == "dk":
+                        row.extend(["", ""])
+                    else:
+                        base = _get_base_contribution(q, ans)
+                        engagement = _get_engagement_contribution(q, ans)
+                        row.append(f"{base:.3f}")
+                        row.append(f"{engagement:.3f}")
+                        total_base += base
+                        total_engagement += engagement
+                        scored_count += 1
                     answered_count += 1
                     if ans.input_method == "swipe":
                         swipe_count += 1
@@ -138,8 +151,8 @@ def generate_csv(db: Session, questionnaire_id: str) -> str:
 
             row.append(f"{total_base:.3f}")
             row.append(f"{total_engagement:.3f}")
-            row.append(f"{total_base / answered_count:.3f}" if answered_count > 0 else "0")
-            row.append(f"{total_engagement / answered_count:.3f}" if answered_count > 0 else "0")
+            row.append(f"{total_base / scored_count:.3f}" if scored_count > 0 else "0")
+            row.append(f"{total_engagement / scored_count:.3f}" if scored_count > 0 else "0")
             row.append(session.n_meaningful_responses)
             row.append(session.total_assigned)
             row.append(session.is_evaluable)
@@ -156,12 +169,13 @@ def generate_csv(db: Session, questionnaire_id: str) -> str:
 
 
 def generate_simple_csv(db: Session, questionnaire_id: str) -> str:
-    """Stripped-down CSV: only the respondents' item answers.
+    """Stripped-down CSV: respondent form data + raw item answers.
 
-    One row per respondent, one column per question (the raw yes/no/dk
-    response, blank if the item was not administered), keyed by session_id.
-    No fuzzy certainty, behavioural, scoring or form-field columns, so the
-    output is a plain item-by-respondent response matrix.
+    One row per respondent keyed by session_id: demographic form-field
+    values (info_* columns, same convention as the full export) followed
+    by one column per question (the raw yes/no/dk response, blank if the
+    item was not administered). No fuzzy certainty, behavioural or scoring
+    columns, so the output stays a plain response matrix.
     """
     questions = (
         db.query(Question)
@@ -170,10 +184,21 @@ def generate_simple_csv(db: Session, questionnaire_id: str) -> str:
         .all()
     )
 
+    form_fields = (
+        db.query(RespondentFormField)
+        .filter(RespondentFormField.questionnaire_id == questionnaire_id)
+        .order_by(RespondentFormField.order_index)
+        .all()
+    )
+
     output = io.StringIO()
     writer = csv.writer(output, delimiter=";")
 
-    writer.writerow(["session_id"] + [f"q{q.order_index}" for q in questions])
+    writer.writerow(
+        ["session_id"]
+        + [f"info_{ff.field_label}" for ff in form_fields]
+        + [f"q{q.order_index}" for q in questions]
+    )
 
     offset = 0
     while True:
@@ -189,9 +214,22 @@ def generate_simple_csv(db: Session, questionnaire_id: str) -> str:
         if not batch:
             break
 
+        session_ids = [s.id for s in batch]
+        batch_field_data = (
+            db.query(RespondentFieldData)
+            .filter(RespondentFieldData.session_id.in_(session_ids))
+            .all()
+        )
+        field_data_by_session: dict[str, dict[str, str]] = defaultdict(dict)
+        for fd in batch_field_data:
+            field_data_by_session[fd.session_id][fd.field_id] = fd.value
+
         for session in batch:
             answers_map = {a.question_id: a for a in session.answers}
+            field_data = field_data_by_session.get(session.id, {})
             row = [session.id]
+            for ff in form_fields:
+                row.append(_csv_safe(field_data.get(ff.id, "")))
             for q in questions:
                 ans = answers_map.get(q.id)
                 row.append(ans.response if ans else "")

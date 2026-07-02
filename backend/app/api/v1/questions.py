@@ -144,7 +144,11 @@ def reorder_questions(
         raise NotFoundError("Questionnaire not found")
     _check_owner(q, current_user)
     for idx, qid in enumerate(data.question_ids):
-        db.query(Question).filter(Question.id == qid).update({"order_index": idx + 1})
+        # Scope na questionnaire_id: bez něj by šlo přeuspořádat otázky cizího dotazníku.
+        db.query(Question).filter(
+            Question.id == qid,
+            Question.questionnaire_id == questionnaire_id,
+        ).update({"order_index": idx + 1})
     db.commit()
     return (
         db.query(Question)

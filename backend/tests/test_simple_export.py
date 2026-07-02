@@ -6,9 +6,13 @@ minimal subset of tables, seeds one questionnaire with three ordered questions
 and two respondents (one fully answered, one with a missing item), then asserts
 the stripped-down matrix:
 
-  1. header is exactly session_id + q1..qN (no behavioural/metadata columns).
-  2. one row per respondent, ordered by started_at.
-  3. each cell is the raw yes/no/dk response, blank for an un-administered item.
+  1. header is exactly session_id + info_* form fields + q1..qN (no behavioural
+     or scoring columns).
+  2. one row per respondent, ordered by started_at; form values filled per
+     respondent (blank when the field was not answered) and guarded by
+     _csv_safe against Excel formula injection.
+  3. each answer cell is the raw yes/no/dk response, blank for an
+     un-administered item.
 """
 from __future__ import annotations
 
@@ -27,6 +31,8 @@ from app.models.questionnaire import Questionnaire
 from app.models.question import Question
 from app.models.respondent_session import RespondentSession
 from app.models.answer import Answer
+from app.models.respondent_field import RespondentFormField
+from app.models.respondent_data import RespondentFieldData
 
 from app.services.export_service import generate_simple_csv
 
@@ -40,6 +46,8 @@ Base.metadata.create_all(
         Question.__table__,
         RespondentSession.__table__,
         Answer.__table__,
+        RespondentFormField.__table__,
+        RespondentFieldData.__table__,
     ],
 )
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
@@ -61,6 +69,13 @@ questions = [
 ]
 db.add_all(questions)
 
+db.add_all([
+    RespondentFormField(id="ff_age", questionnaire_id="qs", field_label="Věk",
+                        field_type="number", order_index=1),
+    RespondentFormField(id="ff_gender", questionnaire_id="qs", field_label="Pohlaví",
+                        field_type="text", order_index=2),
+])
+
 
 def _seed(sid: str, responses: dict[int, str], *, offset: int) -> None:
     """responses maps order_index -> 'yes'/'no'/'dk'. Omitted item = unanswered."""
@@ -81,6 +96,14 @@ def _seed(sid: str, responses: dict[int, str], *, offset: int) -> None:
 # S1 (earlier) answers all three; S2 (later) skips q2.
 _seed("sS1", {1: "yes", 2: "no", 3: "dk"}, offset=1)
 _seed("sS2", {1: "no", 3: "yes"}, offset=10)
+
+# S1 filled both form fields ("=35" also probes the _csv_safe formula guard);
+# S2 filled only the age, gender stays blank.
+db.add_all([
+    RespondentFieldData(session_id="sS1", field_id="ff_age", value="35"),
+    RespondentFieldData(session_id="sS1", field_id="ff_gender", value="=žena"),
+    RespondentFieldData(session_id="sS2", field_id="ff_age", value="42"),
+])
 db.commit()
 
 
@@ -91,8 +114,8 @@ T.section("TEST: generate_simple_csv (item-answer matrix)")
 csv_text = generate_simple_csv(db, "qs")
 rows = [line.split(";") for line in csv_text.strip().splitlines()]
 
-T.check(rows[0] == ["session_id", "q1", "q2", "q3"],
-        f"header = session_id;q1;q2;q3: got {rows[0]}",
+T.check(rows[0] == ["session_id", "info_Věk", "info_Pohlaví", "q1", "q2", "q3"],
+        f"header = session_id;info_Věk;info_Pohlaví;q1;q2;q3: got {rows[0]}",
         f"header wrong: {rows[0]}")
 
 T.check(len(rows) == 3,
@@ -104,17 +127,25 @@ T.check(rows[1][0] == "sS1" and rows[2][0] == "sS2",
         "rows ordered by started_at (sS1 then sS2)",
         f"row order wrong: {rows[1][0]}, {rows[2][0]}")
 
-T.check(rows[1][1:] == ["yes", "no", "dk"],
-        f"sS1 answers = yes;no;dk: got {rows[1][1:]}",
-        f"sS1 answers wrong: {rows[1][1:]}")
+T.check(rows[1][1:3] == ["35", "'=žena"],
+        "sS1 form values filled, '=žena' prefixed by _csv_safe apostrophe",
+        f"sS1 form values wrong: {rows[1][1:3]}")
 
-# sS2 skipped q2 → blank cell, no metadata/behavioural columns appended
-T.check(rows[2][1:] == ["no", "", "yes"],
-        f"sS2 answers = no;(blank);yes: got {rows[2][1:]}",
-        f"sS2 answers wrong: {rows[2][1:]}")
+T.check(rows[2][1:3] == ["42", ""],
+        "sS2 form values = 42 + blank for unanswered gender",
+        f"sS2 form values wrong: {rows[2][1:3]}")
 
-T.check(all(len(r) == 4 for r in rows),
-        "every row has exactly 4 columns (no extra behavioural/metadata columns)",
+T.check(rows[1][3:] == ["yes", "no", "dk"],
+        f"sS1 answers = yes;no;dk: got {rows[1][3:]}",
+        f"sS1 answers wrong: {rows[1][3:]}")
+
+# sS2 skipped q2 → blank cell, no behavioural columns appended
+T.check(rows[2][3:] == ["no", "", "yes"],
+        f"sS2 answers = no;(blank);yes: got {rows[2][3:]}",
+        f"sS2 answers wrong: {rows[2][3:]}")
+
+T.check(all(len(r) == 6 for r in rows),
+        "every row has exactly 6 columns (session_id, 2x info, q1..q3)",
         f"row width inconsistent: {[len(r) for r in rows]}")
 
 import sys

@@ -72,6 +72,10 @@ def get_results(
     )
     question_map = {q.id: q for q in questions}
 
+    # Stejná politika skórování DK jako v compute_analytics: dk_scoring="missing"
+    # vyřadí DK odpovědi ze skóre, aby /results a /analytics dávaly shodná čísla.
+    exclude_dk = q.dk_scoring == "missing"
+
     results = []
     for session in sessions:
         answers = answers_by_session.get(session.id, [])
@@ -80,9 +84,10 @@ def get_results(
             "started_at": session.started_at.isoformat() if session.started_at else None,
             "completed_at": session.completed_at.isoformat() if session.completed_at else None,
             "is_completed": session.is_completed,
+            "is_simulated": session.is_simulated,
             "theta": session.current_theta,
-            "base_score": _compute_base_score(answers, question_map),
-            "engagement_score": _compute_engagement_score(answers, question_map),
+            "base_score": _compute_base_score(answers, question_map, exclude_dk=exclude_dk),
+            "engagement_score": _compute_engagement_score(answers, question_map, exclude_dk=exclude_dk),
             "is_evaluable": session.is_evaluable,
             "n_meaningful_responses": session.n_meaningful_responses,
             "total_assigned": session.total_assigned,

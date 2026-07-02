@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 
 def _validate_screening(cut_points, category_labels, ci_multiplier):
@@ -21,7 +21,7 @@ class QuestionnaireCreate(BaseModel):
     title: str
     description: str | None = None
     is_adaptive: bool = True
-    max_questions: int | None = None
+    max_questions: int | None = Field(default=None, ge=1)
     allow_dk: bool = True
     dk_scoring: Literal["credit", "missing"] = "credit"
     cut_points: list[float] | None = None
@@ -39,7 +39,7 @@ class QuestionnaireUpdate(BaseModel):
     description: str | None = None
     is_active: bool | None = None
     is_adaptive: bool | None = None
-    max_questions: int | None = None
+    max_questions: int | None = Field(default=None, ge=1)
     allow_dk: bool | None = None
     dk_scoring: Literal["credit", "missing"] | None = None
     cut_points: list[float] | None = None

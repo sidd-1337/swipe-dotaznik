@@ -152,7 +152,6 @@
   },
   "results": {
     "title": "Results",
-    "sessionId": "Session ID",
     "startedAt": "Started",
     "completedAt": "Completed",
     "completed": "Completed",
@@ -166,7 +165,13 @@
     "response": "Response",
     "certainty": "Certainty",
     "detail": "Detail",
-    "category": "Category"
+    "category": "Category",
+    "simulated": "simulated",
+    "pagination": {
+      "previous": "Previous",
+      "next": "Next",
+      "pageInfo": "{from} to {to} of {total} responses"
+    }
   },
   "analytics": {
     "title": "Analysis & Reports",

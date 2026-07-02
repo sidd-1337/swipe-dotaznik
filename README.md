@@ -74,11 +74,22 @@ cp backend/.env.example backend/.env
 
 ```env
 DATABASE_URL=postgresql://postgres:postgres@localhost:5433/swipe_dotaznik
-SECRET_KEY=                          # náhodný tajný klíč pro JWT
+SECRET_KEY=                          # legacy, k podpisu JWT se nepoužívá (viz JWT klíče níže)
 FIRST_ADMIN_EMAIL=admin@example.com
 FIRST_ADMIN_PASSWORD=                # heslo pro výchozího administrátora
 CORS_ORIGINS=["http://localhost:3000"]
 ```
+
+## JWT klíče
+
+Backend podepisuje přihlašovací tokeny algoritmem RS256. Před prvním spuštěním je nutné vygenerovat pár klíčů (vytvoří soubory `backend/keys/jwt_private.pem` a `backend/keys/jwt_public.pem`, které nejsou součástí repozitáře):
+
+```bash
+cd backend
+python scripts/generate_jwt_keys.py
+```
+
+Bez vygenerovaných klíčů backend nastartuje, ale každé přihlášení skončí chybou serveru.
 
 ## Výchozí přihlašovací údaje
 

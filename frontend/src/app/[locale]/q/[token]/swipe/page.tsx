@@ -211,8 +211,6 @@ export default function SwipePage() {
 
   return (
     <div className={`h-[100svh] ${env.page} flex flex-col items-center justify-center p-4`}>
-      <ThemeToggle theme={theme} onToggle={toggleTheme} />
-
       {/* Perzistentní live region oznámí čtečce text nové otázky.
           Musí být mimo SwipeCard i AnimatePresence, jinak by se při výměně
           otázky odmountovala a oznámení by se nespustilo. */}
@@ -227,18 +225,21 @@ export default function SwipePage() {
         )}
       </AnimatePresence>
 
-      {/* Progress bar */}
-      <div className="w-full max-w-sm mb-4 shrink-0">
-        <div className={`h-1.5 ${env.track} rounded-full overflow-hidden`}>
+      {/* Progress bar + inline přepínač režimu; přepínač je součást layoutu,
+          aby se na nízkých viewportech (mobilní Safari) nepřekrýval s kartou */}
+      <div className="w-full max-w-sm mb-4 shrink-0 flex items-center gap-3">
+        <div className={`flex-1 h-1.5 ${env.track} rounded-full overflow-hidden`}>
           <div
             className={`h-full ${env.fill} rounded-full transition-all duration-500`}
             style={{ width: `${progress}%` }}
           />
         </div>
+        <ThemeToggle theme={theme} onToggle={toggleTheme} inline />
       </div>
 
-      {/* Swipe Card, výška: co se vejde do viewportu, max 512px (portrait 3:4 pro max-w-sm) */}
-      <div className="w-full max-w-sm h-[min(calc(100svh-8rem),512px)]">
+      {/* Swipe Card, výška: co se vejde do viewportu, max 512px (portrait 3:4 pro max-w-sm);
+          10rem = vyšší hlavička s inline přepínačem + tlačítka dole */}
+      <div className="w-full max-w-sm h-[min(calc(100svh-10rem),512px)]">
         <AnimatePresence mode="wait">
           <SwipeCard
             key={currentQuestion.question_id}

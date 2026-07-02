@@ -255,6 +255,12 @@ def submit_answer(
     if existing:
         return existing
 
+    # Po dokončení už nové odpovědi nepřijímáme; retry poslední položky vrátí
+    # existující záznam výše, takže idempotence zůstává zachována. Bez guardu
+    # by šlo po dokončení mutovat thetu a přepsat completed_at.
+    if session.is_completed:
+        raise BadRequestError("Session already completed")
+
     question = db.query(Question).filter(
         Question.id == data.question_id,
         Question.questionnaire_id == q.id,
