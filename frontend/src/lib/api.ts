@@ -56,11 +56,14 @@ class ApiClient {
 
     if (res.status === 401) {
       this.setToken(null);
-      if (typeof window !== "undefined") {
+      // 401 ze samotného loginu znamená špatné údaje; redirect by reloadem
+      // stránky umlčel chybovou hlášku formuláře. Přesměrují se jen ostatní
+      // endpointy (expirovaný/neplatný token).
+      if (path !== "/auth/login" && typeof window !== "undefined") {
         const locale = window.location.pathname.split("/")[1] || "cs";
         window.location.href = `/${locale}/login`;
       }
-      throw new Error("Unauthorized");
+      throw new ApiError("Unauthorized", 401);
     }
 
     if (res.status === 204) {
