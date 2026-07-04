@@ -19,11 +19,13 @@ import {
   BarChart3,
   TrendingUp,
   Check,
+  QrCode,
 } from "lucide-react";
 import PageTransition from "@/components/ui/PageTransition";
 import EmptyState from "@/components/ui/EmptyState";
 import IconButton from "@/components/ui/IconButton";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import QrCodeDialog from "@/components/ui/QrCodeDialog";
 import { CardSkeleton, StatCardSkeleton } from "@/components/ui/Skeleton";
 import { useAdminTheme } from "@/lib/adminTheme";
 
@@ -50,6 +52,7 @@ export default function QuestionnairesPage() {
   const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Questionnaire | null>(null);
+  const [qrTarget, setQrTarget] = useState<Questionnaire | null>(null);
 
   useEffect(() => {
     loadQuestionnaires();
@@ -305,6 +308,12 @@ export default function QuestionnairesPage() {
                       </span>
                     </div>
                     <IconButton
+                      icon={QrCode}
+                      label={t("qrCode")}
+                      theme={theme}
+                      onClick={() => setQrTarget(q)}
+                    />
+                    <IconButton
                       icon={Settings}
                       label={t("editSettings")}
                       theme={theme}
@@ -369,6 +378,19 @@ export default function QuestionnairesPage() {
         variant="danger"
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <QrCodeDialog
+        open={!!qrTarget}
+        url={
+          qrTarget
+            ? `${window.location.origin}/${locale}/q/${qrTarget.share_token}`
+            : ""
+        }
+        questionnaireTitle={qrTarget?.title ?? ""}
+        theme={theme}
+        onClose={() => setQrTarget(null)}
+        onCopy={() => qrTarget && handleCopyLink(qrTarget)}
       />
     </PageTransition>
   );
