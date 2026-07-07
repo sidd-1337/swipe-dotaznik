@@ -31,6 +31,20 @@ function getChoices(f: FormField): string[] {
   return Array.isArray(c) ? (c as string[]) : [];
 }
 
+// Nezávazné navádění při tvorbě výběrových polí. Vrací i18n klíč varování nebo null.
+// Neblokuje ukládání (editor ukládá po stisku a čte hodnotu ze serveru), jen upozorní.
+function choicesWarningKey(f: FormField): string | null {
+  if (!CHOICE_TYPES.has(f.field_type)) return null;
+  const trimmed = getChoices(f).map((c) => (c ?? "").trim());
+  if (trimmed.some((c) => c === "")) return "choicesWarnEmpty";
+  if (new Set(trimmed).size < trimmed.length) return "choicesWarnDuplicate";
+  if ((f.field_type === "radio" || f.field_type === "dropdown") && trimmed.length < 2)
+    return "choicesWarnMin";
+  if (f.field_type === "checkbox" && trimmed.some((c) => c.includes(",")))
+    return "choicesWarnComma";
+  return null;
+}
+
 export default function FormFieldsPage() {
   const t = useTranslations("admin");
   const tc = useTranslations("common");
@@ -180,9 +194,20 @@ export default function FormFieldsPage() {
                 </label>
                 <select
                   value={f.field_type}
-                  onChange={(e) =>
-                    updateField(f.id, { field_type: e.target.value })
-                  }
+                  onChange={(e) => {
+                    const nt = e.target.value;
+                    // Radio/checkbox: placeholder je k ničemu, zahodit ho.
+                    // Dropdown: placeholder smí mít (nezvolitelná úvodní volba) - ponechat.
+                    // Ne-výběrový typ: zahodit staré volby (jinak zůstanou v options).
+                    updateField(
+                      f.id,
+                      nt === "radio" || nt === "checkbox"
+                        ? { field_type: nt, placeholder: null }
+                        : nt === "dropdown"
+                          ? { field_type: nt }
+                          : { field_type: nt, options: null }
+                    );
+                  }}
                   className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass, night && "[&>option]:bg-[#16151f] [&>option]:text-zinc-100")}
                 >
                   {FIELD_TYPES.map((type) => (
@@ -196,13 +221,21 @@ export default function FormFieldsPage() {
                 <label className="block text-xs text-text-secondary mb-1">
                   {t("placeholder")}
                 </label>
+                {/* Popisek: u dropdownu slouží jako nezvolitelná úvodní volba (povoleno),
+                    u radio/checkbox je k ničemu, proto tam zakázán a při přepnutí vymazán. */}
                 <input
                   type="text"
                   value={f.placeholder || ""}
+                  disabled={f.field_type === "radio" || f.field_type === "checkbox"}
                   onChange={(e) =>
                     updateField(f.id, { placeholder: e.target.value || null })
                   }
-                  className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
+                  className={clsx(
+                    "w-full px-3 py-2 rounded-lg text-sm",
+                    fieldClass,
+                    (f.field_type === "radio" || f.field_type === "checkbox") &&
+                      "opacity-40 cursor-not-allowed"
+                  )}
                 />
               </div>
               <div className="col-span-1">
@@ -273,6 +306,11 @@ export default function FormFieldsPage() {
                     <Plus className="w-4 h-4" />
                     {t("addChoice")}
                   </button>
+                  {choicesWarningKey(f) && (
+                    <p className={clsx("mt-1 text-xs", night ? "text-amber-300" : "text-amber-700")}>
+                      {t(choicesWarningKey(f)!)}
+                    </p>
+                  )}
                 </div>
               </div>
             )}

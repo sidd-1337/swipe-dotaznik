@@ -173,10 +173,26 @@ export default function RespondentInfoPage() {
                 <p className={`${env.chip} text-center w-full`}>
                   {t("fillInfo")}
                 </p>
-                {info.form_fields.map((field) => (
+                {info.form_fields.map((field) => {
+                  // Volby normalizujeme: trim, zahodit prázdné, odstranit duplicity.
+                  // Chrání render před vadnými/legacy daty (prázdné sloty, duplicitní
+                  // text = jinak kolize React klíčů a dvojitě zaškrtnuté radio).
+                  const choices = Array.from(
+                    new Set(
+                      ((field.options?.choices as string[]) || [])
+                        .map((c) => (c ?? "").trim())
+                        .filter(Boolean)
+                    )
+                  );
+                  const isGroup =
+                    (field.field_type === "radio" || field.field_type === "checkbox") &&
+                    choices.length > 0;
+                  const optionInputCls = `h-4 w-4 ${theme === "night" ? "accent-amber-400" : "accent-amber-600"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${theme === "night" ? "focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]" : "focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]"}`;
+                  return (
                   <div key={field.id}>
                     <label
-                      htmlFor={`field-${field.id}`}
+                      {...(isGroup ? {} : { htmlFor: `field-${field.id}` })}
+                      id={`field-label-${field.id}`}
                       className={`block text-sm font-medium mb-1 ${env.label}`}
                     >
                       {field.field_label}
@@ -200,27 +216,157 @@ export default function RespondentInfoPage() {
                         className={`w-full px-4 py-3 rounded-xl outline-none resize-none ${env.input}`}
                       />
                     ) : field.field_type === "dropdown" ? (
-                      <select
-                        id={`field-${field.id}`}
-                        value={formData[field.id] || ""}
-                        onChange={(e) =>
-                          setFormData((prev) => ({
-                            ...prev,
-                            [field.id]: e.target.value,
-                          }))
-                        }
-                        required={field.is_required}
-                        className={`w-full px-4 py-3 rounded-xl outline-none ${env.input}`}
-                      >
-                        <option value="" disabled>
-                          {field.placeholder || "Vyberte"}
-                        </option>
-                        {((field.options?.choices as string[]) || []).map((choice) => (
-                          <option key={choice} value={choice}>
-                            {choice}
+                      <>
+                        <select
+                          id={`field-${field.id}`}
+                          value={formData[field.id] || ""}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              [field.id]: e.target.value,
+                            }))
+                          }
+                          required={field.is_required}
+                          className={`w-full px-4 py-3 rounded-xl outline-none ${env.input}`}
+                        >
+                          {/* Placeholder je vždy nezvolitelný (disabled) - je to jen úvodní
+                              výzva, ne platná odpověď. */}
+                          <option value="" disabled>
+                            {field.placeholder || "Vyberte"}
                           </option>
+                          {choices.map((choice, i) => (
+                            <option key={`${field.id}-${i}`} value={choice}>
+                              {choice}
+                            </option>
+                          ))}
+                        </select>
+                        {/* Nepovinný dropdown nejde vrátit na nezvolitelný placeholder,
+                            proto tlačítko na vyčištění výběru. */}
+                        {!field.is_required && formData[field.id] && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData((prev) => ({ ...prev, [field.id]: "" }))
+                            }
+                            className={`mt-2 text-xs underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${env.secondary} ${theme === "night" ? "focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]" : "focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]"}`}
+                          >
+                            {t("clearSelection")}
+                          </button>
+                        )}
+                      </>
+                    ) : field.field_type === "radio" ? (
+                      <div
+                        role="radiogroup"
+                        aria-labelledby={`field-label-${field.id}`}
+                        className="space-y-2"
+                      >
+                        {choices.map((choice, i) => (
+                          <label
+                            key={`${field.id}-${i}`}
+                            htmlFor={`field-${field.id}-${i}`}
+                            className={`flex items-center gap-2 cursor-pointer ${env.label}`}
+                          >
+                            <input
+                              type="radio"
+                              id={`field-${field.id}-${i}`}
+                              name={`field-${field.id}`}
+                              value={choice}
+                              checked={formData[field.id] === choice}
+                              onChange={(e) =>
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  [field.id]: e.target.value,
+                                }))
+                              }
+                              required={field.is_required}
+                              className={optionInputCls}
+                            />
+                            <span>{choice}</span>
+                          </label>
                         ))}
-                      </select>
+                        {/* Radio nejde odkliknout; u nepovinného pole tlačítko na vyčištění
+                            výběru (řeší i jednopoložkové radio, kde by respondent uvízl). */}
+                        {!field.is_required && formData[field.id] && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData((prev) => ({ ...prev, [field.id]: "" }))
+                            }
+                            className={`text-xs underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${env.secondary} ${theme === "night" ? "focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b12]" : "focus-visible:ring-amber-500 focus-visible:ring-offset-[#f6f1e9]"}`}
+                          >
+                            {t("clearSelection")}
+                          </button>
+                        )}
+                      </div>
+                    ) : field.field_type === "checkbox" ? (
+                      choices.length > 0 ? (
+                        <div
+                          role="group"
+                          aria-labelledby={`field-label-${field.id}`}
+                          className="space-y-2"
+                        >
+                          {choices.map((choice, i) => {
+                            const selected = formData[field.id]
+                              ? formData[field.id].split(", ")
+                              : [];
+                            return (
+                              <label
+                                key={`${field.id}-${i}`}
+                                htmlFor={`field-${field.id}-${i}`}
+                                className={`flex items-center gap-2 cursor-pointer ${env.label}`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  id={`field-${field.id}-${i}`}
+                                  name={`field-${field.id}`}
+                                  value={choice}
+                                  checked={selected.includes(choice)}
+                                  onChange={(e) =>
+                                    setFormData((prev) => {
+                                      const cur = prev[field.id]
+                                        ? prev[field.id].split(", ")
+                                        : [];
+                                      const next = e.target.checked
+                                        ? [...cur, choice]
+                                        : cur.filter((c) => c !== choice);
+                                      return { ...prev, [field.id]: next.join(", ") };
+                                    })
+                                  }
+                                  // Povinná skupina: native required na všech políčkách, dokud
+                                  // není žádné zaškrtnuto, vynutí "aspoň jedno" (jinak by required
+                                  // znamenalo "všechna zaškrtnutá"). ponytail: oddělovač ", "
+                                  // nekoliduje s CSV delimiterem ";"; volby s čárkou v názvu mimo rozsah.
+                                  required={
+                                    field.is_required && !(formData[field.id] || "").trim()
+                                  }
+                                  className={optionInputCls}
+                                />
+                                <span>{choice}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <label
+                          htmlFor={`field-${field.id}`}
+                          className={`flex items-center gap-2 cursor-pointer ${env.label}`}
+                        >
+                          <input
+                            type="checkbox"
+                            id={`field-${field.id}`}
+                            checked={formData[field.id] === "true"}
+                            onChange={(e) =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                [field.id]: e.target.checked ? "true" : "",
+                              }))
+                            }
+                            required={field.is_required}
+                            className={optionInputCls}
+                          />
+                          {field.placeholder && <span>{field.placeholder}</span>}
+                        </label>
+                      )
                     ) : (
                       <input
                         id={`field-${field.id}`}
@@ -238,7 +384,8 @@ export default function RespondentInfoPage() {
                       />
                     )}
                   </div>
-                ))}
+                  );
+                })}
               </>
             )}
 
