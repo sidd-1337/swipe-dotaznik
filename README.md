@@ -9,7 +9,7 @@ Systém umožňuje psychologům vytvářet dotazníky, respondentům na ně odpo
 | Vrstva | Technologie |
 |---|---|
 | Frontend | React 19, Next.js 15, TypeScript, Tailwind CSS |
-| Backend | Python 3.12, FastAPI, SQLAlchemy, Alembic |
+| Backend | Python 3.12, FastAPI, SQLAlchemy |
 | Databáze | PostgreSQL 16 |
 | Kontejnerizace | Docker, Docker Compose |
 
@@ -80,6 +80,16 @@ FIRST_ADMIN_PASSWORD=                # heslo pro výchozího administrátora
 CORS_ORIGINS=["http://localhost:3000"]
 ```
 
+## Migrace databáze
+
+Na čisté databázi vytvoří kompletní schéma automaticky `Base.metadata.create_all` při startu backendu (`app/main.py`). Pozdější změny schématu na již existující databázi se aplikují ručně pomocí číslovaných SQL skriptů v adresáři `backend/migrations/`, v pořadí podle čísla a každý jednou na každé prostředí (dev, produkce):
+
+```bash
+psql "$DATABASE_URL" -f backend/migrations/001_rename_response_enum_unknown_to_dk.sql
+```
+
+Skripty jsou idempotentní (`IF NOT EXISTS`) a na konci každého z nich je zakomentovaný postup pro downgrade.
+
 ## JWT klíče
 
 Backend podepisuje přihlašovací tokeny algoritmem RS256. Před prvním spuštěním je nutné vygenerovat pár klíčů (vytvoří soubory `backend/keys/jwt_private.pem` a `backend/keys/jwt_public.pem`, které nejsou součástí repozitáře):
@@ -105,7 +115,7 @@ swipe-dotaznik/
 │   │   ├── models/       # SQLAlchemy modely
 │   │   ├── schemas/      # Pydantic schémata
 │   │   └── services/     # Byznys logika (IRT, fuzzy logika, export)
-│   ├── alembic/          # Databázové migrace
+│   ├── migrations/       # SQL migrační skripty
 │   └── requirements.txt
 ├── frontend/             # Next.js 15 aplikace
 │   ├── src/
