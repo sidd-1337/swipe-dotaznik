@@ -92,6 +92,21 @@ def ci_classifies(theta: float, se: float, cut_points: list[float] | None,
     return not any(lo < cp < hi for cp in cut_points)
 
 
+def should_stop_adaptive(n_answered: int, se: float, classified: bool,
+                         min_items: int, se_threshold: float | None) -> bool:
+    """Má se adaptivní test ukončit? Čistá funkce, sdílená API i simulacemi.
+
+    Do min_items odpovězených položek nikdy nekončí. Potom skončí, pokud lze
+    respondenta klasifikovat (classified), nebo pokud je zadán práh a SE(θ) je
+    pod ním. se_threshold=None vypíná kritérium přesnosti (zůstává klasifikace
+    a tvrdý strop max_questions, který se hlídá mimo tuto funkci)."""
+    if n_answered < min_items:
+        return False
+    if classified:
+        return True
+    return se_threshold is not None and se < se_threshold
+
+
 def estimate_theta(answers: list[dict]) -> float:
     """
     Estimate ability (theta) using Maximum Likelihood Estimation.

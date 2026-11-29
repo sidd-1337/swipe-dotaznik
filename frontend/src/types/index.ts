@@ -23,6 +23,7 @@ export interface Questionnaire {
   is_active: boolean;
   is_adaptive: boolean;
   max_questions: number | null;
+  se_stop_threshold: number | null;
   allow_dk: boolean;
   dk_scoring: "credit" | "missing";
   cut_points: number[] | null;

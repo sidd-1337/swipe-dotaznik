@@ -29,6 +29,7 @@ export default function EditQuestionnairePage() {
   const [isAdaptive, setIsAdaptive] = useState(true);
   const [isActive, setIsActive] = useState(true);
   const [maxQuestions, setMaxQuestions] = useState<number | "">("");
+  const [seThreshold, setSeThreshold] = useState<number | "">(0.32);
   const [allowDk, setAllowDk] = useState(true);
   const [dkScoring, setDkScoring] = useState<"credit" | "missing">("credit");
   const [enableClass, setEnableClass] = useState(false);
@@ -63,6 +64,7 @@ export default function EditQuestionnairePage() {
         setIsAdaptive(q.is_adaptive);
         setIsActive(q.is_active);
         setMaxQuestions(q.max_questions ?? "");
+        setSeThreshold(q.se_stop_threshold ?? "");
         setAllowDk(q.allow_dk);
         setDkScoring(q.dk_scoring ?? "credit");
         const hasCuts = !!(q.cut_points && q.cut_points.length);
@@ -87,6 +89,10 @@ export default function EditQuestionnairePage() {
   const nextCutPoints = useClass ? parseCutPoints(cutPointsStr) : null;
   const nextLabels = useClass ? parseLabels(labelsStr) : null;
   const nextMaxQuestions = maxQuestions === "" ? null : maxQuestions;
+  // Práh přesnosti se mění jen v adaptivním režimu; jinak zůstává původní hodnota.
+  const nextSeThreshold = isAdaptive
+    ? (seThreshold === "" ? null : seThreshold)
+    : (original?.se_stop_threshold ?? null);
 
   // Citlivá změna = ovlivní srovnatelnost už sebraných dat (délka, režim, cut-pointy).
   const hasResponses = (original?.session_count ?? 0) > 0;
@@ -94,6 +100,7 @@ export default function EditQuestionnairePage() {
     !!original &&
     (isAdaptive !== original.is_adaptive ||
       nextMaxQuestions !== original.max_questions ||
+      nextSeThreshold !== (original.se_stop_threshold ?? null) ||
       allowDk !== original.allow_dk ||
       JSON.stringify(nextCutPoints) !== JSON.stringify(original.cut_points ?? null) ||
       JSON.stringify(nextLabels) !== JSON.stringify(original.category_labels ?? null));
@@ -111,6 +118,7 @@ export default function EditQuestionnairePage() {
         is_active: isActive,
         is_adaptive: isAdaptive,
         max_questions: nextMaxQuestions,
+        se_stop_threshold: nextSeThreshold,
         allow_dk: allowDk,
         dk_scoring: allowDk ? dkScoring : "credit",
         cut_points: nextCutPoints,
@@ -219,6 +227,28 @@ export default function EditQuestionnairePage() {
             {t("maxQuestionsHint")}{isAdaptive ? ` ${t("maxQuestionsAdaptiveHint")}` : ""}
           </p>
         </div>
+
+        {isAdaptive && (
+          <div>
+            <label className="flex items-center gap-2 mb-1">
+              <span className="text-sm font-medium text-text-primary">{t("seThreshold")}</span>
+              <InfoTooltip text={t("tooltips.seThreshold")} size={13} />
+            </label>
+            <input
+              type="number"
+              value={seThreshold}
+              onChange={(e) => setSeThreshold(e.target.value ? parseFloat(e.target.value) : "")}
+              step="any"
+              min={0.01}
+              max={1}
+              className={clsx("w-32 px-4 py-3 rounded-xl", fieldClass)}
+              placeholder={t("noLimit")}
+            />
+            <p className="text-xs text-text-secondary mt-1">
+              {t("currentLabel", { value: original?.se_stop_threshold ?? t("noLimit") })}
+            </p>
+          </div>
+        )}
 
         <div className="flex items-center">
           <label className="flex items-center gap-2 cursor-pointer select-none">

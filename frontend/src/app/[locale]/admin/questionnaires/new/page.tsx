@@ -24,6 +24,7 @@ export default function NewQuestionnairePage() {
   const [description, setDescription] = useState("");
   const [isAdaptive, setIsAdaptive] = useState(true);
   const [maxQuestions, setMaxQuestions] = useState<number | "">("");
+  const [seThreshold, setSeThreshold] = useState<number | "">(0.32);
   const [allowDk, setAllowDk] = useState(true);
   const [dkScoring, setDkScoring] = useState<"credit" | "missing">("credit");
   const [enableClass, setEnableClass] = useState(false);
@@ -56,6 +57,9 @@ export default function NewQuestionnairePage() {
         description: description || null,
         is_adaptive: isAdaptive,
         max_questions: maxQuestions || null,
+        // Práh přesnosti platí jen u adaptivního režimu; jinak se vynechá a
+        // použije se výchozí hodnota backendu.
+        ...(isAdaptive ? { se_stop_threshold: seThreshold === "" ? null : seThreshold } : {}),
         allow_dk: allowDk,
         dk_scoring: allowDk ? dkScoring : "credit",
         cut_points: useClass ? parseCutPoints(cutPointsStr) : null,
@@ -171,6 +175,27 @@ export default function NewQuestionnairePage() {
             {t("maxQuestionsHint")}{isAdaptive ? ` ${t("maxQuestionsAdaptiveHint")}` : ""}
           </p>
         </div>
+
+        {isAdaptive && (
+          <div>
+            <label className="flex items-center gap-2 mb-1">
+              <span className="text-sm font-medium text-text-primary">{t("seThreshold")}</span>
+              <InfoTooltip text={t("tooltips.seThreshold")} size={13} />
+            </label>
+            <input
+              type="number"
+              value={seThreshold}
+              onChange={(e) =>
+                setSeThreshold(e.target.value ? parseFloat(e.target.value) : "")
+              }
+              step="any"
+              min={0.01}
+              max={1}
+              className={clsx("w-32 px-4 py-3 rounded-xl", fieldClass)}
+              placeholder={t("noLimit")}
+            />
+          </div>
+        )}
 
         <div className="flex items-center">
           <label className="flex items-center gap-2 cursor-pointer select-none">

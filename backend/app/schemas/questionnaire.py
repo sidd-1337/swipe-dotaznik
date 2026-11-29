@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.config import settings
+
 
 def _validate_screening(cut_points, category_labels, ci_multiplier):
     """Invarianty cut-point screeningu: cut_points striktně vzestupné, počet štítků
@@ -22,6 +24,7 @@ class QuestionnaireCreate(BaseModel):
     description: str | None = None
     is_adaptive: bool = True
     max_questions: int | None = Field(default=None, ge=1)
+    se_stop_threshold: float | None = Field(default=settings.cat_se_stop_threshold, gt=0, le=1)
     allow_dk: bool = True
     dk_scoring: Literal["credit", "missing"] = "credit"
     cut_points: list[float] | None = None
@@ -40,6 +43,7 @@ class QuestionnaireUpdate(BaseModel):
     is_active: bool | None = None
     is_adaptive: bool | None = None
     max_questions: int | None = Field(default=None, ge=1)
+    se_stop_threshold: float | None = Field(default=None, gt=0, le=1)
     allow_dk: bool | None = None
     dk_scoring: Literal["credit", "missing"] | None = None
     cut_points: list[float] | None = None
@@ -60,6 +64,7 @@ class QuestionnaireResponse(BaseModel):
     is_active: bool
     is_adaptive: bool
     max_questions: int | None
+    se_stop_threshold: float | None = settings.cat_se_stop_threshold
     allow_dk: bool = True
     dk_scoring: str = "credit"
     cut_points: list[float] | None = None

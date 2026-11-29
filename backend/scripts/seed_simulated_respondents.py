@@ -52,6 +52,7 @@ from app.services.irt_service import (
     estimate_theta,
     probability_3pl,
     select_next_question,
+    should_stop_adaptive,
     standard_error,
 )
 
@@ -248,13 +249,15 @@ def simulate_one(rng, db, questionnaire, all_questions, profile):
 
         # Adaptivní zastavení zrcadlí get_next_question v API (jinak by simulace
         # novou logiku neukázala): po aktualizaci θ a aspoň cat_min_items položkách
-        # ukonči na přesnost (SE<práh) NEBO klasifikací (interval θ neprotíná
-        # cut-point). max_q dál horní strop.
+        # ukonči na přesnost (SE<se_stop_threshold dotazníku) NEBO klasifikací
+        # (interval θ neprotíná cut-point). max_q dál horní strop.
         if questionnaire.is_adaptive and answered >= settings.cat_min_items:
             answered_qs = [q for q in all_questions if q.id in informative_ids]
             se = standard_error(answered_qs, session.current_theta)
-            if ci_classifies(session.current_theta, se, questionnaire.cut_points,
-                             questionnaire.ci_multiplier) or se < settings.cat_se_stop_threshold:
+            classified = ci_classifies(session.current_theta, se, questionnaire.cut_points,
+                                       questionnaire.ci_multiplier)
+            if should_stop_adaptive(answered, se, classified, settings.cat_min_items,
+                                    questionnaire.se_stop_threshold):
                 break
 
     if drops_at is not None and answered >= drops_at:

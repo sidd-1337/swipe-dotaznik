@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.config import settings
 from app.database import Base
 
 
@@ -17,6 +18,12 @@ class Questionnaire(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_adaptive: Mapped[bool] = mapped_column(Boolean, default=True)
     max_questions: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Práh přesnosti adaptivního testu: skončí při SE(θ) < se_stop_threshold (po
+    # cat_min_items položkách). None = kritérium přesnosti vypnuto. Výchozí hodnota
+    # je jediný zdroj settings.cat_se_stop_threshold (0.32 ≈ reliabilita 0.90).
+    se_stop_threshold: Mapped[float | None] = mapped_column(
+        Float, nullable=True, default=settings.cat_se_stop_threshold
+    )
     # Nabízet respondentovi odpověď „Nevím" (DK / swipe nahoru). Default True =
     # stávající chování. Vypnuto u nástrojů s pevně ano/ne formou (např. CES-D).
     allow_dk: Mapped[bool] = mapped_column(Boolean, default=True)

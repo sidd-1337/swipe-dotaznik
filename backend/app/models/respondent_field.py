@@ -29,6 +29,8 @@ class RespondentFormField(Base):
         JSON().with_variant(JSONB(), "postgresql"), nullable=True
     )
     order_index: Mapped[int] = mapped_column(Integer, default=0)
+    # Krátký identifikátor pole pro export a analýzy (volitelný).
+    alias: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )

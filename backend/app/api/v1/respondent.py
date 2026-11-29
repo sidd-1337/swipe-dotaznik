@@ -30,6 +30,7 @@ from app.services.irt_service import (
     ci_classifies,
     estimate_theta,
     select_next_question,
+    should_stop_adaptive,
     standard_error,
 )
 
@@ -179,7 +180,8 @@ def get_next_question(
     # Adaptivní zastavení po dosažení cat_min_items položek (max_questions výše
     # zůstává tvrdým stropem). θ se aktualizuje v submit_answer, takže
     # session.current_theta je aktuální. Dvě kombinovaná pravidla:
-    #   (a) přesnost: SE(θ) < práh (měření θ s danou reliabilitou);
+    #   (a) přesnost: SE(θ) < práh dotazníku se_stop_threshold (měření θ s danou
+    #       reliabilitou); None = kritérium přesnosti vypnuto;
     #   (b) klasifikace (screening): interval θ ± ci_multiplier·SE neprotíná žádný
     #       cut-point, takže osobu lze spolehlivě zařadit do kategorie.
     if q.is_adaptive and len(answered_ids) >= settings.cat_min_items:
@@ -200,7 +202,9 @@ def get_next_question(
         )
         se = standard_error(answered_qs, session.current_theta)
         classified = ci_classifies(session.current_theta, se, q.cut_points, q.ci_multiplier)
-        if classified or se < settings.cat_se_stop_threshold:
+        if should_stop_adaptive(
+            len(answered_ids), se, classified, settings.cat_min_items, q.se_stop_threshold
+        ):
             session.is_completed = True
             session.completed_at = datetime.now(timezone.utc)
             db.commit()

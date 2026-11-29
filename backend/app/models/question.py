@@ -16,6 +16,8 @@ class Question(Base):
     )
     text: Mapped[str] = mapped_column(Text, nullable=False)
     order_index: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # Krátký identifikátor položky pro export a analýzy (volitelný).
+    alias: Mapped[str | None] = mapped_column(String(32), nullable=True)
     score_yes: Mapped[float] = mapped_column(Float, default=1.0)
     score_no: Mapped[float] = mapped_column(Float, default=0.0)
     score_unknown: Mapped[float] = mapped_column(Float, default=0.5)

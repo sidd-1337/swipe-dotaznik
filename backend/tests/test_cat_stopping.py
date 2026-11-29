@@ -22,6 +22,7 @@ from app.services.irt_service import (
     ci_classifies,
     classify,
     fisher_information,
+    should_stop_adaptive,
     standard_error,
 )
 
@@ -37,18 +38,21 @@ class Item:
         self.irt_guessing = c
 
 
-def stop_count(bank, theta, threshold, min_items, max_items):
-    """Reprodukuje kombinované stop-pravidlo z get_next_question / simulate_one.
+def stop_count(bank, theta, threshold, min_items, max_items, cut_points=None, ci_multiplier=1.65):
+    """Smyčka nad bankou, rozhodnutí o zastavení dělá skutečná funkce
+    should_stop_adaptive (tu samou používá get_next_question i simulace).
 
     Administruje položky v pořadí a vrací počet odpovězených položek v okamžiku
-    ukončení: tvrdý strop max_items NEBO (answered >= min_items A SE < threshold).
+    ukončení: tvrdý strop max_items (mimo should_stop_adaptive) NEBO stop-pravidlo.
     """
     administered = []
     for i, item in enumerate(bank, start=1):
         administered.append(item)
         if i >= max_items:
             return i  # tvrdý horní strop
-        if i >= min_items and standard_error(administered, theta) < threshold:
+        se = standard_error(administered, theta)
+        classified = ci_classifies(theta, se, cut_points, ci_multiplier)
+        if should_stop_adaptive(i, se, classified, min_items, threshold):
             return i
     return len(bank)
 
@@ -191,5 +195,71 @@ T.check(not ci_classifies(1.0, 0.1, None, 1.65), "bez cut-pointů → nezařadí
 T.check(ci_classifies(2.0, 0.5, [0.0], 1.65) and 0.5 > settings.cat_se_stop_threshold,
         "jasný případ: zařadí při SE=0.5 (> práh 0.32) → screening šetří položky",
         "screening nezařadil dřív")
+
+# ══════════════════════════════════════════════════════════════
+T.section("TEST 5: should_stop_adaptive, konfigurovatelný práh SE per dotazník")
+# ══════════════════════════════════════════════════════════════
+
+T.subsection("5a: čistá funkce")
+
+T.check(not should_stop_adaptive(4, 0.01, True, 5, 0.32),
+        "n < min_items → nikdy nezastaví (ani při klasifikaci a SE≈0)", "guard selhal")
+T.check(should_stop_adaptive(5, 0.31, False, 5, 0.32), "SE < práh po min_items → stop", "nezastavilo")
+T.check(not should_stop_adaptive(5, 0.32, False, 5, 0.32), "SE == práh → pokračuje (přísná nerovnost)", "zastavilo")
+T.check(should_stop_adaptive(5, 0.9, True, 5, 0.32), "klasifikace zastaví i při vysokém SE", "nezastavilo")
+T.check(not should_stop_adaptive(30, 0.001, False, 5, None), "práh None: přesnost vypnuta", "zastavilo")
+T.check(should_stop_adaptive(30, 0.9, True, 5, None), "práh None: klasifikace stále zastaví", "nezastavilo")
+
+T.subsection("5b: vlastní práh na stejné bance")
+
+n_default = stop_count(high_a, THETA, 0.32, min_items, MAX_Q)
+n_loose = stop_count(high_a, THETA, 0.5, min_items, MAX_Q)
+T.check(n_loose < n_default,
+        f"vysoké a: práh 0.5 zastaví dřív než 0.32 ({n_loose} vs {n_default})",
+        f"Očekáván dřívější stop: 0.5 → {n_loose}, 0.32 → {n_default}")
+mid_bank = [Item(1.2, 0.0, 0.1) for _ in range(MAX_Q)]
+n_mid_loose = stop_count(mid_bank, THETA, 0.5, min_items, MAX_Q)
+n_mid_default = stop_count(mid_bank, THETA, 0.32, min_items, MAX_Q)
+T.check(n_mid_loose < n_mid_default,
+        f"střední banka: práh 0.5 → {n_mid_loose} < práh 0.32 → {n_mid_default}",
+        f"Očekáváno 0.5 < 0.32, got {n_mid_loose} vs {n_mid_default}")
+
+T.subsection("5c: práh None dojede na strop, klasifikace stále zastaví")
+
+n_none = stop_count(high_a, THETA, None, min_items, MAX_Q)
+T.check(n_none == MAX_Q, f"None: SE se ignoruje, dojede na strop {MAX_Q} (got {n_none})",
+        f"Očekáván strop {MAX_Q}, got {n_none}")
+n_none_cls = stop_count(high_a, 2.0, None, min_items, MAX_Q, cut_points=[0.0])
+T.check(min_items <= n_none_cls < MAX_Q,
+        f"None + cut-point: klasifikace zastaví po {n_none_cls} pol.",
+        f"Očekáván stop klasifikací, got {n_none_cls}")
+
+T.subsection("5d: min-items guard drží i s vlastním prahem")
+
+n_vh_loose = stop_count(very_high, THETA, 0.9, min_items, MAX_Q)
+T.check(n_vh_loose == min_items, f"práh 0.9 na extrémní bance: stop přesně po {min_items} (got {n_vh_loose})",
+        f"Guard selhal: {n_vh_loose}")
+
+T.subsection("5e: schéma se_stop_threshold (0 < x <= 1, None povoleno)")
+
+from pydantic import ValidationError
+from app.schemas.questionnaire import QuestionnaireCreate, QuestionnaireUpdate
+
+
+def _accepts(schema, value):
+    kw = {"title": "t"} if schema is QuestionnaireCreate else {}
+    try:
+        schema(se_stop_threshold=value, **kw)
+        return True
+    except ValidationError:
+        return False
+
+
+for schema in (QuestionnaireCreate, QuestionnaireUpdate):
+    nm = schema.__name__
+    T.check(_accepts(schema, 1.0) and _accepts(schema, None) and _accepts(schema, 0.325),
+            f"{nm}: 1.0, 0.325 a None přijato", f"{nm}: platná hodnota odmítnuta")
+    T.check(not _accepts(schema, 1.01) and not _accepts(schema, 0) and not _accepts(schema, float("inf")),
+            f"{nm}: 1.01, 0 a inf odmítnuto", f"{nm}: neplatná hodnota přijata")
 
 T.summary()

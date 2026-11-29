@@ -31,6 +31,7 @@ def _to_response(q: Questionnaire) -> QuestionnaireResponse:
         is_active=q.is_active,
         is_adaptive=q.is_adaptive,
         max_questions=q.max_questions,
+        se_stop_threshold=q.se_stop_threshold,
         allow_dk=q.allow_dk,
         dk_scoring=q.dk_scoring,
         cut_points=q.cut_points,
@@ -68,6 +69,7 @@ def create_questionnaire(
         description=data.description,
         is_adaptive=data.is_adaptive,
         max_questions=data.max_questions,
+        se_stop_threshold=data.se_stop_threshold,
         allow_dk=data.allow_dk,
         dk_scoring=data.dk_scoring,
         cut_points=data.cut_points,
@@ -107,7 +109,7 @@ def update_questionnaire(
     _check_owner(q, current_user)
     # Jen tato pole smí být nastavena na null; u ostatních (NOT NULL sloupce)
     # by explicitní null v PATCH těle shodil commit na 500, proto se přeskakuje.
-    nullable = {"description", "max_questions", "cut_points", "category_labels"}
+    nullable = {"description", "max_questions", "se_stop_threshold", "cut_points", "category_labels"}
     for field, value in data.model_dump(exclude_unset=True).items():
         if value is None and field not in nullable:
             continue
