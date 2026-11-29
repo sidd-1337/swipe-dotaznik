@@ -72,7 +72,16 @@ class ApiClient {
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({ detail: "Request failed" }));
-      throw new ApiError(error.detail || "Request failed", res.status);
+      // FastAPI vrací u validační chyby 422 detail jako pole objektů s `msg`.
+      const detail = Array.isArray(error.detail)
+        ? error.detail
+            .map((d: { msg?: string } | string) =>
+              typeof d === "string" ? d : (d?.msg ?? ""),
+            )
+            .filter(Boolean)
+            .join("; ")
+        : error.detail;
+      throw new ApiError(detail || "Request failed", res.status);
     }
 
     return res.json();

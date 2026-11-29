@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.schemas.alias import Alias
+
 # Musí odpovídat nativnímu DB enumu field_type_enum (models/respondent_field.py).
 FieldType = Literal["text", "textarea", "number", "email", "date", "dropdown", "radio", "checkbox"]
 
@@ -14,6 +16,7 @@ class FormFieldCreate(BaseModel):
     is_required: bool = False
     options: dict | None = None
     order_index: int = 0
+    alias: Alias = None
 
 
 class FormFieldUpdate(BaseModel):
@@ -23,6 +26,7 @@ class FormFieldUpdate(BaseModel):
     is_required: bool | None = None
     options: dict | None = None
     order_index: int | None = None
+    alias: Alias = None
 
 
 class FormFieldResponse(BaseModel):
@@ -34,6 +38,7 @@ class FormFieldResponse(BaseModel):
     is_required: bool
     options: dict | None
     order_index: int
+    alias: str | None = None
 
     model_config = {"from_attributes": True}
 

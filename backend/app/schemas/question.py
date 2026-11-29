@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.schemas.alias import Alias
+
 IRTModel = Literal["1PL", "2PL", "3PL"]
 
 
@@ -16,6 +18,7 @@ class QuestionCreate(BaseModel):
     irt_difficulty: float = 0.0
     irt_discrimination: float = 1.0
     irt_guessing: float = 0.0
+    alias: Alias = None
 
 
 class QuestionUpdate(BaseModel):
@@ -29,6 +32,7 @@ class QuestionUpdate(BaseModel):
     irt_discrimination: float | None = None
     irt_guessing: float | None = None
     is_active: bool | None = None
+    alias: Alias = None
 
 
 class QuestionResponse(BaseModel):
@@ -44,6 +48,7 @@ class QuestionResponse(BaseModel):
     irt_discrimination: float
     irt_guessing: float
     is_active: bool
+    alias: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}

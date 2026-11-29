@@ -8,6 +8,7 @@ from app.models.answer import Answer
 from app.models.question import Question
 from app.models.questionnaire import Questionnaire
 from app.models.user import User
+from app.services.export_service import alias_conflict_in_questionnaire
 from app.schemas.question import (
     QuestionCreate,
     QuestionResponse,
@@ -32,6 +33,13 @@ def _normalize_params(model: str, a: float, c: float) -> tuple[float, float]:
     if model == "2PL":
         return a, 0.0
     return a, c
+
+
+def _check_alias(db: Session, questionnaire_id: str, alias: str | None, own_id: str | None):
+    """Alias nesmí kolidovat se sloupcem exportu jiné položky, pole ani pevným sloupcem."""
+    clash = alias_conflict_in_questionnaire(db, questionnaire_id, "item", alias, own_id)
+    if clash:
+        raise ConflictError(f"Alias collides with export column '{clash}'")
 
 
 @router.get(
@@ -83,6 +91,7 @@ def create_question(
     data.irt_discrimination, data.irt_guessing = _normalize_params(
         data.irt_model, data.irt_discrimination, data.irt_guessing
     )
+    _check_alias(db, questionnaire_id, data.alias, None)
     question = Question(questionnaire_id=questionnaire_id, **data.model_dump())
     db.add(question)
     db.commit()
@@ -102,10 +111,14 @@ def update_question(
         raise NotFoundError("Question not found")
     q = db.query(Questionnaire).filter(Questionnaire.id == question.questionnaire_id).first()
     _check_owner(q, current_user)
-    for field, value in data.model_dump(exclude_unset=True).items():
-        # Všechny sloupce Question jsou NOT NULL; explicitní null v PATCH těle
-        # přeskočíme, jinak by přepsal sloupec a shodil commit na 500.
-        if value is None:
+    updates = data.model_dump(exclude_unset=True)
+    if updates.get("alias"):
+        _check_alias(db, question.questionnaire_id, updates["alias"], question.id)
+    for field, value in updates.items():
+        # Všechny sloupce Question kromě aliasu jsou NOT NULL; explicitní null
+        # v PATCH těle přeskočíme, jinak by přepsal sloupec a shodil commit na 500.
+        # U aliasu explicitní null alias maže.
+        if value is None and field != "alias":
             continue
         setattr(question, field, value)
     if question.irt_model not in ("1PL", "2PL", "3PL"):

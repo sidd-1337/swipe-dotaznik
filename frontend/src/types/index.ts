@@ -50,6 +50,7 @@ export interface Question {
   irt_discrimination: number;
   irt_guessing: number;
   is_active: boolean;
+  alias: string | null;
   created_at: string;
 }
 
@@ -63,6 +64,7 @@ export interface FormField {
   is_required: boolean;
   options: Record<string, unknown> | null;
   order_index: number;
+  alias: string | null;
 }
 
 // Respondent

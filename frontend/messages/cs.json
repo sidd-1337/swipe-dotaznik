@@ -76,6 +76,10 @@
     "formFields": "Formulářová pole",
     "addField": "Přidat pole",
     "fieldLabel": "Popis pole",
+    "alias": "Alias (název proměnné v exportu)",
+    "aliasInvalid": "Alias smí obsahovat jen písmena bez diakritiky, číslice a podtržítko, musí začínat písmenem a mít nejvýše 32 znaků.",
+    "aliasReserved": "Názvy ve tvaru q1, q2 atd. a názvy začínající na info_ jsou vyhrazené pro položky a pole bez aliasu.",
+    "aliasConflict": "Tento alias už v dotazníku existuje nebo koliduje s názvem sloupce v exportu.",
     "fieldType": "Typ pole",
     "required": "Povinné",
     "placeholder": "Popisek",
@@ -115,6 +119,7 @@
     "ciMultiplier": "Násobitel intervalu spolehlivosti (CI)",
     "ciMultiplierHint": "1,65 = 90% interval spolehlivosti.",
     "tooltips": {
+      "alias": "Krátký identifikátor, který se v exportu použije jako název sloupce místo výchozího názvu (q1, q2 atd. u položek, info_ a popisek u polí formuláře). Povolena jsou písmena bez diakritiky, číslice a podtržítko, první znak musí být písmeno, nejvýše 32 znaků. V rámci dotazníku musí být jedinečný bez ohledu na velikost písmen a nesmí kolidovat s jiným sloupcem exportu.",
       "irtModel": "Model určuje, které parametry se zadávají: 1PL jen obtížnost (b), 2PL navíc diskriminaci (a), 3PL i hádání (c). U 1PL je diskriminace pevně a = 1 (Raschův model). Engine vždy počítá s uloženými a/b/c.",
       "mode": "Adaptivní: další položku vybírá IRT podle průběžného odhadu θ, takže respondenti mohou dostat různé položky. Neadaptivní: všichni respondenti dostanou stejné položky ve stejném pořadí, nezávisle na svých odpovědích.",
       "allowDk": "Když je vypnuto, respondent vidí jen Ano/Ne (žádný swipe nahoru ani tlačítko Nevím). Vhodné u nástrojů s pevně danou ano/ne formou (např. dichotomická CES-D). Nemění skórování, protože bez DK žádné „Nevím\" odpovědi nevzniknou.",

@@ -76,6 +76,10 @@
     "formFields": "Form Fields",
     "addField": "Add Field",
     "fieldLabel": "Field Label",
+    "alias": "Alias (variable name in export)",
+    "aliasInvalid": "An alias may contain only unaccented letters, digits and underscore, must start with a letter and have at most 32 characters.",
+    "aliasReserved": "Names like q1, q2, etc. and names starting with info_ are reserved for items and fields without an alias.",
+    "aliasConflict": "This alias already exists in the questionnaire or collides with an export column name.",
     "fieldType": "Field Type",
     "required": "Required",
     "placeholder": "Placeholder",
@@ -115,6 +119,7 @@
     "ciMultiplier": "Confidence interval multiplier (CI)",
     "ciMultiplierHint": "1.65 = 90% confidence interval.",
     "tooltips": {
+      "alias": "A short identifier used as the column name in exports instead of the default name (q1, q2, etc. for items; info_ plus the label for form fields). Allowed: unaccented letters, digits and underscore; it must start with a letter and have at most 32 characters. It must be unique within the questionnaire, ignoring case, and must not collide with another export column.",
       "irtModel": "The model determines which parameters you enter: 1PL only difficulty (b), 2PL also discrimination (a), 3PL also guessing (c). In 1PL the discrimination is fixed at a = 1 (Rasch model). The engine always uses the stored a/b/c.",
       "mode": "Adaptive: the next item is chosen by IRT from the running θ estimate, so respondents may receive different items. Non-adaptive: all respondents receive the same items in the same order, regardless of their answers.",
       "allowDk": "When off, respondents see only Yes/No (no swipe-up or 'Don't know' button). Suitable for instruments with a fixed yes/no form (e.g. dichotomous CES-D). Does not change scoring, because with DK off no 'don't know' answers are created.",

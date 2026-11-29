@@ -24,6 +24,90 @@ from app.models.respondent_session import RespondentSession
 _BATCH_SIZE = 200
 
 
+# Pevné sloupce exportů (plný i jednoduchý); alias s nimi nesmí kolidovat.
+_FIXED_HEAD = ["session_id", "started_at", "completed_at", "is_completed", "final_theta"]
+_FIXED_TAIL = [
+    "total_base_score",
+    "total_engagement_score",
+    "average_base_score",
+    "average_engagement_score",
+    "n_meaningful_responses",
+    "total_assigned",
+    "is_evaluable",
+    "input_method_swipe_pct",
+]
+_ITEM_SUFFIXES = ["response", "certainty", "input_method", "base", "engagement"]
+
+
+def item_var_name(q) -> str:
+    """Název proměnné položky v exportu: alias, jinak q{order_index}."""
+    return q.alias or f"q{q.order_index}"
+
+
+def field_var_name(ff) -> str:
+    """Název proměnné pole formuláře v exportu: alias, jinak info_{field_label}."""
+    return ff.alias or f"info_{ff.field_label}"
+
+
+def item_columns(name: str, simple: bool = False) -> list[str]:
+    """Sloupce položky: v jednoduchém exportu holé jméno, v plném jméno + 5 přípon."""
+    if simple:
+        return [name]
+    return [f"{name}_{s}" for s in _ITEM_SUFFIXES]
+
+
+def field_columns(name: str) -> list[str]:
+    """Sloupce pole formuláře: vždy jediný, holé jméno."""
+    return [name]
+
+
+def find_alias_conflict(kind: str, alias: str | None, own_id: str | None, items, fields) -> str | None:
+    """Vrátí první sloupec, se kterým by alias kolidoval, jinak None.
+
+    kind je "item" nebo "field". Kandidátní sloupce: pro položku holé jméno
+    a pět sloupců plného exportu, pro pole holé jméno. Porovnává se bez ohledu
+    na velikost písmen se sloupci všech OSTATNÍCH položek a polí dotazníku
+    (alias, jinak fallback název; včetně neaktivních položek, ty se exportují)
+    a s pevnými sloupci. Vlastní entita (own_id) se vynechává. Případné
+    duplicity mezi ostatními sloupci (starší data) se neřeší.
+    """
+    if not alias:
+        return None
+    if kind == "item":
+        candidates = [alias] + item_columns(alias)
+    else:
+        candidates = field_columns(alias)
+
+    taken: set[str] = {c.lower() for c in _FIXED_HEAD + _FIXED_TAIL}
+    for q in items:
+        if kind == "item" and q.id == own_id:
+            continue
+        name = item_var_name(q)
+        taken.update(c.lower() for c in [name] + item_columns(name))
+    for ff in fields:
+        if kind == "field" and ff.id == own_id:
+            continue
+        taken.update(c.lower() for c in field_columns(field_var_name(ff)))
+
+    for c in candidates:
+        if c.lower() in taken:
+            return c
+    return None
+
+
+def alias_conflict_in_questionnaire(
+    db: Session, questionnaire_id: str, kind: str, alias: str | None, own_id: str | None
+) -> str | None:
+    """Načte položky a pole dotazníku a zavolá find_alias_conflict."""
+    items = db.query(Question).filter(Question.questionnaire_id == questionnaire_id).all()
+    fields = (
+        db.query(RespondentFormField)
+        .filter(RespondentFormField.questionnaire_id == questionnaire_id)
+        .all()
+    )
+    return find_alias_conflict(kind, alias, own_id, items, fields)
+
+
 def _csv_safe(value: str) -> str:
     """Prefix apostrophe to neutralize Excel formula injection (=, +, -, @, tab, CR)."""
     if value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
@@ -57,25 +141,12 @@ def generate_csv(db: Session, questionnaire_id: str) -> str:
     output = io.StringIO()
     writer = csv.writer(output, delimiter=";")
 
-    header = ["session_id", "started_at", "completed_at", "is_completed", "final_theta"]
+    header = list(_FIXED_HEAD)
     for ff in form_fields:
-        header.append(f"info_{ff.field_label}")
+        header.extend(field_columns(field_var_name(ff)))
     for q in questions:
-        header.append(f"q{q.order_index}_response")
-        header.append(f"q{q.order_index}_certainty")
-        header.append(f"q{q.order_index}_input_method")
-        header.append(f"q{q.order_index}_base")
-        header.append(f"q{q.order_index}_engagement")
-    header.extend([
-        "total_base_score",
-        "total_engagement_score",
-        "average_base_score",
-        "average_engagement_score",
-        "n_meaningful_responses",
-        "total_assigned",
-        "is_evaluable",
-        "input_method_swipe_pct",
-    ])
+        header.extend(item_columns(item_var_name(q)))
+    header.extend(_FIXED_TAIL)
     writer.writerow(header)
 
     offset = 0
@@ -196,8 +267,8 @@ def generate_simple_csv(db: Session, questionnaire_id: str) -> str:
 
     writer.writerow(
         ["session_id"]
-        + [f"info_{ff.field_label}" for ff in form_fields]
-        + [f"q{q.order_index}" for q in questions]
+        + [c for ff in form_fields for c in field_columns(field_var_name(ff))]
+        + [c for q in questions for c in item_columns(item_var_name(q), simple=True)]
     )
 
     offset = 0

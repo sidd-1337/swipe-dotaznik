@@ -24,6 +24,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { CardSkeleton } from "@/components/ui/Skeleton";
 import { useAdminTheme } from "@/lib/adminTheme";
 import InfoTooltip from "@/components/ui/InfoTooltip";
+import AliasInput from "@/components/ui/AliasInput";
 
 export default function QuestionsPage() {
   const t = useTranslations("admin");
@@ -98,6 +99,13 @@ export default function QuestionsPage() {
     } catch {
       // Tiché selhání při auto-save
     }
+  };
+
+  // Alias se ukládá až po opuštění pole; chybu (např. 409) předává komponentě,
+  // která ji zobrazí pod polem, proto zde výjimku nezachytáváme.
+  const saveAlias = async (id: string, alias: string | null) => {
+    const updated = await api.patch<Question>(`/questions/${id}`, { alias });
+    setQuestions((prev) => prev.map((q) => (q.id === id ? updated : q)));
   };
 
   const removeFromState = (ids: string[]) => {
@@ -357,6 +365,21 @@ export default function QuestionsPage() {
                     className={clsx("w-full px-4 py-3 rounded-xl resize-none", fieldClass)}
                     placeholder={t("questionText")}
                   />
+
+                  <div className="sm:w-1/2">
+                    <AliasInput
+                      label={t("alias")}
+                      tooltip={t("tooltips.alias")}
+                      placeholder={`q${q.order_index}`}
+                      invalidMessage={t("aliasInvalid")}
+                      reservedMessage={t("aliasReserved")}
+                      conflictMessage={t("aliasConflict")}
+                      value={q.alias}
+                      fieldClass={fieldClass}
+                      night={night}
+                      onSave={(alias) => saveAlias(q.id, alias)}
+                    />
+                  </div>
 
                   <div className={clsx("grid grid-cols-1 gap-3", showScoreUnknown ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
                     <div>

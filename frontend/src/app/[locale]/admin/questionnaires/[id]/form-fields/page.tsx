@@ -12,6 +12,7 @@ import PageTransition from "@/components/ui/PageTransition";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import { CardSkeleton } from "@/components/ui/Skeleton";
 import { useAdminTheme } from "@/lib/adminTheme";
+import AliasInput from "@/components/ui/AliasInput";
 
 const FIELD_TYPES = [
   "text",
@@ -112,6 +113,13 @@ export default function FormFieldsPage() {
     } catch {
       // Tiché selhání při auto-save
     }
+  };
+
+  // Alias se ukládá až po opuštění pole; chybu (např. 409) předává komponentě,
+  // která ji zobrazí pod polem, proto zde výjimku nezachytáváme.
+  const saveAlias = async (id: string, alias: string | null) => {
+    const updated = await api.patch<FormField>(`/form-fields/${id}`, { alias });
+    setFields((prev) => prev.map((f) => (f.id === id ? updated : f)));
   };
 
   const deleteField = async (id: string) => {
@@ -262,6 +270,21 @@ export default function FormFieldsPage() {
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
+            </div>
+
+            <div className="mt-4 sm:w-1/2">
+              <AliasInput
+                label={t("alias")}
+                tooltip={t("tooltips.alias")}
+                placeholder={`info_${f.field_label}`}
+                invalidMessage={t("aliasInvalid")}
+                reservedMessage={t("aliasReserved")}
+                conflictMessage={t("aliasConflict")}
+                value={f.alias}
+                fieldClass={fieldClass}
+                night={night}
+                onSave={(alias) => saveAlias(f.id, alias)}
+              />
             </div>
 
             {CHOICE_TYPES.has(f.field_type) && (
