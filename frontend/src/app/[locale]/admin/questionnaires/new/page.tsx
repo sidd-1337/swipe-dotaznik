@@ -133,8 +133,9 @@ export default function NewQuestionnairePage() {
 
         <div className="flex items-center gap-8">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="text-sm font-medium text-text-primary">
-              Režim:
+            <label className="flex items-center text-sm font-medium text-text-primary">
+              {t("mode")}:
+              <InfoTooltip text={t("tooltips.mode")} size={13} />
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input

@@ -218,6 +218,7 @@ export default function QuestionsPage() {
 
   const allSelected = questions.length > 0 && selected.size === questions.length;
 
+  const showScoreUnknown = !!questionnaire && questionnaire.allow_dk && questionnaire.dk_scoring === "credit";
   return (
     <PageTransition>
       <div className="max-w-4xl mx-auto pb-28">
@@ -357,7 +358,7 @@ export default function QuestionsPage() {
                     placeholder={t("questionText")}
                   />
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className={clsx("grid grid-cols-1 gap-3", showScoreUnknown ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
                     <div>
                       <label className="flex items-center text-xs text-text-secondary mb-1">
                         {t("scoreYes")}
@@ -392,23 +393,25 @@ export default function QuestionsPage() {
                         className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
                       />
                     </div>
-                    <div>
-                      <label className="flex items-center text-xs text-text-secondary mb-1">
-                        {t("scoreUnknown")}
-                        <InfoTooltip text={t("tooltips.scoreUnknown")} size={12} />
-                      </label>
-                      <input
-                        type="number"
-                        value={q.score_unknown}
-                        onChange={(e) =>
-                          updateQuestion(q.id, {
-                            score_unknown: parseFloat(e.target.value) || 0,
-                          })
-                        }
-                        step="0.1"
-                        className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
-                      />
-                    </div>
+                    {showScoreUnknown && (
+                      <div>
+                        <label className="flex items-center text-xs text-text-secondary mb-1">
+                          {t("scoreUnknown")}
+                          <InfoTooltip text={t("tooltips.scoreUnknown")} size={12} />
+                        </label>
+                        <input
+                          type="number"
+                          value={q.score_unknown}
+                          onChange={(e) =>
+                            updateQuestion(q.id, {
+                              score_unknown: parseFloat(e.target.value) || 0,
+                            })
+                          }
+                          step="0.1"
+                          className={clsx("w-full px-3 py-2 rounded-lg text-sm", fieldClass)}
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <button
@@ -445,9 +448,9 @@ export default function QuestionsPage() {
                           }
                           className={clsx("w-full sm:w-44 px-3 py-2 rounded-lg text-sm", fieldClass)}
                         >
-                          <option value="1PL">1PL: {t("difficulty")}</option>
+                          <option value="1PL">{t("irtModel1pl")}</option>
                           <option value="2PL">2PL: {t("discrimination")} + {t("difficulty")}</option>
-                          <option value="3PL">3PL: a, b, c</option>
+                          <option value="3PL">{t("irtModel3pl")}</option>
                         </select>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
