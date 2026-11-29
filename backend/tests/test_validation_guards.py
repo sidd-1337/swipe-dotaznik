@@ -114,6 +114,52 @@ try:
         )
         T.check(r.status_code == 422, f"max_questions={bad} → 422", f"Got {r.status_code}: {r.text[:200]}")
 
+    # ── 5b. se_stop_threshold: null při vytvoření i úpravě, rozsah ───────
+    T.section("TEST: se_stop_threshold (null a rozsah)")
+    r = requests.post(
+        f"{BASE}/questionnaires",
+        headers=h,
+        json={"title": "guard se_stop_threshold", "se_stop_threshold": None},
+        timeout=5,
+    )
+    q_null = r.json()
+    created.append(q_null["id"])
+    # Explicitní null při vytvoření musí zůstat null (kritérium přesnosti vypnuto),
+    # ne se tiše nahradit výchozí hodnotou.
+    T.check(
+        q_null.get("se_stop_threshold") is None,
+        "POST se_stop_threshold=null → null",
+        f"Got {q_null.get('se_stop_threshold')}",
+    )
+    r = requests.get(f"{BASE}/questionnaires/{q_null['id']}", headers=h, timeout=5)
+    T.check(
+        r.json().get("se_stop_threshold") is None,
+        "GET po vytvoření → null (uloženo v DB)",
+        f"Got {r.json().get('se_stop_threshold')}",
+    )
+    r = requests.post(
+        f"{BASE}/questionnaires", headers=h, json={"title": "guard se default"}, timeout=5
+    )
+    created.append(r.json()["id"])
+    T.check(
+        r.json().get("se_stop_threshold") == 0.32,
+        "POST bez pole → výchozí 0.32",
+        f"Got {r.json().get('se_stop_threshold')}",
+    )
+    for bad in (0, -0.1, 1.01):
+        r = requests.patch(
+            f"{BASE}/questionnaires/{q['id']}", headers=h, json={"se_stop_threshold": bad}, timeout=5
+        )
+        T.check(r.status_code == 422, f"se_stop_threshold={bad} → 422", f"Got {r.status_code}: {r.text[:200]}")
+    r = requests.patch(
+        f"{BASE}/questionnaires/{q['id']}", headers=h, json={"se_stop_threshold": None}, timeout=5
+    )
+    T.check(
+        r.status_code == 200 and r.json().get("se_stop_threshold") is None,
+        "PATCH se_stop_threshold=null → null",
+        f"Got {r.status_code}: {r.text[:200]}",
+    )
+
     # ── 6. Swipe metriky mimo [0, 1] ─────────────────────────────────────
     T.section("TEST: swipe metriky mimo [0, 1]")
     st = requests.post(

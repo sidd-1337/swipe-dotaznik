@@ -19,8 +19,10 @@ class Questionnaire(Base):
     is_adaptive: Mapped[bool] = mapped_column(Boolean, default=True)
     max_questions: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Práh přesnosti adaptivního testu: skončí při SE(θ) < se_stop_threshold (po
-    # cat_min_items položkách). None = kritérium přesnosti vypnuto. Výchozí hodnota
-    # je jediný zdroj settings.cat_se_stop_threshold (0.32 ≈ reliabilita 0.90).
+    # cat_min_items položkách). None = kritérium přesnosti vypnuto. Výchozí hodnotu
+    # v Pythonu bere z settings.cat_se_stop_threshold (0.32 ≈ reliabilita 0.90);
+    # stejné 0.32 je i DEFAULT v migraci 007 a počáteční stav formulářů pro
+    # vytvoření a úpravu dotazníku, tyto tři místa je nutné držet ve shodě.
     se_stop_threshold: Mapped[float | None] = mapped_column(
         Float, nullable=True, default=settings.cat_se_stop_threshold
     )

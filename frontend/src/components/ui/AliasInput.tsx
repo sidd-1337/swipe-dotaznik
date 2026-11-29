@@ -7,8 +7,8 @@ import InfoTooltip from "@/components/ui/InfoTooltip";
 
 // Stejné pravidlo jako na backendu (schemas/alias.py).
 const ALIAS_PATTERN = /^[A-Za-z][A-Za-z0-9_]{0,31}$/;
-// Vyhrazené výchozí názvy sloupců: q{n}, q{n}_..., info_...
-const RESERVED_PATTERN = /^(q\d+(_|$)|info_)/i;
+// Vyhrazené výchozí názvy sloupců: q{n}, q{n}_..., info, info_...
+const RESERVED_PATTERN = /^(q\d+(_|$)|info(_|$))/i;
 
 interface AliasInputProps {
   label: string;

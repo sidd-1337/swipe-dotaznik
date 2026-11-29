@@ -47,7 +47,7 @@ T.section("TEST: validace aliasu ve schématech")
 # ──────────────────────────────────────────────────────────────────────
 
 VALID = ["a", "qa1", "dep_1", "x_response", "A" + "b" * 30 + "c",
-         "q", "quality", "information", "info", "q_3", "Qx1"]
+         "q", "quality", "information", "infos", "inform", "q_3", "Qx1"]
 for v in VALID:
     for cls, kw in ((QuestionCreate, {"text": "t"}), (FormFieldCreate, {"field_label": "l"})):
         try:
@@ -70,6 +70,8 @@ INVALID = {
     "rezervováno q3_x": "q3_x",
     "rezervováno info_age": "info_age",
     "rezervováno INFO_x": "INFO_x",
+    "rezervováno info": "info",
+    "rezervováno INFO": "INFO",
 }
 for label, v in INVALID.items():
     for cls, kw in (

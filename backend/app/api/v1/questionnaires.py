@@ -1,6 +1,7 @@
 import secrets
 
 from fastapi import APIRouter, Depends
+from sqlalchemy import null
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -69,7 +70,12 @@ def create_questionnaire(
         description=data.description,
         is_adaptive=data.is_adaptive,
         max_questions=data.max_questions,
-        se_stop_threshold=data.se_stop_threshold,
+        # Explicitní null (kritérium přesnosti vypnuto) se musí zapsat jako SQL
+        # NULL: holé None by ORM při INSERTu vynechalo a sloupec by dostal
+        # výchozí hodnotu 0.32.
+        se_stop_threshold=(
+            data.se_stop_threshold if data.se_stop_threshold is not None else null()
+        ),
         allow_dk=data.allow_dk,
         dk_scoring=data.dk_scoring,
         cut_points=data.cut_points,

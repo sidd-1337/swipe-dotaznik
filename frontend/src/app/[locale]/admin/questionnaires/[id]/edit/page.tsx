@@ -248,7 +248,12 @@ export default function EditQuestionnairePage() {
               placeholder={t("noLimit")}
             />
             <p className="text-xs text-text-secondary mt-1">
-              {t("currentLabel", { value: original?.se_stop_threshold ?? t("noLimit") })}
+              {t("currentLabel", {
+                value:
+                  original?.se_stop_threshold != null
+                    ? original.se_stop_threshold.toLocaleString(locale)
+                    : t("noLimit"),
+              })}
             </p>
           </div>
         )}
