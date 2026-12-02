@@ -1,5 +1,7 @@
 # Swipe dotazník
 
+Běžící aplikace: https://swipe.sidd1337.dev
+
 Webová aplikace vyvinutá v rámci diplomové práce na téma vývoje softwaru pro mobilní zařízení umožňující swipování při odpovídání na online dotazníky s adaptivní prezentací položek a vyhodnocováním dat.
 
 Systém umožňuje psychologům vytvářet dotazníky, respondentům na ně odpovídat prostřednictvím swipe rozhraní a administrátorům spravovat uživatele a sledovat výsledky. Součástí je statistická analýza odpovědí pomocí Item Response Theory (IRT) a fuzzy logiky.
